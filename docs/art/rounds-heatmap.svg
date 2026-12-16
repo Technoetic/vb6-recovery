@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="613" height="314" viewBox="0 0 613 314" role="img">
+  <title>4 Review Phases x 3 Automation Modes</title>
+  <rect width="613" height="314" rx="12" fill="#0B0F1A" stroke="#27304A" stroke-width="1.5"/>
+  <rect x="0" y="0" width="613" height="5" rx="2" fill="#FF2E93"/>
+  <text x="26" y="38" fill="#F8FAFC" font-family="ui-sans-serif, system-ui, Segoe UI, Arial, sans-serif" font-size="19" font-weight="700">4 Review Phases x 3 Automation Modes</text>
+  <text x="587" y="38" text-anchor="end" fill="#FF2E93" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="12" font-weight="700">PASS MATRIX</text>
+  <text x="295.0" y="76" text-anchor="middle" fill="#94A3B8" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700">추출 (inv)</text>
+  <text x="413.0" y="76" text-anchor="middle" fill="#94A3B8" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700">조건부 보정</text>
+  <text x="531.0" y="76" text-anchor="middle" fill="#94A3B8" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700">직접 검토</text>
+  <text x="227" y="115" text-anchor="end" fill="#F8FAFC" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="600">1~7차 · 프로젝트·규약</text>
+  <rect x="239" y="88" width="112" height="44" rx="6" fill="#2d4979"/>
+  <text x="295.0" y="115" text-anchor="middle" fill="#F8FAFC" font-family="ui-monospace, Consolas, monospace" font-size="14" font-weight="700">2</text>
+  <rect x="357" y="88" width="112" height="44" rx="6" fill="#ab37ae"/>
+  <text x="413.0" y="115" text-anchor="middle" fill="#F8FAFC" font-family="ui-monospace, Consolas, monospace" font-size="14" font-weight="700">4</text>
+  <rect x="475" y="88" width="112" height="44" rx="6" fill="#1a3757"/>
+  <text x="531.0" y="115" text-anchor="middle" fill="#F8FAFC" font-family="ui-monospace, Consolas, monospace" font-size="14" font-weight="700">1</text>
+  <text x="227" y="165" text-anchor="end" fill="#F8FAFC" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="600">8~14차 · 분기·이벤트</text>
+  <rect x="239" y="138" width="112" height="44" rx="6" fill="#6b3fa4"/>
+  <text x="295.0" y="165" text-anchor="middle" fill="#F8FAFC" font-family="ui-monospace, Consolas, monospace" font-size="14" font-weight="700">3</text>
+  <rect x="357" y="138" width="112" height="44" rx="6" fill="#1a3757"/>
+  <text x="413.0" y="165" text-anchor="middle" fill="#F8FAFC" font-family="ui-monospace, Consolas, monospace" font-size="14" font-weight="700">1</text>
+  <rect x="475" y="138" width="112" height="44" rx="6" fill="#6b3fa4"/>
+  <text x="531.0" y="165" text-anchor="middle" fill="#F8FAFC" font-family="ui-monospace, Consolas, monospace" font-size="14" font-weight="700">3</text>
+  <text x="227" y="215" text-anchor="end" fill="#F8FAFC" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="600">15~21차 · 계산·입출력</text>
+  <rect x="239" y="188" width="112" height="44" rx="6" fill="#141d38"/>
+  <text x="295.0" y="215" text-anchor="middle" fill="#F8FAFC" font-family="ui-monospace, Consolas, monospace" font-size="14" font-weight="700">0</text>
+  <rect x="357" y="188" width="112" height="44" rx="6" fill="#141d38"/>
+  <text x="413.0" y="215" text-anchor="middle" fill="#F8FAFC" font-family="ui-monospace, Consolas, monospace" font-size="14" font-weight="700">0</text>
+  <rect x="475" y="188" width="112" height="44" rx="6" fill="#ffbb54"/>
+  <text x="531.0" y="215" text-anchor="middle" fill="#0B0F1A" font-family="ui-monospace, Consolas, monospace" font-size="14" font-weight="700">7</text>
+  <text x="227" y="265" text-anchor="end" fill="#F8FAFC" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="600">22~28차 · 이관 검증</text>
+  <rect x="239" y="238" width="112" height="44" rx="6" fill="#1a3757"/>
+  <text x="295.0" y="265" text-anchor="middle" fill="#F8FAFC" font-family="ui-monospace, Consolas, monospace" font-size="14" font-weight="700">1</text>
+  <rect x="357" y="238" width="112" height="44" rx="6" fill="#1a3757"/>
+  <text x="413.0" y="265" text-anchor="middle" fill="#F8FAFC" font-family="ui-monospace, Consolas, monospace" font-size="14" font-weight="700">1</text>
+  <rect x="475" y="238" width="112" height="44" rx="6" fill="#ee3098"/>
+  <text x="531.0" y="265" text-anchor="middle" fill="#F8FAFC" font-family="ui-monospace, Consolas, monospace" font-size="14" font-weight="700">5</text>
+</svg>

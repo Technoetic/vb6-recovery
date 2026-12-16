@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="320" viewBox="0 0 760 320" role="img">
+  <title>28 Review Passes by Automation Mode</title>
+  <rect width="760" height="320" rx="12" fill="#0B0F1A" stroke="#27304A" stroke-width="1.5"/>
+  <rect x="0" y="0" width="760" height="5" rx="2" fill="#00F5D4"/>
+  <text x="26" y="38" fill="#F8FAFC" font-family="ui-sans-serif, system-ui, Segoe UI, Arial, sans-serif" font-size="19" font-weight="700">28 Review Passes by Automation Mode</text>
+  <text x="734" y="38" text-anchor="end" fill="#00F5D4" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="12" font-weight="700">lib/rounds.mjs</text>
+  <path d="M 195.00 64.00 A 112.00 112.00 0 1 1 148.94 278.09 L 168.29 235.21 A 64.96 64.96 0 1 0 195.00 111.04 Z" fill="#FF2E93"/>
+  <rect x="380" y="82" width="14" height="14" rx="3" fill="#FF2E93"/>
+  <text x="404" y="94" fill="#F8FAFC" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="600">직접 검토 (review)</text>
+  <text x="732" y="94" text-anchor="end" fill="#FF2E93" font-family="ui-monospace, Consolas, monospace" font-size="14" font-weight="700">16 (57.1%)</text>
+  <path d="M 146.41 276.91 A 112.00 112.00 0 0 1 85.22 153.81 L 131.33 163.13 A 64.96 64.96 0 0 0 166.81 234.53 Z" fill="#00F5D4"/>
+  <rect x="380" y="120" width="14" height="14" rx="3" fill="#00F5D4"/>
+  <text x="404" y="132" fill="#F8FAFC" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="600">추출 (inventory)</text>
+  <text x="732" y="132" text-anchor="end" fill="#00F5D4" font-family="ui-monospace, Consolas, monospace" font-size="14" font-weight="700">6 (21.4%)</text>
+  <path d="M 85.81 151.08 A 112.00 112.00 0 0 1 192.20 64.03 L 193.38 111.06 A 64.96 64.96 0 0 0 131.67 161.55 Z" fill="#C8FF00"/>
+  <rect x="380" y="158" width="14" height="14" rx="3" fill="#C8FF00"/>
+  <text x="404" y="170" fill="#F8FAFC" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="600">조건부 보정 (guarded)</text>
+  <text x="732" y="170" text-anchor="end" fill="#C8FF00" font-family="ui-monospace, Consolas, monospace" font-size="14" font-weight="700">6 (21.4%)</text>
+  <text x="195" y="174" text-anchor="middle" fill="#F8FAFC" font-family="ui-monospace, Consolas, monospace" font-size="25" font-weight="800">28</text>
+  <text x="195" y="196" text-anchor="middle" fill="#94A3B8" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="700">PASSES</text>
+</svg>

@@ -10,6 +10,13 @@ export const paths=[
   'assets/icon.png','assets/icon.svg','plugin.json','package.json','Recover.cmd','bin/vb6-recovery.mjs',
   'skills/vb6-recovery/SKILL.md','skills/vb6-recovery/agents/openai.yaml',
   'README.md','THIRD_PARTY.md','LICENSE','docs/recovery-28.md','docs/format.md','docs/english.md',
+  ...[
+    'badge-core.svg','badge-deps.svg','badge-hosts.svg','badge-license.svg','badge-node.svg',
+    'badge-passes.svg','badge-release.svg','badge-tables.svg','badge-target.svg','badge-tests.svg',
+    'evidence-sankey.svg','hero.svg','kpi.svg','limits-bar.svg',
+    'recovery-loop.gif','recovery-loop.png',
+    'rounds-donut.svg','rounds-heatmap.svg','rounds-timeline.svg',
+  ].map(n=>'docs/art/'+n),
   ...['alternatives','arguments','engine','example','files','flow','frames','gaps','inventory','native-flow','recover','report','review','rounds','verify','worker'].map(n=>'lib/'+n+'.mjs'),
   'vendor/engine.json','vendor/vblens.cjs',
   ...['VBLens','fflate','iconv-lite','safer-buffer','visualbasic-Apache-2.0'].map(n=>'vendor/licenses/'+n+'.txt'),
@@ -25,9 +32,15 @@ export function distribution() {
     }
     assert.ok(fs.lstatSync(current).isFile() && !all.has(file));
     const data=fs.readFileSync(current);
-    if (file==='assets/icon.png') {
-      assert.equal(data.readUInt32BE(0),0x89504e47);
-      assert.ok(data.length<=128*1024);
+    if (file.endsWith('.png')) {
+      assert.equal(data.readUInt32BE(0),0x89504e47,file);
+      assert.ok(data.length<=256*1024,file);
+      all.set(file,data);
+      continue;
+    }
+    if (file.endsWith('.gif')) {
+      assert.equal(data.subarray(0,6).toString('ascii'),'GIF89a',file);
+      assert.ok(data.length<=256*1024,file);
       all.set(file,data);
       continue;
     }

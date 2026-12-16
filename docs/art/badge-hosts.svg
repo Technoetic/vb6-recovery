@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="273" height="28" viewBox="0 0 273 28" role="img" aria-labelledby="title">
+  <title id="title">AGENT HOSTS · CODEX · CLAUDE · AGY</title>
+  <rect width="103" height="28" fill="#23273a"/>
+  <rect x="103" width="170" height="28" fill="#FF2E93"/>
+  <g font-family="Verdana, DejaVu Sans, Malgun Gothic, sans-serif" font-size="11" font-weight="700" text-anchor="middle" letter-spacing=".7">
+    <text x="51.5" y="18" fill="#ffffff" textLength="83" lengthAdjust="spacingAndGlyphs">AGENT HOSTS</text>
+    <text x="188" y="18" fill="#000000" textLength="150" lengthAdjust="spacingAndGlyphs">CODEX · CLAUDE · AGY</text>
+  </g>
+</svg>
