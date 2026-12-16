@@ -1,0 +1,30 @@
+{
+  "name": "vb6-recovery",
+  "version": "0.1.0",
+  "description": "Recover VB5/6 native and P-Code projects offline. Export forms, source, call sites and a review report from an authorized EXE, DLL or OCX.",
+  "author": {
+    "name": "Technoetic"
+  },
+  "license": "MIT",
+  "repository": "https://github.com/Technoetic/vb6-recovery",
+  "homepage": "https://github.com/Technoetic/vb6-recovery",
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "VB6 Recovery",
+    "shortDescription": "Recover VB6 projects locally and trace unresolved code.",
+    "developerName": "Technoetic",
+    "category": "Coding",
+    "capabilities": [
+      "Read",
+      "Write"
+    ],
+    "defaultPrompt": [
+      "Recover an authorized VB6 executable into a new local review folder and verify the output.",
+      "Run the bundled VB6 recovery example and show how to investigate an unresolved call.",
+      "Compare two local VB6 recovery runs and explain which procedures still need review."
+    ],
+    "brandColor": "#116B60",
+    "logo": "./assets/icon.png",
+    "composerIcon": "./assets/icon.png"
+  }
+}

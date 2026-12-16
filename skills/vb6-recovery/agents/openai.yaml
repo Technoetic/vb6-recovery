@@ -1,0 +1,4 @@
+interface:
+  display_name: "VB6 Recovery"
+  short_description: "Recover and review authorized VB6 executables offline"
+  default_prompt: "Use $vb6-recovery to recover my authorized VB6 file locally and summarize evidence and review flags."

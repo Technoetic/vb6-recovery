@@ -1,0 +1,15 @@
+{
+  "name": "vb6-recovery-local",
+  "description": "Recover VB5/6 native and P-Code projects offline. Export forms, source, call sites and a review report from an authorized EXE, DLL or OCX.",
+  "owner": {
+    "name": "Technoetic"
+  },
+  "plugins": [
+    {
+      "name": "vb6-recovery",
+      "source": "./",
+      "description": "Recover VB5/6 native and P-Code projects offline. Export forms, source, call sites and a review report from an authorized EXE, DLL or OCX.",
+      "version": "0.1.0"
+    }
+  ]
+}

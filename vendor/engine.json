@@ -1,0 +1,11 @@
+{
+  "upstream": "https://github.com/SoWhatNaniv/VBLens.git",
+  "tag": "v1.1.0",
+  "commit": "24d9dd897fc58c615433c5afc0192d5f214676fb",
+  "packages": {
+    "fflate": "0.8.3",
+    "iconv-lite": "0.7.3",
+    "safer-buffer": "2.1.2"
+  },
+  "sha256": "dddd6bd541459a9d3af41deb60886c02136d68cff127774657602ff079f488bc"
+}

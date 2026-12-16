@@ -1,0 +1,29 @@
+{
+  "name": "vb6-recovery",
+  "version": "0.1.0",
+  "description": "Recover VB5/6 native and P-Code projects offline. Export forms, source, call sites and a review report from an authorized EXE, DLL or OCX.",
+  "author": "Technoetic",
+  "license": "MIT",
+  "repository": "https://github.com/Technoetic/vb6-recovery",
+  "homepage": "https://github.com/Technoetic/vb6-recovery",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.16.0"
+  },
+  "bin": {
+    "vb6-recovery": "bin/vb6-recovery.mjs"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "demo": "node bin/vb6-recovery.mjs demo",
+    "engine": "node scripts/build-engine.mjs",
+    "check": "node scripts/check-package.mjs",
+    "release": "node scripts/release.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "fflate": "0.8.3",
+    "iconv-lite": "0.7.3"
+  }
+}

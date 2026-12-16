@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="VB6 Recovery">
+  <defs>
+    <linearGradient id="paper" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#153c4a"/>
+      <stop offset="1" stop-color="#071f2a"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="104" fill="url(#paper)"/>
+  <path d="M134 163 54 255l80 94M378 163l80 92-80 94" fill="none" stroke="#73e4c0" stroke-width="38" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M309 112c-72 13-123 95-123 186a72 72 0 1 0 72-72c-37 0-72 29-72 72" fill="none" stroke="#fffdf8" stroke-width="42" stroke-linecap="round"/>
+  <circle cx="310" cy="112" r="25" fill="#ffbb63"/>
+</svg>
