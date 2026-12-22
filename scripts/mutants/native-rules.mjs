@@ -40,7 +40,7 @@ export default {
     ["|lpt[0-9¹²³])(?:","|lpt[0-9])(?:",'file-rules'],
     ["const nameLimit = 238;","const nameLimit = 239;",'file-rules'],
     ["need(parts.length < 10, 'VERIFY'","need(parts.length < 11, 'VERIFY'",'file-rules'],
-    ["used >= waits.length) throw e;","used > waits.length) throw e;",'file-rules','win32'],
+    ["used >= waits.length) throw e;","used >= waits.length-1) throw e;",'file-rules','win32'],
     ["need(this.total <= 1024 ** 3,","need(this.total < 1024 ** 3,",'file-rules'],
   ],
   'Recover.cmd':[

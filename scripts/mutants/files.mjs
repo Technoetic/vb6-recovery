@@ -12,7 +12,7 @@ export default {
     [" && !present(path.join(folder,ent.name,'run.json'))","",'files'],
     ["return pid && ent.isDirectory()","return pid",'files'],
     ["return e.code !== 'ESRCH';","return true;",'files'],
-    ["'.vb6-' + process.pid + '-'","'.vb6-0-'",'files','win32'],
+    ["'.vb6-' + process.pid + '-'","'.vb6-0-'",'files'],
     ["    this.sums.set(rel,hash(bytes));\n","",'files'],
     [" sha.update(buf);","",'files'],
   ],

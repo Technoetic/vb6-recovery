@@ -169,7 +169,9 @@ test('the advice for a locked file fits what verify says about the folder',{skip
 
 test('the folder of a killed run is told to the next one, a finished or a working one is not',async()=>{
   // The program kills itself as soon as its analysis has begun.
-  fs.writeFileSync(at('kill.mjs'),`import {isMainThread} from 'node:worker_threads';
+  fs.writeFileSync(at('kill.mjs'),`import fs from 'node:fs';
+import {isMainThread} from 'node:worker_threads';
+if (isMainThread) fs.writeFileSync('number',String(process.pid));
 if (isMainThread) setInterval(()=>{if (process.listenerCount('SIGINT')) process.kill(process.pid,'SIGKILL');},1).unref();`);
   fs.mkdirSync(at('again'));
   const killed=await run(['demo','-o','again/out'],{cwd:temp,env:{NODE_OPTIONS:'--import='+pathToFileURL(at('kill.mjs')).href}});
@@ -177,6 +179,7 @@ if (isMainThread) setInterval(()=>{if (process.listenerCount('SIGINT')) process.
   const [folder]=stages(at('again')), left='.vb6-999999998-killed', sentence=what=>'An earlier run was interrupted and left '+what
     +' in the folder for the result. This is no finished result and may be deleted.\n';
   assert.match(folder,/^\.vb6-\d+-\w{6}$/);
+  assert.equal(folder.split('-')[1],fs.readFileSync(at('number'),'utf8'),'the number is that of the killed run');
   // The system may have given the number of the killed run to another program by now.
   fs.renameSync(at('again',folder),at('again',left));
   // One that still works, a complete one, a file and a folder of the user.
