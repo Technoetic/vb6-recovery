@@ -1,0 +1,268 @@
+==> Kinds.cls
+VERSION 1.0 CLASS
+BEGIN
+  MultiUse = -1  'True
+END
+Attribute VB_Name = "Kinds"
+' Recovered for static review. Signatures, types and behavior require validation.
+Public Event Event_1(ByVal a As Long, b As String) ' name not recorded
+Private m_40(3, 3) As String
+
+' 0x00402208
+Public Function s(ByVal x As Single) As Single
+    s = x * 2
+End Function
+
+' 0x00402248
+Public Function b(ByVal x As Boolean) As Boolean
+    b = Not x
+End Function
+
+' 0x00402288
+Public Function I(ByVal x As Integer) As Integer
+    I = x + 1
+End Function
+
+' 0x004022C8
+Public Function R(ByVal x As Double) As Double
+    R = x * 2
+End Function
+
+' 0x00402308
+Public Function C(ByVal x As Currency) As Currency
+    C = x * 2
+End Function
+
+' 0x00402388
+Public Function D(ByVal x As Date) As Date
+    D = x + 1
+End Function
+
+' 0x004023CC
+Public Function L(ByVal x As Long) As Long
+    L = x + 1
+End Function
+
+' 0x00402410
+Private Function Proc_1_19_402410(ByVal arg_C As Long, ByVal arg_10 As Double) As Currency ' types inferred from the code; arg_C: Long not proven; arg_10: Double or Date
+    Proc_1_19_402410 = arg_C + arg_10
+End Function
+
+' 0x0040249C
+Private Function Proc_1_18_40249C(arg_C) As Long ' result of 4 bytes, type not recorded; parameter types not recorded
+    Proc_1_18_40249C = arg_C.m_0 + Len(arg_C.m_4)
+End Function
+
+' 0x004024E4
+Public Function Y(ByVal x As Byte) As Byte
+    Y = x Xor 1
+End Function
+
+' 0x004025C0
+Public Function Arrays(al() As Long, sa() As String, va() As Variant) As Long()
+    Arrays = al
+End Function
+
+' 0x0040260C
+Public Function O(ByVal x As Object) As Object
+    Set O = x
+End Function
+
+' 0x0040265C
+Public Function V(ByVal x As Variant) As Variant
+    V = x
+End Function
+
+' 0x004026AC
+Public Function T(ByVal x As String) As String
+    T = x & "!"
+End Function
+
+' 0x004026FC
+Public Function Refs(bo As Boolean, da As Date, it As Integer, lo As Long, si As Single, db As Double, cu As Currency, st As String, va As Variant, ob As Object, by As Byte) As Long
+    bo = True
+    it = 2
+    lo = 3
+    Refs = 1
+End Function
+
+' 0x0040274C
+Public Function K(ByVal x As Kinds) As Kinds
+    Set K = x
+End Function
+
+' 0x0040279C
+Public Function UseHidden() As Currency
+    UseHidden = Proc_1_19_402410(1, 2.5)
+End Function
+
+' 0x004027F0
+Public Property Let Item(ByVal row As Long, ByVal col As Long, ByVal value As String)
+    m_40(row, col) = value
+End Property
+
+' 0x00402844
+Public Property Get Item(ByVal row As Long, ByVal col As Long) As String
+    Item = m_40(row, col)
+End Property
+
+' 0x004028F0
+Public Sub Raise()
+    Dim var_88 As String
+    var_88 = "e"
+    RaiseEvent Event_1(1&, var_88)
+End Sub
+
+' 0x00402948
+Public Function Opts(Optional ByVal a As Long = 5, Optional ByVal st As String = "d", Optional ByVal db As Double = 1.5, Optional ByVal bo As Boolean = True, Optional va As Variant) As Long
+    If IsMissing(va) Then
+        Opts = a
+    Else
+        Opts = 0
+    End If
+End Function
+
+' 0x004029A4
+Public Sub Many(ByVal a As Long, ParamArray rest() As Variant)
+    Dim var_94 As Variant
+    For Each var_94 In rest
+        a = a + 1
+    Next var_94
+End Sub
+
+==> Program.bas
+Attribute VB_Name = "Program"
+' Recovered for static review. Signatures, types and behavior require validation.
+' Unverified signature: Private Declare Function lstrcmpA Lib "kernel32" (...)
+' Unverified signature: Private Declare Function MulDiv Lib "kernel32" (...)
+' Unverified signature: Private Declare Function Sleep Lib "kernel32" (...)
+' In the calls ByVal marks a value. An argument without it passes an address (ByRef).
+Private Type Record_1 ' 8 bytes, only the fields that the code uses
+    m_0 As Long
+    m_4 As String
+End Type
+
+' 0x00402044
+Public Function Proc_0_8_402044(ByVal arg_C As Single) As Single ' types inferred from the code
+    Proc_0_8_402044 = arg_C
+End Function
+
+' 0x0040207C
+Public Function Proc_0_5_40207C(ByVal arg_C As Double) As Double ' types inferred from the code; result: Double or Date; arg_C: Double or Date
+    Proc_0_5_40207C = arg_C
+End Function
+
+' 0x004020B4
+Public Function Proc_0_6_4020B4(ByVal arg_C As Integer) As Integer ' types inferred from the code; result: Integer or Boolean; arg_C: Integer or Boolean
+    Proc_0_6_4020B4 = arg_C
+End Function
+
+' 0x004020EC
+Public Function Proc_0_9_4020EC(ByVal arg_C As Double) As Double ' types inferred from the code; result: Double or Date; arg_C: Double or Date
+    Proc_0_9_4020EC = arg_C
+End Function
+
+' 0x00402124
+Public Function Proc_0_4_402124(ByVal arg_C As Integer) As Integer ' types inferred from the code; result: Integer or Boolean; arg_C: Integer or Boolean
+    Proc_0_4_402124 = arg_C
+End Function
+
+' 0x0040215C
+Public Function Proc_0_10_40215C(ByVal arg_C As Currency) As Currency ' types inferred from the code
+    Proc_0_10_40215C = arg_C
+End Function
+
+' 0x00402194
+Public Function Proc_0_7_402194(ByVal arg_C As Long) As Long ' types inferred from the code
+    Proc_0_7_402194 = arg_C
+End Function
+
+' 0x004021CC
+Public Function Proc_0_13_4021CC(ByVal arg_C As Byte) As Byte ' types inferred from the code
+    Proc_0_13_4021CC = arg_C
+End Function
+
+' 0x00402454
+Public Function Proc_0_14_402454(ByVal arg_C As Object) As Object ' types inferred from the code; result: Object, class not recorded; arg_C: Object, class not recorded
+    Set Proc_0_14_402454 = arg_C
+End Function
+
+' 0x0040252C
+Public Function Proc_0_11_40252C(ByVal arg_C As String) As String ' types inferred from the code
+    Proc_0_11_40252C = arg_C
+End Function
+
+' 0x00402574
+Public Function Proc_0_12_402574(ByVal arg_10 As Variant) As Variant ' types inferred from the code
+    Proc_0_12_402574 = arg_10
+End Function
+
+' 0x00402A90
+Public Sub Main() ' types inferred from the code
+    Dim var_88 As Kinds
+    Dim var_8C As Object ' class not recorded
+    Dim var_94 As Record_1 ' record of 8 bytes
+    Dim var_96 As Boolean
+    Dim var_A0 As Date
+    Dim var_A2 As Integer
+    Dim var_A8 As Long
+    Dim var_AC As Single
+    Dim var_B4 As Double
+    Dim var_BC As Currency
+    Dim var_C0 As String
+    Dim var_D0 As Variant
+    Dim var_D2 As Byte
+    Dim var_D8() As Long
+    Dim var_DC() As String
+    Dim var_E0() As Variant
+    Dim var_E4() ' element type not recorded
+    Set var_88 = New Kinds
+    var_96 = var_88.b(True)
+    var_A0 = var_88.D(37623)
+    var_A2 = var_88.I(3)
+    var_A8 = var_88.L(4)
+    var_AC = var_88.s(1.5)
+    var_B4 = var_88.R(2.25)
+    var_BC = var_88.C(3.5@)
+    var_C0 = var_88.T("s")
+    var_D0 = var_88.V(7)
+    Set var_8C = var_88.O(var_88)
+    var_D2 = var_88.Y(9)
+    Set var_88 = var_88.K(var_88)
+    var_A8 = var_88.Refs(var_96, var_A0, var_A2, var_A8, var_AC, var_B4, var_BC, var_C0, var_D0, var_8C, var_D2)
+    ReDim var_D8(2)
+    ReDim var_DC(1)
+    ReDim var_E0(1)
+    var_E4 = var_88.Arrays(var_D8, var_DC, var_E0)
+    var_A8 = var_88.Opts
+    var_A8 = var_88.Opts(1, "x", 2.5, False, 3)
+    var_88.Many 1, 2, "three", 4#
+    var_88.Item(1, 2) = "v"
+    var_C0 = var_88.Item(1, 2)
+    var_94.m_0 = 1
+    var_94.m_4 = "pair"
+    var_A8 = var_88.Proc_1_18_40249C(var_94)
+    var_BC = var_88.UseHidden
+    var_88.Raise
+    var_96 = Proc_0_4_402124(var_96)
+    var_A0 = Proc_0_5_40207C(var_A0)
+    var_A2 = Proc_0_6_4020B4(var_A2)
+    var_A8 = Proc_0_7_402194(var_A8)
+    var_AC = Proc_0_8_402044(var_AC)
+    var_B4 = Proc_0_9_4020EC(var_B4)
+    var_BC = Proc_0_10_40215C(var_BC)
+    var_C0 = Proc_0_11_40252C(var_C0)
+    var_D0 = Proc_0_12_402574(var_D0)
+    var_D2 = Proc_0_13_4021CC(var_D2)
+    Set var_8C = Proc_0_14_402454(var_8C)
+    Sleep ByVal 0
+    var_A8 = MulDiv(ByVal var_A8, ByVal 2, ByVal 3)
+    var_A8 = lstrcmpA(ByVal var_C0, ByVal "a")
+End Sub
+
+==> Project.vbp
+Type=Exe
+Module=Program; Program.bas
+Class=Kinds; Kinds.cls
+Name="Types"
+Startup="Sub Main"

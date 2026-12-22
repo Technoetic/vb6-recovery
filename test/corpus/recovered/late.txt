@@ -1,0 +1,25 @@
+==> Program.bas
+Attribute VB_Name = "Program"
+' Recovered for static review. Signatures, types and behavior require validation.
+
+' 0x00401534
+Public Sub Main() ' types inferred from the code
+    Dim var_88 As Object
+    Dim var_DC As Long
+    Dim var_DE As Boolean
+    Dim var_F0 As Variant
+    Set var_88 = CreateObject("Scripting.Dictionary")
+    var_88.Add "a", 1
+    var_88.Item("b") = 2
+    var_DC = var_88.Count
+    var_DE = var_88.Exists(Key:="a")
+    var_F0 = var_88.Item("a")
+    var_88.RemoveAll
+    Set var_88.Owner = Nothing
+End Sub
+
+==> Project.vbp
+Type=Exe
+Module=Program; Program.bas
+Name="Late"
+Startup="Sub Main"

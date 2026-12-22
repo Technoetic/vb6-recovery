@@ -1,0 +1,20 @@
+==> Module1.bas
+Attribute VB_Name = "Module1"
+' Recovered for static review. Signatures, types and behavior require validation.
+
+' 0x0040145C
+Public Function Proc_0_0_40145C(ByVal arg_C As Long, ByVal arg_10 As Long) As Long ' types inferred from the code
+    Proc_0_0_40145C = arg_C + arg_10
+End Function
+
+' 0x00401498
+Public Sub Main() ' types inferred from the code
+    Dim var_88 As Long
+    var_88 = Proc_0_0_40145C(2, 3)
+End Sub
+
+==> Project.vbp
+Type=Exe
+Module=Module1; Module1.bas
+Name="Hello"
+Startup="Sub Main"

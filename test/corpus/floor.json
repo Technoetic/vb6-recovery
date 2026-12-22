@@ -1,0 +1,6 @@
+{
+  "modes": {
+    "pcode": {"statements": 2193, "minEqualShare": 0.979, "maxSilent": 4, "minSignatures": 390, "maxSilentSignatures": 0, "minVariables": 416, "maxSilentVariables": 0},
+    "native": {"statements": 496, "minEqualShare": 0.9254, "maxSilent": 36, "minSignatures": 73, "maxSilentSignatures": 0, "minVariables": 53, "maxSilentVariables": 0}
+  }
+}

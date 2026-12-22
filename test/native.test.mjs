@@ -1,8 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {runtimeRegisters,zeroArgumentFix,zeroArgumentSites} from '../lib/arguments.mjs';
+import {runtimeRegisters} from '../lib/arguments.mjs';
 import {bindEvents,codepage,decodeName,encodeReview,preflight,openProject,retryForm} from '../lib/engine.mjs';
+import {decompile} from '../lib/decompile.mjs';
 import {example} from '../lib/example.mjs';
+import {eventNames} from '../lib/prototypes.mjs';
 import {restore} from '../lib/review.mjs';
 
 const reg=r=>({t:'r',r,sz:4});
@@ -11,40 +13,17 @@ const mem=disp=>({t:'m',disp});
 const ins=(va,mn,...ops)=>({va,mn,ops});
 const block=(start,insns,...succ)=>({start,insns,succ});
 const imported=(va=1,r='esi',i=100)=>ins(va,'mov',reg(r),mem(i));
-const an={iatNames:new Map([[100,'__vbaLateIdCallLd'],[104,'__vbaLateIdCall']]),thunks:new Map([[102,'__vbaLateIdCallLd']])};
-const tail=(count=0,member=10,bytes=24,call=reg('esi'))=>[
-  ins(10,'push',imm(count)),ins(11,'push',imm(member)),ins(12,'push',reg('ecx')),ins(13,'push',reg('eax')),
-  ins(14,'call',call),ins(15,'add',reg('esp'),imm(bytes)),
-];
-const sites=(...blocks)=>zeroArgumentSites({blocks},an);
-test('stack cleanup is not accepted as the sole measure of arity',()=>{
-  const msg='x = ctl.DispID_A(?, ?)';
-  const hints=sites(block(1,[imported(),...tail()]));
-  const hit=hints.get(14);
-  assert.equal(hit.bytes,24);
-  const result=restore([{text:msg,va:14}],{nullary:hints,targets:new Set(),calls:new Map()});
-  assert.equal(result.body[0].text,'x = ctl.DispID_A()');
-  assert.equal(result.arguments[0].site.zero,10);
-  for (const s of ['ctl.DispID_B(?, ?)','ctl.DispID_A(?)','ctl.DispID_A(1, ?)','ctl.DispID_A(?, ?) + ctl.DispID_A(?, ?)']) {
-    assert.equal(zeroArgumentFix(s,hit),undefined);
-  }
-  assert.equal(sites(block(1,[imported(),...tail(1)])).size,0);
-  assert.equal(sites(block(1,[imported(),...tail(0,10,16)])).size,0);
-  assert.equal(sites(block(1,[...tail(0,10,24,mem(100))])).size,1);
-  assert.equal(sites(block(1,[...tail(0,10,24,{t:'j',v:102})])).size,1);
-  assert.equal(zeroArgumentSites({isPCode:true},an).size,0);
-});
-
+const an={iatNames:new Map([[100,'__vbaLateIdCallLd'],[104,'__vbaLateMemCallLd']]),thunks:new Map([[102,'__vbaLateIdCallLd']])};
 test('all predecessor paths must identify the same imported helper',()=>{
-  const end=block(10,tail());
+  const held=(...blocks)=>runtimeRegisters(blocks,an.iatNames)('esi',10,14), end=block(10,[ins(14,'call',reg('esi'))]);
   const start=block(1,[imported()],3,6);
   const left=block(3,[ins(3,'movsx',reg('eax'),mem(32))],10);
-  assert.equal(sites(start,left,block(6,[],10),end).size,1);
+  assert.equal(held(start,left,block(6,[],10),end),'__vbaLateIdCallLd');
   for (const clash of [imported(6,'esi',104),ins(6,'pop',reg('esi')),ins(6,'mov',reg('si'),imm(1)),
     ins(6,'xchg',reg('ecx'),reg('esi')),ins(6,'rep movsd')]) {
-    assert.equal(sites(start,left,block(6,[clash],10),end).size,0);
+    assert.equal(held(start,left,block(6,[clash],10),end),undefined);
   }
-  assert.equal(sites(block(1,[],3,6),block(3,[imported(3)],10),block(6,[],10),end).size,0);
+  assert.equal(held(block(1,[],3,6),block(3,[imported(3)],10),block(6,[],10),end),undefined);
   const get=runtimeRegisters([block(1,[],2),block(2,[imported(6)],2)],an.iatNames);
   assert.equal(get('esi',2,4),undefined);
 });
@@ -112,9 +91,17 @@ test('real core decompiles both synthetic parser fixtures with no loadable secti
   }
 });
 
+test('RaiseEvent takes the name of the event from the class records and keeps the number without one',()=>{
+  const {s}=openProject(example('native')), f=s.an.funcs[0];
+  eventNames(s).set(f.obj,new Map([[1,{name:'Tick',params:[]}],[3,{name:'',params:[]}]]));
+  const text=['RaiseEvent Event_1(5)','RaiseEvent Event_2','RaiseEvent Event_3','Kill "Event_1"'];
+  s.decompile=()=>({header:'Sub Quantity()',footer:'End Sub',errors:[],lines:text.map(t=>({text:t,va:f.va,indent:1}))});
+  assert.deepEqual(decompile({s},f).doc.lines.map(l=>l.text),['RaiseEvent Tick(5)',...text.slice(1)]);
+});
+
 test('invalid headers and incomplete tables stop before analysis',()=>{
   assert.throws(()=>preflight(Buffer.from('hello')),{code:'FORMAT'});
-  for (const [off,val] of [[60,0xffffffff],[0x84,0x8664],[0x98,0x20b],[0x98+224+16,0xffffffff],[0x600+0x30,0xffffffff]]) {
+  for (const [off,val] of [[60,0xffffffff],[0x84,0x8664],[0x98,0x20b],[0x98+224+16,0xffffffff],[0x600+0x30,0xffffffff],[0x300+0x10,0xffffffff]]) {
     const buf=example();buf.writeUInt32LE(val,off);
     assert.throws(()=>preflight(buf),e=>['FORMAT','NOT_VB'].includes(e.code));
   }

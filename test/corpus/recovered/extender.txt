@@ -1,0 +1,444 @@
+==> AlignBox.ctl
+VERSION 5.00
+Begin VB.UserControl AlignBox
+   ScaleMode       =   1
+   ClientLeft      =   0
+   ClientTop       =   0
+   ClientWidth     =   1500
+   ClientHeight    =   600
+End
+Attribute VB_GlobalNameSpace = False
+Attribute VB_Creatable = False
+Attribute VB_PredeclaredId = True
+Attribute VB_Exposed = False
+Attribute VB_Name = "AlignBox"
+' Recovered for static review. Signatures, types and behavior require validation.
+Public Event Ping(ByVal N As Long)
+Private m_3C As Long
+
+' 0x11005A58
+Public Property Get N() As Long
+    N = m_3C
+End Property
+
+' 0x11006158
+Public Property Let N(ByVal v As Long)
+    m_3C = v
+    RaiseEvent Event_1(v)
+End Property
+
+==> Board.ctl
+VERSION 5.00
+Begin VB.UserControl Board
+   ScaleMode       =   1
+   ClientLeft      =   0
+   ClientTop       =   0
+   ClientWidth     =   4800
+   ClientHeight    =   3600
+   Begin ExtenderLib.Plain Plain1
+      Height          =   600
+      Left            =   120
+      Top             =   120
+      Width           =   1500
+      TabIndex        =   0
+      ' (ActiveX property bag not decoded)
+   End
+   Begin ExtenderLib.AlignBox AlignBox1
+      Height          =   600
+      Left            =   120
+      Top             =   520
+      Width           =   1500
+      TabIndex        =   1
+      ' (ActiveX property bag not decoded)
+   End
+   Begin ExtenderLib.NoFocus NoFocus1
+      Height          =   600
+      Left            =   120
+      Top             =   920
+      Width           =   1500
+      ' (ActiveX property bag not decoded)
+   End
+   Begin ExtenderLib.ButtonLike ButtonLike1
+      Height          =   600
+      Left            =   120
+      Top             =   1320
+      Width           =   1500
+      TabIndex        =   3
+      ' (ActiveX property bag not decoded)
+   End
+   Begin ExtenderLib.Ghost Ghost1
+      ' (ActiveX property bag not decoded)
+   End
+   Begin ExtenderLib.Holder Holder1
+      Height          =   600
+      Left            =   120
+      Top             =   2120
+      Width           =   1500
+      TabIndex        =   5
+      ' (ActiveX property bag not decoded)
+   End
+   Begin ExtenderLib.Forwarder Forwarder1
+      Height          =   600
+      Left            =   120
+      Top             =   2520
+      Width           =   1500
+      TabIndex        =   6
+      ' (ActiveX property bag not decoded)
+   End
+   Begin ExtenderLib.Bound Bound1
+      Height          =   600
+      Left            =   120
+      Top             =   2920
+      Width           =   1500
+      TabIndex        =   7
+      ' (ActiveX property bag not decoded)
+   End
+   Begin ExtenderLib.Coords Coords1
+      Height          =   600
+      Left            =   2000
+      Top             =   120
+      Width           =   1500
+      TabIndex        =   4
+      ' (ActiveX property bag not decoded)
+   End
+   Begin ExtenderLib.Light Light1
+      Height          =   600
+      Left            =   2000
+      Top             =   900
+      Width           =   1500
+      TabIndex        =   2
+      ' (ActiveX property bag not decoded)
+   End
+End
+Attribute VB_GlobalNameSpace = False
+Attribute VB_Creatable = False
+Attribute VB_PredeclaredId = True
+Attribute VB_Exposed = False
+Attribute VB_Name = "Board"
+' Recovered for static review. Signatures, types and behavior require validation.
+Private m_3C As Long
+
+' 0x11005D18
+Private Sub Ghost1_Ping(ByVal N As Long)
+    m_3C = m_3C - N
+End Sub
+
+' 0x11005D5C
+Private Sub Plain1_Ping(ByVal N As Long)
+    m_3C = m_3C + N
+End Sub
+
+' 0x11005DA0
+Private Sub Coords1_Referenced(XPos As Long, ByVal Plain As Long, YSize As Long)
+    m_3C = m_3C + XPos + Plain + YSize
+End Sub
+
+' 0x11005DEC
+Private Sub Coords1_Event12(arg_C, arg_10, arg_14, ByVal arg_18 As Long, ByVal arg_1C As Long, ByVal arg_20 As Long) ' parameter types not recorded
+    m_3C = m_3C + arg_18 + arg_1C + arg_20
+End Sub
+
+' 0x11005E38
+Private Sub Coords1_Container(ByVal XPos As Single, ByVal YPos As Single, ByVal XSize As Single, ByVal YSize As Single)
+    m_3C = m_3C + XPos + YPos + XSize + YSize
+End Sub
+
+' 0x11005F78
+Private Sub Coords1_Himetric(ByVal XPos As Single, ByVal YPos As Single, ByVal XSize As Single, ByVal YSize As Single)
+    m_3C = m_3C + XPos + YPos + XSize + YSize
+End Sub
+
+' 0x11006018
+Private Sub Coords1_Pixels(ByVal XPos As Single, ByVal YPos As Single, ByVal XSize As Single, ByVal YSize As Single)
+    m_3C = m_3C + XPos + YPos + XSize + YSize
+End Sub
+
+' 0x11006248
+Private Sub Coords1_Event13(ByVal arg_C As Variant, arg_1C, arg_20, ByVal arg_24 As Currency, arg_2C, arg_30) ' parameter types not recorded
+    m_3C = m_3C + arg_C + arg_24
+End Sub
+
+' 0x110062C0
+Public Function Total() As Long
+    Total = m_3C + Me.Bound1.N + Me.AlignBox1.N
+End Function
+
+==> Bound.ctl
+VERSION 5.00
+Begin VB.UserControl Bound
+   ScaleMode       =   1
+   ClientLeft      =   0
+   ClientTop       =   0
+   ClientWidth     =   1500
+   ClientHeight    =   600
+End
+Attribute VB_GlobalNameSpace = False
+Attribute VB_Creatable = False
+Attribute VB_PredeclaredId = True
+Attribute VB_Exposed = False
+Attribute VB_Name = "Bound"
+' Recovered for static review. Signatures, types and behavior require validation.
+Public Event Ping(ByVal N As Long)
+Private m_3C As Long
+
+' 0x11005B58
+Public Property Get N() As Long
+    N = m_3C
+End Property
+
+' 0x110061A8
+Public Property Let N(ByVal v As Long)
+    m_3C = v
+    RaiseEvent Event_1(v)
+End Property
+
+==> ButtonLike.ctl
+VERSION 5.00
+Begin VB.UserControl ButtonLike
+   ScaleMode       =   1
+   ClientLeft      =   0
+   ClientTop       =   0
+   ClientWidth     =   1500
+   ClientHeight    =   600
+End
+Attribute VB_GlobalNameSpace = False
+Attribute VB_Creatable = False
+Attribute VB_PredeclaredId = True
+Attribute VB_Exposed = False
+Attribute VB_Name = "ButtonLike"
+' Recovered for static review. Signatures, types and behavior require validation.
+Public Event Ping(ByVal N As Long)
+Private m_3C As Long
+
+' 0x11005B18
+Public Property Get N() As Long
+    N = m_3C
+End Property
+
+' 0x11005F28
+Public Property Let N(ByVal v As Long)
+    m_3C = v
+    RaiseEvent Event_1(v)
+End Property
+
+==> Coords.ctl
+VERSION 5.00
+Begin VB.UserControl Coords
+   ScaleMode       =   1
+   ClientLeft      =   0
+   ClientTop       =   0
+   ClientWidth     =   1500
+   ClientHeight    =   600
+End
+Attribute VB_GlobalNameSpace = False
+Attribute VB_Creatable = False
+Attribute VB_PredeclaredId = True
+Attribute VB_Exposed = False
+Attribute VB_Name = "Coords"
+' Recovered for static review. Signatures, types and behavior require validation.
+Public Event Pixels(ByVal XPos As Long, ByVal YPos As Long, ByVal XSize As Long, ByVal YSize As Long)
+Public Event Himetric(ByVal XPos As Long, ByVal YPos As Long, ByVal XSize As Long, ByVal YSize As Long)
+Public Event Container(ByVal XPos As Single, ByVal YPos As Single, ByVal XSize As Single, ByVal YSize As Single)
+Public Event Referenced(XPos As Long, ByVal Plain As Long, YSize As Long)
+
+' 0x11006468
+Public Sub Fire()
+    Dim var_88 As Long
+    Dim var_8C As Long
+    Dim var_11C As Variant
+    RaiseEvent Event_1(1&, 2&, 3&, 4&)
+    RaiseEvent Event_2(5&, 6&, 7&, 8&)
+    RaiseEvent Event_3(9!, 10!, 11!, 12!)
+    RaiseEvent Event_6(var_88, 13&, var_8C)
+    RaiseEvent Event_5(1, var_11C, Nothing, 2, CDate(Now))
+    RaiseEvent Event_4(True, False, True, 0&, 0&, 2&)
+End Sub
+
+==> Forwarder.ctl
+VERSION 5.00
+Begin VB.UserControl Forwarder
+   ScaleMode       =   1
+   ClientLeft      =   0
+   ClientTop       =   0
+   ClientWidth     =   1500
+   ClientHeight    =   600
+End
+Attribute VB_GlobalNameSpace = False
+Attribute VB_Creatable = False
+Attribute VB_PredeclaredId = True
+Attribute VB_Exposed = False
+Attribute VB_Name = "Forwarder"
+' Recovered for static review. Signatures, types and behavior require validation.
+Public Event Ping(ByVal N As Long)
+Private m_3C As Long
+
+' 0x11005C58
+Public Property Get N() As Long
+    N = m_3C
+End Property
+
+' 0x11005E88
+Public Property Let N(ByVal v As Long)
+    m_3C = v
+    RaiseEvent Event_1(v)
+End Property
+
+==> Ghost.ctl
+VERSION 5.00
+Begin VB.UserControl Ghost
+   ScaleMode       =   1
+   ClientLeft      =   0
+   ClientTop       =   0
+   ClientWidth     =   1500
+   ClientHeight    =   600
+End
+Attribute VB_GlobalNameSpace = False
+Attribute VB_Creatable = False
+Attribute VB_PredeclaredId = True
+Attribute VB_Exposed = False
+Attribute VB_Name = "Ghost"
+' Recovered for static review. Signatures, types and behavior require validation.
+Public Event Ping(ByVal N As Long)
+Private m_3C As Long
+
+' 0x11005C18
+Public Property Get N() As Long
+    N = m_3C
+End Property
+
+' 0x11005ED8
+Public Property Let N(ByVal v As Long)
+    m_3C = v
+    RaiseEvent Event_1(v)
+End Property
+
+==> Holder.ctl
+VERSION 5.00
+Begin VB.UserControl Holder
+   ScaleMode       =   1
+   ClientLeft      =   0
+   ClientTop       =   0
+   ClientWidth     =   1500
+   ClientHeight    =   600
+End
+Attribute VB_GlobalNameSpace = False
+Attribute VB_Creatable = False
+Attribute VB_PredeclaredId = True
+Attribute VB_Exposed = False
+Attribute VB_Name = "Holder"
+' Recovered for static review. Signatures, types and behavior require validation.
+Public Event Ping(ByVal N As Long)
+Private m_3C As Long
+
+' 0x11005B98
+Public Property Get N() As Long
+    N = m_3C
+End Property
+
+' 0x11006108
+Public Property Let N(ByVal v As Long)
+    m_3C = v
+    RaiseEvent Event_1(v)
+End Property
+
+==> Light.ctl
+VERSION 5.00
+Begin VB.UserControl Light
+   ScaleMode       =   1
+   ClientLeft      =   0
+   ClientTop       =   0
+   ClientWidth     =   1500
+   ClientHeight    =   600
+End
+Attribute VB_GlobalNameSpace = False
+Attribute VB_Creatable = False
+Attribute VB_PredeclaredId = True
+Attribute VB_Exposed = False
+Attribute VB_Name = "Light"
+' Recovered for static review. Signatures, types and behavior require validation.
+Public Event Ping(ByVal N As Long)
+Private m_3C As Long
+
+' 0x11005958
+Public Property Get N() As Long
+    N = m_3C
+End Property
+
+' 0x110060B8
+Public Property Let N(ByVal v As Long)
+    m_3C = v
+    RaiseEvent Event_1(v)
+End Property
+
+==> NoFocus.ctl
+VERSION 5.00
+Begin VB.UserControl NoFocus
+   ScaleMode       =   1
+   ClientLeft      =   0
+   ClientTop       =   0
+   ClientWidth     =   1500
+   ClientHeight    =   600
+End
+Attribute VB_GlobalNameSpace = False
+Attribute VB_Creatable = False
+Attribute VB_PredeclaredId = True
+Attribute VB_Exposed = False
+Attribute VB_Name = "NoFocus"
+' Recovered for static review. Signatures, types and behavior require validation.
+Public Event Ping(ByVal N As Long)
+Private m_3C As Long
+
+' 0x11005CD8
+Public Property Get N() As Long
+    N = m_3C
+End Property
+
+' 0x11006068
+Public Property Let N(ByVal v As Long)
+    m_3C = v
+    RaiseEvent Event_1(v)
+End Property
+
+==> Plain.ctl
+VERSION 5.00
+Begin VB.UserControl Plain
+   ScaleMode       =   1
+   ClientLeft      =   0
+   ClientTop       =   0
+   ClientWidth     =   1500
+   ClientHeight    =   600
+End
+Attribute VB_GlobalNameSpace = False
+Attribute VB_Creatable = False
+Attribute VB_PredeclaredId = True
+Attribute VB_Exposed = False
+Attribute VB_Name = "Plain"
+' Recovered for static review. Signatures, types and behavior require validation.
+Public Event Ping(ByVal N As Long)
+Private m_3C As Long
+
+' 0x11005858
+Public Property Get N() As Long
+    N = m_3C
+End Property
+
+' 0x110061F8
+Public Property Let N(ByVal v As Long)
+    m_3C = v
+    RaiseEvent Event_1(v)
+End Property
+
+==> Project.vbp
+Type=OleExe
+UserControl=Plain.ctl
+UserControl=AlignBox.ctl
+UserControl=NoFocus.ctl
+UserControl=ButtonLike.ctl
+UserControl=Ghost.ctl
+UserControl=Holder.ctl
+UserControl=Forwarder.ctl
+UserControl=Bound.ctl
+UserControl=Coords.ctl
+UserControl=Light.ctl
+UserControl=Board.ctl
+Name="ExtenderLib"

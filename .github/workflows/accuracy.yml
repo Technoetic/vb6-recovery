@@ -1,0 +1,49 @@
+name: Accuracy
+
+on:
+  push:
+    branches: [main, 'dev/**']
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  measure:
+    name: Recovered statements against the original source
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ATRAPSLLC/visualbasic-rs
+          ref: 8e93622c42f5550309523024a30821b016c6f9d2
+          path: .samples
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.x'
+          package-manager-cache: false
+      - name: Check the samples and analyse them (they are never started)
+        run: node test/corpus/recover-all.mjs .samples/tests/fixtures "$RUNNER_TEMP/accuracy/recovered"
+      - name: Compare with the sources
+        run: >-
+          node test/corpus/measure.mjs "$RUNNER_TEMP/accuracy/recovered" .samples/tests/fixtures
+          --json "$RUNNER_TEMP/accuracy/accuracy.json" --summary "$GITHUB_STEP_SUMMARY" --show 20 --check
+      - name: Check the text exports that npm test recovers
+        if: always()
+        run: node test/corpus/export.mjs .samples/tests/fixtures "$RUNNER_TEMP/accuracy/exports" --check
+      - name: Pack
+        if: always()
+        run: mkdir -p "$RUNNER_TEMP/accuracy" && tar -C "$RUNNER_TEMP" -czf accuracy.tgz accuracy
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: accuracy
+          path: accuracy.tgz
+          retention-days: 7

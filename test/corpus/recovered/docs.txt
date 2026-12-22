@@ -1,0 +1,98 @@
+==> Ledger.cls
+VERSION 1.0 CLASS
+BEGIN
+  MultiUse = -1  'True
+END
+Attribute VB_Name = "Ledger"
+' Recovered for static review. Signatures, types and behavior require validation.
+Public Total As Currency
+
+' 0x11001E80
+Public Function Balance() As Currency
+    Balance = Total
+End Function
+
+' 0x11001FC0
+Public Sub Post(ByVal Amount As Currency)
+    Total = Total + Amount
+End Sub
+
+==> Page.dob
+VERSION 5.00
+Begin VB.UserDocument Page
+   ScaleMode       =   1
+   ClientLeft      =   0
+   ClientTop       =   0
+   ClientWidth     =   3000
+   ClientHeight    =   1995
+   HScrollSmallChange=   225
+   VScrollSmallChange=   225
+   Begin VB.TextBox Body
+      Height          =   375
+      Left            =   120
+      Top             =   120
+      Width           =   2175
+      Text            =   "Body"
+      TabIndex        =   0
+   End
+   Begin VB.CommandButton Save
+      Caption         =   "Save"
+      Height          =   375
+      Left            =   120
+      Top             =   600
+      Width           =   1215
+      TabIndex        =   1
+   End
+End
+Attribute VB_GlobalNameSpace = False
+Attribute VB_Creatable = False
+Attribute VB_PredeclaredId = True
+Attribute VB_Exposed = False
+Attribute VB_Name = "Page"
+' Recovered for static review. Signatures, types and behavior require validation.
+Private m_34 As String
+Private m_38 As Long
+
+' 0x11001E44
+Private Sub UserDocument_Initialize()
+    m_34 = "Untitled"
+End Sub
+
+' 0x11001F00
+Private Sub Body_Change()
+    Me.PropertyChanged "Body"
+End Sub
+
+' 0x11001F40
+Public Function Saves() As Long
+    Saves = m_38
+End Function
+
+' 0x11002004
+Public Property Get Title() As String
+    Title = m_34
+End Property
+
+' 0x1100209C
+Public Property Let Title(ByVal t As String)
+    m_34 = t
+    Me.PropertyChanged "Title"
+End Property
+
+' 0x110020F0
+Private Sub UserDocument_Show()
+    Me.Body.Width = UserDocument.ScaleWidth - 240
+    UserDocument.Refresh
+End Sub
+
+' 0x1100215C
+Private Sub Save_Click()
+    m_38 = m_38 + 1
+    Title = Me.Body.Text
+End Sub
+
+==> Project.vbp
+Type=OleExe
+UserDocument=Page.dob
+Class=Ledger; Ledger.cls
+Name="DocsLib"

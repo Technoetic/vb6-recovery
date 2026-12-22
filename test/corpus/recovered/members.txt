@@ -1,0 +1,318 @@
+==> Feeder.cls
+VERSION 1.0 CLASS
+BEGIN
+  MultiUse = -1  'True
+END
+Attribute VB_Name = "Feeder"
+' Recovered for static review. Signatures, types and behavior require validation.
+Public Event Fed(ByVal Amount As Long)
+
+' 0x00403A84
+Public Sub Feed(ByVal Amount As Long)
+    RaiseEvent Fed(Amount)
+End Sub
+
+==> Holder.cls
+VERSION 1.0 CLASS
+BEGIN
+  MultiUse = -1  'True
+END
+Attribute VB_Name = "Holder"
+' Recovered for static review. Signatures, types and behavior require validation.
+Public B As Byte
+Public I As Integer
+Public L As Long
+Public S As Single
+Public D As Double
+Public C As Currency
+Public Dt As Date
+Public Flag As Boolean
+Public Str As String
+Public V As Variant
+Public O As Object
+Public Peer As Holder
+Public Auto As New Collection
+
+' 0x00403E04
+Public Function Sum() As Double
+    Sum = B + I + L + S + D + C + CDbl(Dt) + Len(Str)
+End Function
+
+==> IFirst.cls
+VERSION 1.0 CLASS
+BEGIN
+  MultiUse = -1  'True
+END
+Attribute VB_Name = "IFirst"
+' Recovered for static review. Signatures, types and behavior require validation.
+
+' 0x004034E0
+Public Function FirstValue() As Long
+End Function
+
+' 0x00403588
+Public Property Get FirstName() As String
+End Property
+
+==> ISecond.cls
+VERSION 1.0 CLASS
+BEGIN
+  MultiUse = -1  'True
+END
+Attribute VB_Name = "ISecond"
+' Recovered for static review. Signatures, types and behavior require validation.
+
+' 0x00403518
+Public Function SecondValue() As Long
+End Function
+
+' 0x00403600
+Public Property Get SecondName() As String
+End Property
+
+==> IThird.cls
+VERSION 1.0 CLASS
+BEGIN
+  MultiUse = -1  'True
+END
+Attribute VB_Name = "IThird"
+' Recovered for static review. Signatures, types and behavior require validation.
+
+' 0x00403550
+Public Function ThirdValue() As Long
+End Function
+
+' 0x004035C4
+Public Property Get ThirdName() As String
+End Property
+
+==> Mixed.cls
+VERSION 1.0 CLASS
+BEGIN
+  MultiUse = -1  'True
+END
+Attribute VB_Name = "Mixed"
+' Recovered for static review. Signatures, types and behavior require validation.
+Implements IFirst
+Public Value As Long
+Public Note As String
+Private WithEvents Hidden As Feeder
+Public WithEvents Shown As Feeder
+
+' 0x004036BC
+Public Function First() As Long
+    First = Value
+End Function
+
+' 0x004039FC
+Private Sub Hidden_Fed(ByVal Amount As Long)
+    Value = Value - Amount
+End Sub
+
+' 0x00403A40
+Private Sub Shown_Fed(ByVal Amount As Long)
+    Value = Value + Amount
+End Sub
+
+' 0x00403C64
+Private Property Get IFirst_FirstName() As String
+    IFirst_FirstName = Note
+End Property
+
+' 0x00403CAC
+Private Function IFirst_FirstValue() As Long
+    IFirst_FirstValue = Value + 1
+End Function
+
+' 0x00403CF4
+Private Function Proc_8_1_403CF4() As Long ' types inferred from the code
+    Proc_8_1_403CF4 = Value * 2
+End Function
+
+' 0x00403D90
+Public Sub Last()
+    Set Me.Hidden = Me.Shown
+    Me.Shown.Feed Value
+End Sub
+
+==> Program.bas
+Attribute VB_Name = "Program"
+' Recovered for static review. Signatures, types and behavior require validation.
+
+' 0x00403D3C
+Public Sub Main() ' types inferred from the code
+    Dim var_8C As Double
+    var_8C = Proc_0_0_40418C + Proc_0_1_404008 + Proc_0_2_403F40
+End Sub
+
+' 0x00403F40
+Public Function Proc_0_2_403F40() As Long ' types inferred from the code
+    Dim var_8C As Mixed
+    Dim var_90 As IFirst
+    Set var_8C = New Mixed
+    var_8C.Value = 5
+    var_8C.Note = "five"
+    Set var_8C.Shown = New Feeder
+    var_8C.Last
+    Set var_90 = var_8C
+    Proc_0_2_403F40 = var_8C.First + var_8C.Proc_8_1_403CF4 + var_90.FirstValue + Len(var_90.FirstName)
+End Function
+
+' 0x00404008
+Public Function Proc_0_1_404008() As Long ' types inferred from the code
+    Dim var_8C As Two
+    Dim var_90 As Three
+    Dim var_94 As IFirst
+    Dim var_98 As ISecond
+    Dim var_9C As IThird
+    Dim var_A0 As Long
+    Set var_8C = New Two
+    var_8C.Count = 4
+    var_A0 = var_8C.Own
+    Set var_94 = var_8C
+    Set var_98 = var_8C
+    var_A0 = var_A0 + var_94.FirstValue + var_98.SecondValue + Len(var_94.FirstName) + Len(var_98.SecondName)
+    Set var_90 = New Three
+    var_A0 = var_A0 + var_90.Own
+    Set var_94 = var_90
+    Set var_98 = var_90
+    Set var_9C = var_90
+    var_A0 = var_A0 + var_94.FirstValue + var_98.SecondValue + var_9C.ThirdValue
+    var_A0 = var_A0 + Len(var_94.FirstName) + Len(var_98.SecondName) + Len(var_9C.ThirdName)
+    Proc_0_1_404008 = var_A0
+End Function
+
+' 0x0040418C
+Public Function Proc_0_0_40418C() As Double ' types inferred from the code
+    Dim var_90 As Holder
+    Dim var_94 As Holder ' or Object
+    Dim var_9C As Double
+    Dim var_AC As Variant
+    Set var_90 = New Holder
+    Set var_94 = New Holder
+    var_90.B = 1
+    var_90.I = 2
+    var_90.L = 3
+    var_90.S = 4.5
+    var_90.D = 5.25
+    var_90.C = 6.5
+    var_90.Dt = 37623
+    var_90.Flag = True
+    var_90.Str = "seven"
+    var_90.V = 8
+    var_90.V = "nine"
+    Set var_90.V = var_94
+    Set var_90.O = var_94
+    Set var_90.Peer = var_94
+    var_90.Auto.Add 10
+    var_9C = var_90.B + var_90.I + var_90.L + var_90.S + var_90.D + var_90.C + CDbl(var_90.Dt) + Len(var_90.Str)
+    If var_90.Flag Then
+        var_9C = var_9C + 1
+    End If
+    var_AC = var_90.V
+    If IsObject(var_90.V) Then
+        var_9C = var_9C + 1
+    End If
+    If Not var_90.O Is Nothing Then
+        var_9C = var_9C + 1
+    End If
+    var_9C = var_9C + var_90.Peer.Sum + var_90.Auto.Count
+    Set var_90.Peer = Nothing
+    Proc_0_0_40418C = var_9C
+End Function
+
+==> Project.vbp
+Type=Exe
+Module=Program; Program.bas
+Class=Holder; Holder.cls
+Class=IFirst; IFirst.cls
+Class=ISecond; ISecond.cls
+Class=IThird; IThird.cls
+Class=Two; Two.cls
+Class=Three; Three.cls
+Class=Feeder; Feeder.cls
+Class=Mixed; Mixed.cls
+Name="Members"
+Startup="Sub Main"
+
+==> Three.cls
+VERSION 1.0 CLASS
+BEGIN
+  MultiUse = -1  'True
+END
+Attribute VB_Name = "Three"
+' Recovered for static review. Signatures, types and behavior require validation.
+Implements IFirst
+Implements ISecond
+Implements IThird
+
+' 0x0040363C
+Private Function IThird_ThirdValue() As Long
+    IThird_ThirdValue = 30
+End Function
+
+' 0x004037BC
+Private Function IFirst_FirstValue() As Long
+    IFirst_FirstValue = 10
+End Function
+
+' 0x004038BC
+Private Function ISecond_SecondValue() As Long
+    ISecond_SecondValue = 20
+End Function
+
+' 0x004038FC
+Public Function Own() As Long
+    Own = 3
+End Function
+
+' 0x00403B0C
+Private Property Get IThird_ThirdName() As String
+    IThird_ThirdName = "three"
+End Property
+
+' 0x00403B50
+Private Property Get IFirst_FirstName() As String
+    IFirst_FirstName = "one"
+End Property
+
+' 0x00403BD8
+Private Property Get ISecond_SecondName() As String
+    ISecond_SecondName = "two"
+End Property
+
+==> Two.cls
+VERSION 1.0 CLASS
+BEGIN
+  MultiUse = -1  'True
+END
+Attribute VB_Name = "Two"
+' Recovered for static review. Signatures, types and behavior require validation.
+Implements IFirst
+Implements ISecond
+Public Count As Long
+
+' 0x0040367C
+Private Function IFirst_FirstValue() As Long
+    IFirst_FirstValue = 1
+End Function
+
+' 0x004039BC
+Private Function ISecond_SecondValue() As Long
+    ISecond_SecondValue = 2
+End Function
+
+' 0x00403AC8
+Private Property Get ISecond_SecondName() As String
+    ISecond_SecondName = "second"
+End Property
+
+' 0x00403B94
+Private Property Get IFirst_FirstName() As String
+    IFirst_FirstName = "first"
+End Property
+
+' 0x00403C1C
+Public Function Own() As Long
+    Own = Count + 1
+End Function

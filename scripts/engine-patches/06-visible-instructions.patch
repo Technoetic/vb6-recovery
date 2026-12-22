@@ -1,0 +1,82 @@
+diff --git a/src/core/decompiler/native.ts b/src/core/decompiler/native.ts
+index 7e15829..66f0d3f 100644
+--- a/src/core/decompiler/native.ts
++++ b/src/core/decompiler/native.ts
+@@ -1105,12 +1105,14 @@ export class NativeDecompiler {
+         const a = this.val(ops[0], st), c = this.val(ops[1], st);
+         if (ops[0].t === 'r') this.writeReg(st, ops[0].r!, c);
+         if (ops[1].t === 'r') this.writeReg(st, ops[1].r!, a);
++        for (const [o, v] of [[ops[0], c], [ops[1], a]] as [Operand, E][]) if (o.t === 'm') this.store(this.addrOf(o, st), v, st, i.va, { sz: o.sz });
+         return;
+       }
+       case 'cdq': case 'cwde': case 'cbw': case 'cwd': return;
+       case 'setne': case 'sete': case 'setg': case 'setl': case 'setge': case 'setle': case 'seta': case 'setb': case 'setae': case 'setbe': {
+         const cond = this.condition(mn.slice(3), st);
+         if (ops[0].t === 'r') this.writeReg(st, ops[0].r!, cond);
++        else this.store(this.addrOf(ops[0], st), cond, st, i.va, { sz: 1 });
+         return;
+       }
+       case 'call': return this.execCall(i, st);
+@@ -1130,7 +1132,7 @@ export class NativeDecompiler {
+       }
+       case 'jmp': case 'nop': case 'wait': case 'fnclex': case 'leave': case 'int3': return;
+       case 'sahf': st.flags = st.fcmp && unref(st.regs.eax ?? C(0)) === STATUS ? { ...st.fcmp, sahf: true } : { ...st.flags, sahf: true }; return;
+-      case 'stosd': case 'stosb': case 'stosw': return;
++      case 'stosd': case 'stosb': case 'stosw': if (!this.inPrologue) this.emit({ k: 'comment', va: i.va, t: 'asm: ' + asmText(i) }); return;
+       case 'idiv': case 'div': {
+         const d = this.val(ops[0], st);
+         const a = st.regs.eax ?? { k: 'reg', r: 'eax' };
+@@ -1142,7 +1144,7 @@ export class NativeDecompiler {
+         if (mn[0] === 'f') return this.execFPU(i, st);
+         if (mn[0] === 'j' || mn.startsWith('loop')) return; // terminators handled by caller
+         if (ops[0]?.t === 'r') this.writeReg(st, ops[0].r!, RAW(`${mn}(...)`));
+-        this.cur.push({ k: 'comment', va: i.va, t: `asm: ${mn}` });
++        this.emit({ k: 'comment', va: i.va, t: 'asm: ' + asmText(i) });
+     }
+     void b;
+   }
+@@ -1217,6 +1219,7 @@ export class NativeDecompiler {
+       case 'fnstcw': case 'fldcw': case 'fwait': case 'fnclex': case 'fninit': case 'ffree': return;
+       default:
+         st.fpu[0] = RAW(`${mn}(...)`);
++        this.emit({ k: 'comment', va: i.va, t: 'asm: ' + asmText(i) });
+     }
+   }
+ 
+@@ -1658,6 +1661,8 @@ export class NativeDecompiler {
+         } else {
+           const lookup = new Map([...exitRegs, ...newExit]);
+           st.regs = this.entryRegs(start, lookup, liveIn, pass > 0, regVarNeeded);
++          const from = preds.length === 1 ? exitFull.get(preds[0]) : undefined;
++          if (from && b.insns.length === 1 && b.insns[0].mn[0] === 'j') { st.flags = { ...from.flags }; st.fcmp = from.fcmp; }
+         }
+         this.cur = [];
+         this.at = start;
+@@ -1732,6 +1737,13 @@ export class NativeDecompiler {
+         stable = full === shape; shape = full;
+       }
+     }
++    // Resume <label> ends its block; until now the edge carried the registers to the label
++    for (const [b, list] of this.blockStmts) {
++      const r = list.filter(s => s.k === 'text' && /^Resume Label_/.test(s.t));
++      if (!r.length) continue;
++      this.blockStmts.set(b, [...list.filter(s => !r.includes(s)), ...r]);
++      this.succ.set(b, []); this.predCache = undefined;
++    }
+     this.detectReturn();
+     this.postProcess();
+     this.restructureCFG(order);
+@@ -2713,6 +2725,13 @@ export class NativeDecompiler {
+   }
+ }
+ 
++/** An instruction the engine has no statement for, as assembly text. */
++function asmText(i: Insn): string {
++  const op = (o: Operand) => o.t === 'r' ? o.r! : o.t === 'i' || o.t === 'j' ? hex(o.v! >>> 0) + 'h' : o.t === 'm'
++    ? `${({ 1: 'byte ', 2: 'word ', 8: 'qword ' } as Record<number, string>)[o.sz] ?? ''}[${[o.seg === 'fs' ? 'fs:' : '', o.base, o.idx && o.idx + (o.sc && o.sc > 1 ? '*' + o.sc : ''), o.disp || (!o.base && !o.idx) ? hex((o.disp ?? 0) >>> 0) + 'h' : ''].filter(Boolean).join('+')}]` : '?';
++  return `${i.mn} ${i.ops.map(op).join(', ')}`.trim();
++}
++
+ /** A constant or a plain name: as readable as the variable it is copied to. */
+ function isAtom(e: E) { return e.k === 'c' || e.k === 'f' || e.k === 's' || e.k === 'v' || e.k === 'raw' || e.k === 'reg'; }
+ 

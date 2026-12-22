@@ -1,0 +1,530 @@
+diff --git a/src/core/decompiler/native.ts b/src/core/decompiler/native.ts
+index e9613dd..7cf45a5 100644
+--- a/src/core/decompiler/native.ts
++++ b/src/core/decompiler/native.ts
+@@ -13,7 +13,7 @@
+ import type { Analysis, Block, Func, FuncCode } from '../analysis/analysis';
+ import { declareLocals, inferLocalTypes } from './types';
+ import { disassembleFunction, symbolName } from '../analysis/analysis';
+-import type { Insn, Operand } from '../x86/decoder';
++import { decode, type Insn, type Operand } from '../x86/decoder';
+ import { hex } from '../pe/pe';
+ import { C, CALL, E, HIGH, RAW, S, Stmt, V, double, isPure, negate, printE, single, trimArgs, unref, walkE } from './ir';
+ import { runtimeCall, RtCtx } from './runtime';
+@@ -57,42 +57,189 @@ const REG32: Record<string, string> = {
+ 
+ const NOISE_FUNCS = /^(__vbaHresultCheckObj|__vbaHresultCheck|__vbaErrorOverflow|__vbaGenerateBoundsError|__vbaFPException|__vbaFailedFriend)$/;
+ 
+-const hiddenRetCache = new WeakMap<Analysis, Map<number, boolean>>();
+-/** Cheap scan: does this object method write its result through the hidden last
+- *  [out, retval] pointer? (every load of that argument is followed by a store through it) */
+-export function hasHiddenRet(an: Analysis, f: Func): boolean {
+-  let m = hiddenRetCache.get(an);
+-  if (!m) { m = new Map(); hiddenRetCache.set(an, m); }
+-  const c = m.get(f.va);
+-  if (c !== undefined) return c;
+-  let res = false;
+-  const nargs = f.argBytes / 4 - 1;
++/** What the exits and the callers of a procedure say about its result. */
++export interface ResultShape {
++  out?: number; // offset from ebp of the pointer the result is written through
++  sizes: Map<number, number>; // bytes written through it: offset -> size
++  via?: 'eax' | 'st0' | 'pair'; // or the registers it comes back in
++  size: number; // width of the value taken from eax
++  text?: boolean; // a caller stores it as a string
++}
++type Sig = { kind?: string; returns?: string } | undefined;
++export const signatureOf = (f: Func): Sig => (f as Func & { signature?: Sig }).signature;
++const shapeCache = new WeakMap<Analysis, Map<number, ResultShape>>();
++const REAL_USE = /^__vba(Fp|FP|VarR|StrR|R8|R4|DateR)/;
++
++/** A class that implements an interface has its members in the event table of that interface. */
++export function isImplemented(an: Analysis, f: Func): boolean {
++  if (f.kind !== 'event' || f.obj < 0) return false;
++  const c = an.project.objects[f.obj]?.controls.find(x => x.name === f.ctl);
++  return !!c && c.className !== 'Class' && an.project.objects.some(o => o.kind === 'Class' && o.name === c.className);
++}
++
++export function resultShape(an: Analysis, f: Func): ResultShape {
++  let m = shapeCache.get(an);
++  if (!m) { m = new Map(); shapeCache.set(an, m); }
++  const known = m.get(f.va);
++  if (known) return known;
++  const none: ResultShape = { sizes: new Map(), size: 0 };
++  m.set(f.va, none);
+   const obj = f.obj >= 0 ? an.project.objects[f.obj] : undefined;
+-  if (nargs >= 1 && obj && obj.kind !== 'Module' && f.kind === 'method') {
+-    const off = 8 + nargs * 4; // [ebp + off] = last argument
+-    const fc = disassembleFunction(an, f);
+-    let writes = 0, other = false;
++  const member = !!obj && obj.kind !== 'Module';
++  if (f.kind === 'main' || (f.kind === 'event' && !isImplemented(an, f))) return none;
++  const fc = disassembleFunction(an, f);
++  const entry = fc.blocks.find(b => b.start === f.va);
++  if (!entry) return none;
++  const framed = entry.insns.some(i => i.mn === 'mov' && i.ops[0].r === 'ebp' && i.ops[1].r === 'esp');
++  const exits = fc.blocks.filter(b => {
++    const k = b.insns.length - 1;
++    return b.insns[k].mn === 'ret' && (!framed || b.insns[k - 1]?.mn === 'leave' || (b.insns[k - 1]?.mn === 'pop' && b.insns[k - 1].ops[0].r === 'ebp'));
++  });
++  if (!exits.length) return none;
++  // stack depth before each instruction, for arguments addressed through esp
++  const depth = new Map<number, number>();
++  if (!framed) {
++    const work: [number, number][] = [[f.va, 0]], at = new Map(fc.blocks.map(b => [b.start, b]));
++    const seen = new Set<number>();
++    while (work.length) {
++      const [s, d0] = work.pop()!;
++      const b = at.get(s);
++      if (!b || seen.has(s)) continue;
++      seen.add(s);
++      let d = d0;
++      for (const i of b.insns) {
++        depth.set(i.va, d);
++        if (i.mn === 'push') d += 4;
++        else if (i.mn === 'pop') d -= 4;
++        else if ((i.mn === 'sub' || i.mn === 'add') && i.ops[0].r === 'esp' && i.ops[1].t === 'i') d += i.mn === 'sub' ? i.ops[1].v! : -i.ops[1].v!;
++        else if (i.mn === 'call' && i.ops[0].t === 'm' && !i.ops[0].base && /^__vba(UI1I[24]|I2I4|FailedFriend|ErrorOverflow|FpI[24]|FpUI1)$/.test(an.iatNames.get(i.ops[0].disp! >>> 0) ?? '')) { /* no stack arguments */ }
++        else if (i.mn === 'call') d = NaN;
++      }
++      for (const t of b.succ) work.push([t, d]);
++    }
++  }
++  /** Offset from ebp of the argument an operand reads, as if every procedure had a frame. */
++  const arg = (i: Insn, o: Operand | undefined) => {
++    if (o?.t !== 'm' || o.idx) return undefined;
++    const p = framed && o.base === 'ebp' ? o.disp ?? 0 : !framed && o.base === 'esp' ? (o.disp ?? 0) - (depth.get(i.va) ?? NaN) + 4 : undefined;
++    return p !== undefined && p >= 8 ? p : undefined;
++  };
++  /** Stores through the pointer in argument `off`, when every exit makes one after the body. */
++  const written = (off: number) => {
++    const sizes = new Map<number, number>();
++    for (const b of exits) {
++      const from = b.insns.reduce((k, i, j) => i.mn === 'call' && i.ops[0].t === 'm' && i.ops[0].base && i.ops[0].disp === 8 ? j : k, -1);
++      let regs: string[] = [], hit = false;
++      for (const i of b.insns.slice(from + 1)) {
++        const [d, s] = i.ops;
++        if (d?.t === 'm' && d.base && !d.idx && regs.includes(d.base) && /^(mov|fi?stp?)$/.test(i.mn)) { hit = true; sizes.set(d.disp ?? 0, d.sz); continue; }
++        if (i.mn === 'mov' && d.t === 'r' && arg(i, s) === off) { regs.push(d.r!); continue; }
++        if (i.mn === 'mov' && d.t === 'r' && s.t === 'r' && regs.includes(s.r!)) { regs.push(d.r!); continue; }
++        if (d?.t === 'r' && i.mn !== 'cmp' && i.mn !== 'test' && i.mn !== 'push') regs = regs.filter(r => r !== REG32[d.r!]);
++      }
++      if (!hit) return undefined;
++    }
++    return sizes;
++  };
++  const sig = signatureOf(f);
++  if (sig?.kind === 'Sub') return none;
++  if (member) {
++    const off = f.argBytes + 4; // the last argument
++    if (off < 12) return none;
++    const sizes = written(off);
++    let other = !sizes && !sig?.returns;
++    // the pointer serves nothing else
+     for (let k = 0; k < fc.insns.length && !other; k++) {
+       const i = fc.insns[k];
+-      const src = i.ops[1];
+-      const reads = i.ops.some((o, j) => o.t === 'm' && o.base === 'ebp' && !o.idx && o.disp === off && !(j === 0 && i.mn === 'mov'));
+-      if (!reads) continue;
+-      if (i.mn !== 'mov' || i.ops[0].t !== 'r' || !src || src.t !== 'm') { other = true; break; }
+-      const r = i.ops[0].r;
++      if (!i.ops.some((o, j) => arg(i, o) === off && !(j === 0 && i.mn === 'mov'))) continue;
++      if (i.mn !== 'mov' || i.ops[0].t !== 'r') { other = true; break; }
++      const r = i.ops[0].r!;
+       let ok = false;
+-      for (let j = k + 1; j < Math.min(fc.insns.length, k + 6); j++) {
+-        const n = fc.insns[j];
+-        if (n.mn === 'mov' && n.ops[0].t === 'm' && n.ops[0].base === r && !n.ops[0].idx) { ok = true; writes++; }
+-        else if (n.ops.some(o => (o.t === 'r' && o.r === r) || (o.t === 'm' && (o.base === r || o.idx === r)))) { if (n.ops[0].t === 'r' && n.ops[0].r === r && n.mn === 'mov') break; other = true; break; }
++      for (const n of fc.insns.slice(k + 1, k + 8)) {
++        if (/^(mov|fi?stp?)$/.test(n.mn) && n.ops[0].t === 'm' && n.ops[0].base === r && !n.ops[0].idx) { ok = true; break; }
++        if (n.ops.some(o => (o.t === 'r' && o.r === r) || (o.t === 'm' && (o.base === r || o.idx === r)))) { ok = n.mn === 'mov' && n.ops[1].t === 'r' && n.ops[1].r === r; break; }
+       }
+       if (!ok) other = true;
+     }
+-    res = writes > 0 && !other;
+-  }
++    if (other) return none;
++    const res = { ...none, out: off, sizes: sizes ?? new Map() };
++    m.set(f.va, res);
++    return res;
++  }
++  // module procedure returning a Variant: the caller passes the address first and gets it back
++  if (f.argBytes >= 4) {
++    const v = written(8);
++    if (v && [0, 4, 8, 12].every(o => v.get(o) === 4) && exits.every(b => b.insns.some(i => i.mn === 'mov' && i.ops[0].r === 'eax' && arg(i, i.ops[1]) === 8))) {
++      const res = { ...none, out: 8, sizes: v };
++      m.set(f.va, res);
++      return res;
++    }
++  }
++  const res: ResultShape = { ...none };
++  // callers: what is read right after the call
++  const reg = (o: Operand | undefined, r: string) => !!o && ((o.t === 'r' && REG32[o.r!] === r) || (o.t === 'm' && (o.base === r || o.idx === r)));
++  for (const x of (an.xrefs.get(f.va) ?? []).filter(x => x.kind === 'call').slice(0, 24)) {
++    let va = x.from, eax = true, edx = true, moved = false;
++    const o0 = an.img.offsetOf(va);
++    if (o0 < 0) continue;
++    for (let k = 0; k < 14; k++) {
++      const i = decode(an.img.bytes, o0 + (va - x.from), va);
++      va += i.len;
++      if (!k) continue;
++      if (i.mn === 'call') {
++        const o = i.ops[0], nm = o.t === 'm' && !o.base && !o.idx ? an.iatNames.get(o.disp! >>> 0) : undefined;
++        if (nm && REAL_USE.test(nm) && !/^__vbaR[48](Str|Var|Cy)|^__vbaStrR|^__vbaDateR/.test(nm)) res.via ??= 'st0';
++        if (moved && nm === '__vbaStrMove') { res.text = true; res.via ??= 'eax'; }
++        break;
++      }
++      if (i.bad || i.mn[0] === 'j' || i.mn === 'ret') break;
++      if (i.mn[0] === 'f') { if (/^(fst|fadd|fsub|fmul|fdiv|fcom|fucom|fchs|fabs|fxch)/.test(i.mn)) { res.via ??= 'st0'; break; } if (/^f(i?ld)/.test(i.mn)) break; continue; }
++      const same = i.mn === 'xor' && i.ops[0].r === i.ops[1]?.r;
++      const read = (r: string) => !same && i.ops.some((o, j) => reg(o, r) && !(j === 0 && o.t === 'r' && /^(mov|movzx|movsx|lea|pop)$/.test(i.mn)));
++      if (i.mn === 'cdq') { if (eax) res.via ??= 'eax'; edx = false; continue; }
++      if (edx && read('edx')) { if (res.via !== 'st0') res.via = 'pair'; break; }
++      if (eax && read('eax')) {
++        if (i.mn === 'mov' && i.ops[0].r === 'edx' && i.ops[1].r === 'eax') moved = true;
++        else { res.via ??= 'eax'; const o = i.ops.find(o => o.t === 'r' && REG32[o.r!] === 'eax'); res.size = Math.max(res.size, /^[a-d]l$/.test(o?.r ?? '') ? 1 : o?.r === 'ax' ? 2 : 4); }
++      }
++      if (reg(i.ops[0], 'eax') && i.ops[0].t === 'r' && !/^(push|cmp|test)$/.test(i.mn)) eax = false;
++      if (reg(i.ops[0], 'edx') && i.ops[0].t === 'r' && !/^(push|cmp|test)$/.test(i.mn)) edx = false;
++      if (!eax && !edx) break;
++    }
++  }
++  // exits: a value moved to eax that nothing reads afterwards
++  const back = new Map<number, Block[]>();
++  for (const b of fc.blocks) for (const t of b.succ) { const l = back.get(t); if (l) l.push(b); else back.set(t, [b]); }
++  const seen = new Set<number>();
++  let width = 0;
++  const moved = (b: Block): boolean => {
++    if (seen.has(b.start)) return true;
++    seen.add(b.start);
++    for (let k = b.insns.length - 1; k >= 0; k--) {
++      const i = b.insns[k];
++      if (i.mn === 'call' && !(i.ops[0].t === 'm' && !i.ops[0].base && an.iatNames.get(i.ops[0].disp! >>> 0) === '__vbaExitProc')) return false;
++      if (!i.ops.some(o => reg(o, 'eax'))) { if (/^(cdq|i?div|i?mul|cwde|fnstsw)$/.test(i.mn) && !(i.mn === 'imul' && i.ops.length > 1)) return false; continue; }
++      if (!(i.ops[0].t === 'r' && REG32[i.ops[0].r!] === 'eax')) return false;
++      const lit = i.mn === 'or' && i.ops[1].t === 'i' && (i.ops[1].v! | 0) === -1;
++      if (!lit && !/^(mov|movsx|movzx)$/.test(i.mn) && !(i.mn === 'xor' && i.ops[1].r === i.ops[0].r)) return false;
++      if (i.ops[1].t === 'm' && !i.ops[1].base && !i.ops[1].idx && an.iatNames.has(i.ops[1].disp! >>> 0)) return false;
++      width = Math.max(width, i.ops[0].r === 'al' ? 1 : i.ops[0].r === 'ax' ? 2 : 4);
++      return true;
++    }
++    const ps = back.get(b.start) ?? [];
++    return ps.length > 0 && ps.every(moved);
++  };
++  if (exits.every(moved)) { res.via ??= 'eax'; if (!res.size || width < res.size) res.size = width; }
++  if (sig?.returns && !res.via) res.via = /^(Single|Double|Date)$/.test(sig.returns) ? 'st0' : sig.returns === 'Currency' ? 'pair' : 'eax';
+   m.set(f.va, res);
+   return res;
+ }
+ 
++/** Does this object method write its result through the hidden last [out, retval] pointer? */
++export function hasHiddenRet(an: Analysis, f: Func): boolean {
++  return resultShape(an, f).out !== undefined;
++}
++
+ const STATUS: E = RAW('@status'); // ax after fnstsw
+ /** Marker for frame slots cleared by the prologue (variables, not literal temps). */
+ const ZERO_INIT: E = C(0);
+@@ -104,6 +251,7 @@ export class NativeDecompiler {
+   env: DecompileEnv;
+   obj?: VBObject;
+   isObjMethod: boolean;
++  shape: ResultShape;
+   stmts: Stmt[] = [];
+   blockStmts = new Map<number, Stmt[]>();
+   blockCond = new Map<number, { cond: E; taken: number; fall: number } | undefined>();
+@@ -133,6 +281,7 @@ export class NativeDecompiler {
+     this.fc = disassembleFunction(an, f);
+     this.obj = f.obj >= 0 ? an.project.objects[f.obj] : undefined;
+     this.isObjMethod = !!this.obj && this.obj.kind !== 'Module' && (f.kind === 'event' || f.kind === 'method');
++    this.shape = resultShape(an, f);
+     for (const b of this.fc.blocks) this.blocks.set(b.start, b);
+     // parameter names (events have typed parameters)
+     let argOff = this.isObjMethod ? 12 : 8;
+@@ -442,6 +591,8 @@ export class NativeDecompiler {
+ 
+   /** The statement the compiler numbered last (procedures with Resume, line numbers or On Error Resume Next). */
+   stmtNo = 0;
++  at = 0; // block being executed
++  resumeTo = new Map<number, number>();
+   blockSn = new Map<number, number>();
+   numbered = false;
+   private emit(st: Stmt) { if (st.k === 'assign') st.sn = this.stmtNo; st as AssignStmt; (st as { idx?: number }).idx = this.stmts.length; this.stmts.push(st); this.cur.push(st); }
+@@ -807,6 +958,8 @@ export class NativeDecompiler {
+           res = left;
+         } else if ((mn === 'and' || mn === 'or') && ua.k === 'v' && ua.n === 'Me') {
+           res = ub.k === 'c' && (ub.v === -2 || ub.v === 0xfe || ub.v === 0xfffffffe) ? left : C(0);
++        } else if (mn === 'or' && ub.k === 'c' && ub.v === -1) {
++          res = C(-1);
+         } else if (ua.k === 'sp' && ub.k === 'c' && (mn === 'add' || mn === 'sub')) {
+           res = { k: 'sp', o: ua.o + (mn === 'add' ? ub.v : -ub.v) };
+         } else if (ua.k === 'c' && ub.k === 'c') {
+@@ -865,7 +1018,14 @@ export class NativeDecompiler {
+         // only real epilogues (pop ebp / leave before ret), not cleanup funclets
+         const k = b.insns.indexOf(i);
+         const p = k > 0 ? b.insns[k - 1] : undefined;
+-        if (p && ((p.mn === 'pop' && p.ops[0].r === 'ebp') || p.mn === 'leave')) this.retVals.push({ eax: st.regs.eax, va: i.va, fpu: st.fpu?.length ? st.fpu[st.fpu.length - 1] : undefined });
++        if (this.ebpFrame && !(p && ((p.mn === 'pop' && p.ops[0].r === 'ebp') || p.mn === 'leave'))) return;
++        const fpu = st.fpu.length ? st.fpu[0] : undefined, eax = st.regs.eax;
++        this.retVals.push({ eax, va: i.va, fpu });
++        const via = this.shape.via;
++        if (!via) return;
++        const v = via === 'st0' ? fpu : eax;
++        if (v && unref(v) !== STATUS) this.emit({ k: 'assign', va: i.va, dst: V(this.f.name, 'result'), src: v });
++        else this.emit({ k: 'comment', va: i.va, t: `asm: the result is in ${via === 'st0' ? 'st(0)' : 'eax'}` });
+         return;
+       }
+       case 'jmp': case 'nop': case 'wait': case 'fnclex': case 'leave': case 'int3': return;
+@@ -924,6 +1084,7 @@ export class NativeDecompiler {
+       case 'fldpi': st.fpu.unshift(RAW('3.14159265358979')); return;
+       case 'fst': case 'fstp': case 'fist': case 'fistp': {
+         const v = top();
++        if (mn[1] === 's' && ops[0].t === 'm' && ops[0].sz === 4) this.singles.add(printE(this.lv(this.addrOf(ops[0], st))));
+         if (ops[0].t === 'm') this.store(this.addrOf(ops[0], st), v, st, i.va, { sz: ops[0].sz, vt: i.mn.startsWith('fi') ? (ops[0].sz === 2 ? 'Integer' : ops[0].sz === 8 ? 'Currency' : 'Long') : ops[0].sz === 8 ? 'Double' : ops[0].sz === 4 ? 'Single' : undefined });
+         else if (ops[0].t === 'r') st.fpu[Number(ops[0].r![3])] = v;
+         if (mn.endsWith('p')) st.fpu.shift();
+@@ -1066,6 +1227,7 @@ export class NativeDecompiler {
+         const args = rawArgs.map(a => this.byRefArg(a, st));
+         let callArgs = args;
+         let name = f.name;
++        const shape = resultShape(this.an, f);
+         if (f.obj >= 0 && f.obj !== this.f.obj) name = this.an.project.objects[f.obj].name + '.' + f.name;
+         if ((f.kind === 'method' || f.kind === 'event') && f.obj >= 0 && this.an.project.objects[f.obj].kind !== 'Module') {
+           // direct call to an object's method: first argument is the instance
+@@ -1082,7 +1244,15 @@ export class NativeDecompiler {
+             }
+           }
+         }
++        else if (shape.out === 8 && rawArgs.length) {
++          const out = rawArgs[0];
++          this.store(out, { k: 'call', f: name, args: args.slice(1), target: t }, st, va, { vt: 'Variant' });
++          st.regs.eax = out; st.regs.ecx = st.regs.edx = undefined;
++          return;
++        }
+         this.callResult(st, { k: 'call', f: name, args: callArgs, target: t }, va);
++        if (shape.via === 'st0') { st.fpu.unshift(st.regs.eax!); st.regs.eax = undefined; }
++        if (shape.via === 'pair') st.regs.edx = HIGH;
+         return;
+       }
+       const n = this.pendingArgCount(st);
+@@ -1236,6 +1406,7 @@ export class NativeDecompiler {
+       deref: (addr: E) => self.load(addr, 4, st),
+       result: (e: E) => self.callResult(st, e, va),
+       onError: () => { self.onErrorSeen = true; },
++      next: () => { const t = self.succ.get(self.at)?.[0]; if (t === undefined) return 'label'; self.usedLabels.add(t); self.resumeTo.set(self.at, t); return self.labelNames.get(t) ?? `Label_${hex(t)}`; },
+       className: (clsPtr: E) => self.classNameFromPtr(clsPtr),
+       dispName: (obj: E, id: number) => self.dispName(obj, id),
+       byRef: (a: E) => self.byRefArg(a, st),
+@@ -1344,6 +1515,7 @@ export class NativeDecompiler {
+           st.regs = this.entryRegs(start, lookup, liveIn, pass > 0, regVarNeeded);
+         }
+         this.cur = [];
++        this.at = start;
+         this.inPrologue = start === this.f.va;
+         this.execBlock(b, st);
+         // terminator
+@@ -1364,6 +1536,7 @@ export class NativeDecompiler {
+         // materialize register variables needed by successors
+         raw.set(start, { ...st.regs });
+         this.materialise(regVarNeeded.get(start) ?? new Set(), st, last?.va ?? start, start);
++        if (this.cur.some(s => s.k === 'text' && /^Resume( Next)?$/.test(s.t))) { this.succ.set(start, []); this.predCache = undefined; }
+         this.blockStmts.set(start, this.cur);
+         this.blockSn.set(start, this.stmtNo);
+         newExit.set(start, { ...st.regs });
+@@ -1542,6 +1715,7 @@ export class NativeDecompiler {
+         for (const o of ops) if (o.t === 'm') { u(o.base); u(o.idx); }
+         const mn = i.mn;
+         if (mn === 'xor' && ops[0]?.t === 'r' && ops[1]?.t === 'r' && ops[0].r === ops[1].r) { d(ops[0].r); continue; }
++        if (mn === 'ret' && (this.shape.via === 'eax' || this.shape.via === 'pair')) { u('eax'); continue; }
+         if (mn === 'call') { if (ops[0].t === 'r') u(ops[0].r); d('eax'); d('ecx'); d('edx'); continue; }
+         if (['mov', 'lea', 'movzx', 'movsx', 'pop'].includes(mn) || mn.startsWith('set')) {
+           if (ops[1]?.t === 'r') u(ops[1].r);
+@@ -1587,7 +1761,7 @@ export class NativeDecompiler {
+         else if (i.mn === 'pop') esp += 4;
+         else if (i.mn === 'sub' && i.ops[0].r === 'esp' && i.ops[1].t === 'i') esp -= i.ops[1].v!;
+         else if (i.mn === 'mov' && i.ops[0].r === 'eax' && i.ops[1].t === 'i') chk = i.ops[1].v!;
+-        else if (i.mn === 'call' && i.ops[0].t === 'm' && !i.ops[0].base && this.an.iatNames.get((i.ops[0].disp ?? 0) >>> 0) === '__vbaChkstk') { esp -= chk; continue; }
++        else if (i.mn === 'call' && (i.ops[0].t === 'j' ? this.an.thunks.get(i.ops[0].v!) : i.ops[0].t === 'm' && !i.ops[0].base ? this.an.iatNames.get((i.ops[0].disp ?? 0) >>> 0) : '') === '__vbaChkstk') { esp -= chk; continue; }
+         else if (i.mn === 'mov' && i.ops[0].r === 'esp') break;
+         else if (i.mn === 'call') {
+           // first call after prologue ends it (AddRef or runtime call)
+@@ -2109,15 +2283,23 @@ export class NativeDecompiler {
+         }
+         if (!any) continue;
+       }
+-      if (isRoot && firstRoot && this.onErrorSeen) {
++      const ended = lines.filter(l => l.text && !l.text.startsWith('\u0000')).pop();
++      if (ended && !(isJump(ended.text) || /^Resume\b/.test(ended.text)) || (ended && ended.indent !== 1)) lines.push({ text: exitText(), indent: 1 });
++      const handlers = this.fc.record?.handlers;
++      if (handlers ? handlers.length === 1 && handlers[0].va === b : isRoot && firstRoot && this.onErrorSeen) {
+         firstRoot = false;
+-        lines.push({ text: this.retType ? 'Exit Function' : 'Exit Sub', indent: 1 });
+         this.labelNames.set(b, 'ErrorHandler');
+       }
+       lines.push({ text: '', indent: 0 });
+       this.usedLabels.add(b);
+       emitRegion(b, undefined, 1, {});
+     }
++    for (const b of order) {
++      if (emitted.has(b) || this.noise.has(b) || !visible(b)) continue;
++      lines.push({ text: exitText(), indent: 1 }, { text: '', indent: 0 });
++      this.usedLabels.add(b);
++      emitRegion(b, undefined, 1, {});
++    }
+     // resolve label placeholders
+     const out: Line[] = [];
+     for (const l of lines) {
+@@ -2200,13 +2382,14 @@ export class NativeDecompiler {
+   signature(): string {
+     const f = this.f;
+     let nargs = Math.max(0, f.argBytes / 4 - (this.isObjMethod ? 1 : 0));
+-    if (this.retArgHidden) nargs--;
++    const first = this.retArgHidden && this.shape.out === 8 ? 1 : 0; // the address of a Variant result comes first
++    if (this.retArgHidden && !first) nargs--;
+     const params: string[] = [];
+-    for (let k = 0; k < nargs; k++) {
++    for (let k = first; k < nargs; k++) {
+       const o = (this.isObjMethod ? 8 : 4) + k * 4;
+       params.push(this.slotName(o));
+     }
+-    const kw = f.kind === 'event' || f.kind === 'main' ? 'Private Sub' : this.hasReturn() ? 'Public Function' : 'Public Sub';
++    const kw = f.kind === 'event' || f.kind === 'main' ? (this.hasReturn() ? 'Private Function' : 'Private Sub') : this.hasReturn() ? 'Public Function' : 'Public Sub';
+     return `${kw} ${f.name}(${params.join(', ')})${this.retType ? ' As ' + this.retType : ''}`;
+   }
+   hasReturn() { return this.retType !== undefined; }
+@@ -2235,6 +2418,25 @@ export class NativeDecompiler {
+   }
+ 
+   /** Infer a VB type for a variable from the values assigned to it. */
++  currency = false; // the result comes from Currency arithmetic
++  singles = new Set<string>(); // variables the coprocessor stores as Single
++  /** The exit loads a Single into st(0). */
++  private singleExit(): boolean {
++    const last = this.retVals.map(r => this.fc.blocks.find(b => b.insns[b.insns.length - 1].va === r.va)?.insns.filter(i => i.mn === 'fld').pop());
++    return last.length > 0 && last.every(i => !!i && i.ops[0].t === 'm' && i.ops[0].sz === 4);
++  }
++  /** The value of two dwords, when both are known. */
++  wide(lo: E, hi: E): E | undefined {
++    const l = unref(lo), h = unref(hi);
++    if (h === HIGH) { this.currency = true; return undefined; }
++    if (l.k !== 'c' || h.k !== 'c') return undefined;
++    if (!l.v && !h.v) return C(0);
++    const d = double(l.v, h.v), n = (BigInt(h.v | 0) << 32n) | BigInt(l.v >>> 0);
++    // a small integer pattern is a Currency, anything else that is not a denormal a Double
++    if (h.v === 0 || h.v === -1) { const s = Number(n) / 10000; return RAW(String(s) + '@'); }
++    return Number.isFinite(d) && Math.abs(d) > 1e-200 ? { k: 'f', v: d } : undefined;
++  }
++
+   private inferType(name: string): string | undefined {
+     let t: string | undefined;
+     for (const st of this.stmts) {
+@@ -2254,32 +2456,33 @@ export class NativeDecompiler {
+    *  [out, retval] pointer that object methods write at their exit. */
+   private detectReturn() {
+     const f = this.f;
+-    if (f.kind === 'event' || f.kind === 'main') return;
++    if (f.kind === 'main' || (f.kind === 'event' && this.shape.out === undefined)) return;
+     const fname = f.name;
+-    if (!this.isObjMethod) {
+-      // module procedure: eax (or st0) holds a local at every ret
+-      const names = new Set<string>();
+-      let fpu = false, ok = this.retVals.length > 0;
+-      for (const r of this.retVals) {
+-        const e = r.fpu && unref(r.fpu).k === 'v' ? (fpu = true, r.fpu) : r.eax;
+-        const u = e ? unref(e) : undefined;
+-        let n: string | undefined;
+-        if (e && e.k === 'ref' && (e.def as AssignStmt).dst.k === 'v') n = ((e.def as AssignStmt).dst as { n: string }).n;
+-        else if (u && u.k === 'v') n = u.n;
+-        if (!n || !/^var_/.test(n)) { ok = false; break; }
+-        names.add(n);
+-      }
+-      if (!ok || names.size !== 1) return;
+-      const local = [...names][0];
+-      const t = fpu ? 'Double' : this.inferType(local);
+-      this.renameVar(local, fname);
+-      this.retType = t ?? 'Long';
++    const declared = signatureOf(f)?.returns;
++    if (!this.isObjMethod && this.shape.out === undefined) {
++      const { via, size, text } = this.shape;
++      if (!via) return;
++      const results = this.stmts.filter((s): s is AssignStmt => s.k === 'assign' && s.dst.k === 'v' && s.dst.slot === 'result');
++      // every exit returns the same local variable: that variable is the function name
++      const names = new Set(results.map(r => {
++        const d = r.src.k === 'ref' ? (r.src.def as AssignStmt).dst : unref(r.src);
++        return d.k === 'v' && /^var_/.test(d.n) ? d.n : '';
++      }));
++      const local = names.size === 1 ? [...names][0] : '';
++      const values = results.map(r => unref(r.src));
++      let t = local ? this.inferType(local) : undefined;
++      if (local) { this.renameVar(local, fname); for (const r of results) r.inline = true; }
++      if (via === 'st0') t = this.singleExit() ? 'Single' : 'Double';
++      else if (via === 'pair') t = 'Currency';
++      else if (text) t = 'String';
++      else if (size === 1) t = 'Byte';
++      else if (size === 2) t = t === 'Boolean' || (values.length > 0 && values.every(isBoolE)) ? 'Boolean' : 'Integer';
++      else if (t === 'Integer' || t === 'Boolean' || t === 'Double') t = 'Long';
++      this.retType = declared ?? t ?? 'Long';
+       return;
+     }
+-    if (f.kind !== 'method') return;
+-    const nargs = f.argBytes / 4 - 1;
+-    if (nargs < 1) return;
+-    const retArg = this.slotName(8 + (nargs - 1) * 4);
++    if (this.shape.out === undefined) return;
++    const retArg = this.slotName(this.shape.out - 4);
+     const isRet = (e: E) => { const u = e.k === 'm' ? unref(e.base) : e; return u.k === 'v' && u.n === retArg; };
+     const writes: AssignStmt[] = [];
+     for (const st of this.stmts) if (st.k === 'assign' && isRet(st.dst)) writes.push(st);
+@@ -2298,6 +2501,12 @@ export class NativeDecompiler {
+     const fieldWrites = writes.filter(w => w.dst.k === 'm' && (w.dst as { off: number }).off > 0);
+     const main = writes.filter(w => !fieldWrites.includes(w));
+     const isZero = (e: E) => { const u = unref(e); return u.k === 'c' && u.v === 0; };
++    // a real or Currency constant is written as two halves
++    if (this.shape.sizes.get(4) && !this.shape.sizes.get(8)) for (const w of main) {
++      const hi = fieldWrites.find(x => (x.dst as { off: number }).off === 4 && x.va > w.va && !main.some(y => y.va > w.va && y.va < x.va));
++      const v = hi && this.wide(w.src, hi.src);
++      if (v) w.src = v;
++    }
+     const valueWrites = main.filter(w => !isZero(w.src));
+     // initialisation stores (zeroing the caller's slot) disappear
+     for (const w of writes) if (isZero(w.src) && !valueWrites.includes(w)) w.inline = true;
+@@ -2314,7 +2523,15 @@ export class NativeDecompiler {
+     const variant = fieldWrites.some(w => (w.dst as { off: number }).off === 8);
+     let t = variant ? 'Variant' : undefined;
+     if (local) { t = t ?? this.inferType(local); this.renameVar(local, fname); }
+-    this.retType = t ?? (valueWrites.some(w => w.set) ? 'Object' : 'Variant');
++    const sz = this.shape.sizes, size = sz.get(8) ? 16 : sz.get(4) ? 8 : sz.get(0) ?? 0;
++    const srcs = valueWrites.map(w => unref(w.src));
++    if (!variant && !valueWrites.some(w => w.set)) {
++      if (size === 1) t = 'Byte';
++      else if (size === 2) t = t === 'Boolean' || (srcs.length > 0 && srcs.every(isBoolE)) ? 'Boolean' : 'Integer';
++      else if (size === 8) t = srcs.some(u => u.k === 'raw' && u.t.endsWith('@')) || this.currency ? 'Currency' : 'Double';
++      else if (size === 4 && (!t || t === 'Double' || t === 'Boolean' || t === 'Integer')) t = srcs.some(u => u.k === 'f') || this.singles.has(fname) ? 'Single' : 'Long';
++    }
++    this.retType = declared ?? t ?? (valueWrites.some(w => w.set) ? 'Object' : 'Variant');
+     this.retArgHidden = true;
+   }
+ }
+diff --git a/src/core/decompiler/runtime.ts b/src/core/decompiler/runtime.ts
+index 91cf27e..637e21a 100644
+--- a/src/core/decompiler/runtime.ts
++++ b/src/core/decompiler/runtime.ts
+@@ -19,6 +19,8 @@ export interface RtCtx {
+   deref(addr: E): E;
+   result(e: E): void;
+   onError(): void;
++  /** Label of the code after this call (Resume <label> goes on there). */
++  next(): string;
+   className(p: E): string;
+   cstr(va: number): string | undefined;
+   cdecl?: number; // argument count from the caller's "add esp, n" (cdecl functions)
+@@ -332,7 +334,7 @@ export function runtimeCall(name: string, ctx: RtCtx): void {
+     case '__vbaResume': {
+       const [n] = ctx.pop(1);
+       const v = unref(n);
+-      ctx.emit({ k: 'text', va: ctx.va, t: v.k === 'c' && v.v === 0 ? 'Resume' : v.k === 'c' && v.v === -1 ? 'Resume Next' : 'Resume label' });
++      ctx.emit({ k: 'text', va: ctx.va, t: v.k === 'c' && v.v === -2 ? 'Resume' : v.k === 'c' && v.v === -1 ? 'Resume Next' : `Resume ${ctx.next()}` });
+       return;
+     }
+     case '__vbaExitProc': case '__vbaErrorOverflow': case '__vbaGenerateBoundsError': case '__vbaFPException': case '__vbaSetSystemError':

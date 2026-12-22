@@ -1,0 +1,175 @@
+==> Counter.cls
+VERSION 1.0 CLASS
+BEGIN
+  MultiUse = -1  'True
+END
+Attribute VB_Name = "Counter"
+' Recovered for static review. Signatures, types and behavior require validation.
+Public Event Event_1(ByVal Value As Long) ' name not recorded
+Private m_3C As Long
+Private m_40 As Double
+Private m_48 As Object ' class not recorded
+
+' 0x004020D0
+Public Property Get Value() As Long
+    Value = m_3C
+End Property
+
+' 0x004021D0
+Public Function Ratio(ByVal a As Single) As Single
+    Ratio = a / 2
+End Function
+
+' 0x00402210
+Public Function Money(ByVal c As Currency) As Currency
+    Money = c * 2
+End Function
+
+' 0x00402250
+Public Function Pick(Optional ByVal which As Integer = 1) As Integer
+    Pick = which + 1
+End Function
+
+' 0x004022D4
+Private Function Proc_3_12_4022D4(ByVal arg_C As Long) As Long ' types inferred from the code
+    Proc_3_12_4022D4 = arg_C + m_3C
+End Function
+
+' 0x00402318
+Public Function Self() As Counter
+    Set Self = Me
+End Function
+
+' 0x0040235C
+Public Property Set Owner(ByVal o As Object)
+    Set m_48 = o
+End Property
+
+' 0x004023A4
+Public Function Small(ByVal a As Byte) As Byte
+    Small = a + 1
+End Function
+
+' 0x00402434
+Public Function ScaleBy(ByVal factor As Double) As Double
+    m_40 = m_40 * factor
+    ScaleBy = m_40
+End Function
+
+' 0x00402484
+Public Property Let Value(ByVal v As Long)
+    m_3C = v
+    RaiseEvent Event_1(v)
+End Property
+
+' 0x004024D4
+Public Function AddLong(ByVal a As Long, ByVal b As Long) As Long
+    AddLong = a + b + Proc_3_12_4022D4(1)
+End Function
+
+' 0x00402528
+Public Function Twice() As Long
+    Twice = AddLong(m_3C, m_3C) + Proc_3_12_4022D4(2)
+End Function
+
+' 0x0040258C
+Public Function Describe(ByVal v As Variant, text As String) As Variant
+    text = text & CStr(v)
+    Describe = v
+End Function
+
+' 0x004025F0
+Public Function Total(ParamArray values() As Variant) As Long
+    Dim var_8C As Long
+    For var_8C = LBound(values) To UBound(values)
+        Total = Total + values(var_8C)
+    Next var_8C
+End Function
+
+==> Program.bas
+Attribute VB_Name = "Program"
+' Recovered for static review. Signatures, types and behavior require validation.
+
+' 0x004026E8
+Public Sub Main() ' types inferred from the code
+    Dim var_88 As Counter
+    Dim var_8C As Long
+    Dim var_98 As Double
+    Dim var_A8 As Currency
+    Dim var_AC As String
+    Dim var_BC As Variant
+    Dim var_DE As Integer
+    Dim var_108 As Single
+    Dim var_10A As Byte
+    Dim var_118 As Shape
+    Dim var_11C As Square
+    Set var_88 = New Counter
+    var_88.Value = 5
+    var_8C = var_88.AddLong(1, 2)
+    var_98 = var_88.ScaleBy(1.5)
+    var_A8 = var_88.Money(3)
+    var_BC = var_88.Describe(42, var_AC)
+    var_DE = var_88.Pick
+    var_DE = var_DE + var_88.Pick(3)
+    var_8C = var_8C + var_88.Total(1, 2, 3)
+    var_108 = var_88.Ratio(3)
+    var_10A = var_88.Small(7)
+    var_8C = var_8C + var_88.Twice + var_88.Value
+    Set var_88.Owner = var_88
+    Set var_11C = New Square
+    var_11C.Init 4
+    Set var_118 = var_11C
+    var_8C = var_8C + var_118.Area
+    var_AC = var_AC & var_118.Name
+    Set var_88 = var_88.Self
+End Sub
+
+==> Project.vbp
+Type=Exe
+Module=Program; Program.bas
+Class=Shape; Shape.cls
+Class=Square; Square.cls
+Class=Counter; Counter.cls
+Name="Calls"
+Startup="Sub Main"
+
+==> Shape.cls
+VERSION 1.0 CLASS
+BEGIN
+  MultiUse = -1  'True
+END
+Attribute VB_Name = "Shape"
+' Recovered for static review. Signatures, types and behavior require validation.
+
+' 0x00401FE8
+Public Function Area() As Long
+End Function
+
+' 0x00402058
+Public Property Get Name() As String
+End Property
+
+==> Square.cls
+VERSION 1.0 CLASS
+BEGIN
+  MultiUse = -1  'True
+END
+Attribute VB_Name = "Square"
+' Recovered for static review. Signatures, types and behavior require validation.
+Implements Shape
+Private m_34 As Long
+
+' 0x00402094
+Public Sub Init(ByVal side As Long)
+    m_34 = side
+End Sub
+
+' 0x00402290
+Private Property Get Shape_Name() As String
+    Shape_Name = "square"
+End Property
+
+' 0x004023EC
+Private Function Shape_Area() As Long
+    Shape_Area = m_34 * m_34
+End Function

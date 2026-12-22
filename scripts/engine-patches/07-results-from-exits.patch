@@ -1,0 +1,79 @@
+diff --git a/src/core/decompiler/native.ts b/src/core/decompiler/native.ts
+index 66f0d3f..1cc7881 100644
+--- a/src/core/decompiler/native.ts
++++ b/src/core/decompiler/native.ts
+@@ -220,6 +220,8 @@ export function resultShape(an: Analysis, f: Func): ResultShape {
+       if (i.mn === 'call' && !(i.ops[0].t === 'm' && !i.ops[0].base && an.iatNames.get(i.ops[0].disp! >>> 0) === '__vbaExitProc')) return false;
+       if (!i.ops.some(o => reg(o, 'eax'))) { if (/^(cdq|i?div|i?mul|cwde|fnstsw)$/.test(i.mn) && !(i.mn === 'imul' && i.ops.length > 1)) return false; continue; }
+       if (!(i.ops[0].t === 'r' && REG32[i.ops[0].r!] === 'eax')) return false;
++      // arithmetic that nothing reads or tests: the last step of the result
++      if (/^(add|sub|imul|neg|not|and|or|xor|lea|shl|sar|shr|inc|dec)$/.test(i.mn) && i.ops[0].r === 'eax' && !(i.ops[1]?.r === 'eax') && !(b.insns[k + 1]?.mn[0] === 'j' && !/^j(mp|o|no)$/.test(b.insns[k + 1].mn))) { width = 4; return true; }
+       const lit = i.mn === 'or' && i.ops[1].t === 'i' && (i.ops[1].v! | 0) === -1;
+       if (!lit && !/^(mov|movsx|movzx)$/.test(i.mn) && !(i.mn === 'xor' && i.ops[1].r === i.ops[0].r)) return false;
+       if (i.ops[1].t === 'm' && !i.ops[1].base && !i.ops[1].idx && an.iatNames.has(i.ops[1].disp! >>> 0)) return false;
+@@ -229,6 +231,11 @@ export function resultShape(an: Analysis, f: Func): ResultShape {
+     const ps = back.get(b.start) ?? [];
+     return ps.length > 0 && ps.every(moved);
+   };
++  // a value left on the coprocessor stack is a result: nothing else leaves one there
++  if (!res.via && exits.every(b => {
++    const last = b.insns.filter(i => (i.mn[0] === 'f' && !/^f(nstsw|stsw|wait|nclex)$/.test(i.mn)) || i.mn === 'call').pop();
++    return !!last && /^f(ild|ld|ldz|ld1|add|sub|subr|mul|div|divr|chs|abs|sqrt|addp|subp|subrp|mulp|divp|divrp|iadd|imul|isub|idiv)$/.test(last.mn);
++  })) res.via = 'st0';
+   if (exits.every(moved)) { res.via ??= 'eax'; if (!res.size || width < res.size) res.size = width; }
+   // edx:eax: the exit loads edx as well, and nothing there reads it
+   if (res.via === 'eax' && res.size === 4 && exits.every(b => {
+@@ -1551,7 +1558,25 @@ export class NativeDecompiler {
+       variant: (addr: E) => self.variantAt(addr, st),
+       deref: (addr: E) => self.load(addr, 4, st),
+       result: (e: E) => self.callResult(st, e, va),
+-      onError: () => { self.onErrorSeen = true; },
++      onError: () => {
++        self.onErrorSeen = true;
++        // a division belongs to the handler that was active when it ran
++        const kept = new Map<E, E>();
++        for (const r of ['eax', 'ebx', 'esi', 'edi']) {
++          const v = st.regs[r];
++          if (!v || v.k === 'ref') continue;
++          let divides = false;
++          walkE(v, x => { if (x.k === 'b' && (x.op === '\\' || x.op === 'Mod')) divides = true; });
++          if (!divides) continue;
++          let t = kept.get(v);
++          if (!t) {
++            const s: AssignStmt = { k: 'assign', va, dst: V(`tmp${++self.tmpCounter}`), src: v };
++            self.emit(s);
++            kept.set(v, t = { k: 'ref', def: s });
++          }
++          st.regs[r] = t;
++        }
++      },
+       next: () => { const t = self.succ.get(self.at)?.[0]; if (t === undefined) return 'label'; self.usedLabels.add(t); self.resumeTo.set(self.at, t); return self.labelNames.get(t) ?? `Label_${hex(t)}`; },
+       className: (clsPtr: E) => self.classNameFromPtr(clsPtr),
+       dispName: (obj: E, id: number) => self.dispName(obj, id),
+@@ -1642,7 +1667,7 @@ export class NativeDecompiler {
+     this.numbered = !!this.fc.record && (this.fc.record.flags & 0x60) !== 0;
+     for (let pass = 0, final = false; !final; pass++) {
+       final = pass >= 3 && (stable || pass >= 12);
+-      this.stmts = []; this.retVals = []; this.blockStmts.clear(); this.blockCond.clear(); this.consumed.clear(); this.tested.clear();
++      this.stmts = []; this.retVals = []; this.tmpCounter = 0; this.blockStmts.clear(); this.blockCond.clear(); this.consumed.clear(); this.tested.clear();
+       const newExit = new Map<number, Record<string, E | undefined>>();
+       this.stmtNo = 0;
+       const raw = new Map<number, Record<string, E | undefined>>(); // before the register variables are written
+@@ -1751,6 +1776,8 @@ export class NativeDecompiler {
+     // local variable declarations with recovered types
+     const types = inferLocalTypes(this.stmts, [...this.blockCond.values()].filter(c => !!c).map(c => c!.cond), n => /^var_[0-9A-F]+$/.test(n), e => this.controlClassOf(e)?.name);
+     lines = declareLocals(lines, types, /^var_[0-9A-F]+$/);
++    const decl = lines.filter(l => l.kind === 'decl');
++    if (decl.length) { lines = lines.filter(l => l.kind !== 'decl'); if (!lines[0]?.text) lines.shift(); lines.unshift(...decl, { text: '', indent: 1 }); }
+     return {
+       lines,
+       header: this.signature(),
+@@ -2937,7 +2964,7 @@ function countedLoops(lines: Line[]): Line[] {
+     while (ini >= 0 && lines[ini].indent === d && assigned(lines[ini].text) && assigned(lines[ini].text) !== v) ini--;
+     let start = ini >= 0 && lines[ini].indent === d ? new RegExp(`^${v} = (.+)$`).exec(lines[ini].text)?.[1] : undefined;
+     // a local starts at zero
+-    if (start === undefined && /^var_/.test(v) && guard && !lines.slice(0, head).some(l => names(l.text).includes(v) || /^(Do\b|For )/.test(l.text) || l.kind === 'label')) { const z = /^(0#?) [<>]=/.exec(guard)?.[1]; if (z) { start = z; ini = head - 1; } }
++    if (start === undefined && /^var_/.test(v) && !lines.slice(0, head).some(l => names(l.text).includes(v) || /^(Do\b|For )/.test(l.text) || l.kind === 'label')) { const z = guard ? /^(0#?) [<>]=/.exec(guard)?.[1] : '0'; if (z) { start = z; ini = head - 1; } }
+     if (start === undefined || names(start).includes(v)) continue;
+     const zero = !(ini >= 0 && assigned(lines[ini].text) === v);
+     const between = zero ? [] : lines.slice(ini + 1, head).map(l => l.text.endsWith(` = ${v}`) && /^\S+$/.test(start!) ? { ...l, text: l.text.slice(0, -v.length) + start } : l);

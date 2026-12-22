@@ -36,6 +36,46 @@ jobs:
       - name: Check tag and package identity
         if: startsWith(github.ref, 'refs/tags/')
         run: node -e "require('node:assert/strict').equal(process.env.GITHUB_REF_NAME,'v'+require('./package.json').version)"
+  portable:
+    name: Windows ZIP with its own Node.js
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.x'
+          package-manager-cache: false
+      - name: Download the Node.js archive named in scripts/files.mjs
+        shell: bash
+        run: |
+          url=$(node --input-type=module -e "import {windows as w} from './scripts/files.mjs'; console.log('https://nodejs.org/dist/'+w.version+'/'+w.file)")
+          curl --fail --silent --show-error --location --retry 3 --output "$RUNNER_TEMP/node.zip" "$url"
+      - name: Build the ZIP (stops when the archive has another hash)
+        shell: bash
+        run: node scripts/release.mjs --windows "$RUNNER_TEMP/node.zip" --out "$RUNNER_TEMP/release"
+      - name: Unpack
+        shell: powershell
+        run: Expand-Archive (Get-Item "$env:RUNNER_TEMP\release\*-win-x64.zip").FullName "$env:RUNNER_TEMP\unpacked"
+      - name: Use it as the README says, with no other Node.js on the path
+        shell: cmd
+        working-directory: ${{ runner.temp }}
+        env:
+          VB6_NO_PAUSE: '1'
+        run: |
+          set "PATH=%SystemRoot%\System32"
+          for /d %%D in (unpacked\*) do set "TOOL=%CD%\%%D"
+          where node && exit /b 1
+          "%TOOL%\runtime\node.exe" "%TOOL%\bin\vb6-recovery.mjs" doctor || exit /b 1
+          "%TOOL%\runtime\node.exe" "%TOOL%\bin\vb6-recovery.mjs" demo --out demo.recovered --zip || exit /b 1
+          "%TOOL%\runtime\node.exe" "%TOOL%\bin\vb6-recovery.mjs" verify demo.recovered || exit /b 1
+          rem The bundled example as a file, dropped on the launcher the way Explorer does it.
+          "%TOOL%\runtime\node.exe" -e "import(require('node:url').pathToFileURL(process.env.TOOL+'/lib/example.mjs')).then(m=>require('node:fs').writeFileSync('Sample.exe',m.example()))" || exit /b 1
+          cmd /c ""%TOOL%\Recover.cmd" %CD%\Sample.exe"
+          if errorlevel 1 exit /b 1
+          if not exist Sample.exe.recovered\index.html exit /b 1
   engine:
     name: Rebuild the pinned core
     runs-on: ubuntu-latest

@@ -7,13 +7,13 @@ import {openProject} from '../lib/engine.mjs';
 
 test('separate alignment patterns and known switch data from additional linear candidates',()=>{
   const {s}=openProject(example('native'));
-  const start=0x400980, budget={remaining:20};
+  const start=0x400982, budget={remaining:20};
   const probe=(a,n,table=new Set())=>classifyGap(s,{start:a,end:a+n},table,budget);
   const candidate=probe(start,1);
   assert.equal(candidate.kind,'linear-candidate');
   assert.equal(candidate.decoded.length,1);
   assert.equal(candidate.covered,1);
-  assert.equal(candidate.sha256,hash(s.img.bytes.subarray(0x980,0x981)));
+  assert.equal(candidate.sha256,hash(s.img.bytes.subarray(0x982,0x983)));
   assert.equal(probe(start+1,4).kind,'fill-pattern');
   const table=tableAddresses([{map:start+4,index:0,pointer:start}]);
   const data=probe(start,6,table);

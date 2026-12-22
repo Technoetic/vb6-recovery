@@ -1,0 +1,195 @@
+==> Client.frm
+VERSION 5.00
+Begin VB.Form Client
+   Caption         =   "Client"
+   ScaleMode       =   1
+   LinkTopic       =   "Client"
+   ClientLeft      =   60
+   ClientTop       =   450
+   ClientWidth     =   4680
+   ClientHeight    =   3090
+   StartUpPosition =   3
+   Begin MSWinsockLib.Winsock Winsock1
+      ' (ActiveX property bag not decoded)
+   End
+   Begin MSWinsockLib.Winsock Peers
+      ' (ActiveX property bag not decoded)
+   End
+   Begin InetCtlsObjects.Inet Inet1
+      ' (ActiveX property bag not decoded)
+   End
+   Begin MSMask.MaskEdBox Masked
+      Height          =   375
+      Left            =   120
+      Top             =   720
+      Width           =   2175
+      TabIndex        =   0
+      ' (ActiveX property bag not decoded)
+   End
+   Begin MSComctlLib.ProgressBar ProgressBar1
+      Height          =   255
+      Left            =   120
+      Top             =   1200
+      Width           =   2175
+      TabIndex        =   1
+      ' (ActiveX property bag not decoded)
+   End
+   Begin MSComctlLib.ListView ListView1
+      Height          =   975
+      Left            =   120
+      Top             =   1560
+      Width           =   2175
+      TabIndex        =   2
+      ' (ActiveX property bag not decoded)
+   End
+   Begin MSComctlLib.TreeView TreeView1
+      Height          =   975
+      Left            =   2400
+      Top             =   1560
+      Width           =   2175
+      TabIndex        =   3
+      ' (ActiveX property bag not decoded)
+   End
+   Begin MSComDlg.CommonDialog CommonDialog1
+      ' (ActiveX property bag not decoded)
+   End
+End
+Attribute VB_GlobalNameSpace = False
+Attribute VB_Creatable = False
+Attribute VB_PredeclaredId = True
+Attribute VB_Exposed = False
+Attribute VB_Name = "Client"
+' Recovered for static review. Signatures, types and behavior require validation.
+Private m_34 As String
+
+' 0x00403254
+Private Sub Winsock1_Close()
+    m_34 = ""
+End Sub
+
+' 0x00403290
+Private Sub Proc_1_6_403290() ' types inferred from the code
+    m_34 = "focus"
+End Sub
+
+' 0x00403350
+Private Sub Winsock1_Connect()
+    Me.Winsock1.SendData "hello"
+End Sub
+
+' 0x004033A0
+Private Sub ProgressBar1_Click()
+    Me.ProgressBar1.Value = 0!
+    Proc_1_11_403BCC
+End Sub
+
+' 0x004033F4
+Private Sub TreeView1_NodeClick(ByVal Node As MSComctlLib.Node)
+    m_34 = Node.Key
+End Sub
+
+' 0x0040344C
+Private Sub ListView1_ItemClick(ByVal Item As MSComctlLib.ListItem)
+    m_34 = Item.Text
+End Sub
+
+' 0x004034A4
+Private Sub Form_Load()
+    m_34 = ""
+    Me.Winsock1.Protocol = 0&
+End Sub
+
+' 0x00403500
+Private Sub Winsock1_Error(ByVal Number As Integer, Description As String, ByVal Scode As Long, ByVal Source As String, ByVal HelpFile As String, ByVal HelpContext As Long, CancelDisplay As Boolean)
+    CancelDisplay = True
+    Me.Winsock1.Close
+End Sub
+
+' 0x00403564
+Private Sub Masked_Change()
+    m_34 = Me.Masked.Text
+End Sub
+
+' 0x004035C8
+Private Sub Inet1_StateChanged(ByVal State As Integer)
+    If State = 12 Then
+        m_34 = Me.Inet1.GetChunk(1024)
+    End If
+End Sub
+
+' 0x0040363C
+Public Function PickFile() As String
+    Me.Method_318.DispID_3 = "All|*.*"
+    Me.Method_318.DispID_1E
+    PickFile = Me.Method_318.DispID_1
+End Function
+
+' 0x00403764
+Private Sub Peers_DataArrival(Index As Integer, ByVal bytesTotal As Long)
+    Dim var_88 As String
+    Me.Peers(Index).GetData var_88
+    Me.Peers(Index).SendData var_88
+End Sub
+
+' 0x00403800
+Private Sub Peers_ConnectionRequest(Index As Integer, ByVal requestID As Long)
+    Load Me.Peers(Index + 1)
+    Me.Peers(Index + 1).Accept requestID
+End Sub
+
+' 0x004038A0
+Private Sub Winsock1_DataArrival(ByVal bytesTotal As Long)
+    Dim var_88 As String
+    Me.Winsock1.GetData var_88, 8&
+    Me.Winsock1.GetData var_88, 8&, bytesTotal
+    m_34 = m_34 & var_88
+End Sub
+
+' 0x004039FC
+Public Function Fetch(ByVal Url As String) As String
+    Dim var_9C As Variant
+    var_9C = Me.Inet1.OpenURL(Url)
+    var_9C = Me.Inet1.OpenURL(Url, 0)
+    Me.Inet1.Execute Url, "GET"
+    Fetch = CStr(var_9C)
+End Function
+
+' 0x00403AC4
+Public Sub Start(ByVal Host As String, ByVal Port As Long)
+    Me.Winsock1.RemoteHost = Host
+    Me.Winsock1.RemotePort = Port
+    Me.Winsock1.Connect
+    Me.Winsock1.Connect Host, Port
+    Me.Peers(0).LocalPort = Port + 1
+    Me.Peers(0).Listen
+End Sub
+
+' 0x00403BCC
+Private Sub Proc_1_11_403BCC() ' types inferred from the code
+    Dim var_88 As IListItem ' or Object
+    Dim var_8C As INode ' or Object
+    Set var_88 = Me.ListView1.ListItems.Add(, "k1", "first")
+    Set var_8C = Me.TreeView1.Nodes.Add(, , "root", "Root")
+    Set var_8C = Me.TreeView1.Nodes.Add("root", 4, "leaf", "Leaf")
+    Me.ProgressBar1.Value = Me.ListView1.ListItems.Count + Me.TreeView1.Nodes.Count
+End Sub
+
+==> Program.bas
+Attribute VB_Name = "Program"
+' Recovered for static review. Signatures, types and behavior require validation.
+
+' 0x00403948
+Public Sub Main() ' types inferred from the code
+    Dim var_88 As String
+    Load Client
+    Client.Start "localhost", 80
+    var_88 = Client.Fetch("http://localhost/") & Client.PickFile
+    Unload Client
+End Sub
+
+==> Project.vbp
+Type=Exe
+Module=Program; Program.bas
+Form=Client.frm
+Name="ActiveXHost"
+Startup="Sub Main"

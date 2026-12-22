@@ -1,0 +1,783 @@
+diff --git a/src/core/decompiler/native-regs.ts b/src/core/decompiler/native-regs.ts
+new file mode 100644
+index 0000000..d654184
+--- /dev/null
++++ b/src/core/decompiler/native-regs.ts
+@@ -0,0 +1,326 @@
++// Variables that live in registers.
++//
++// The symbolic execution writes a register that later blocks read as "reg_eax = ...". One
++// register serves several variables in turn, so its reads and writes are split into webs: a
++// write belongs together with every read it reaches and with the other writes that reach the
++// same read. A web is one variable and gets one local name. A web that also has a value nobody
++// wrote (a register changed by a call, the state at an error handler) keeps the register name,
++// which marks the line as unusable.
++//
++// The analysis works on what is printed: the names in the text of each statement, in order.
++
++import { type E, type Stmt, V, printE, unref } from './ir';
++import type { Insn, Operand } from '../x86/decoder';
++
++type Assign = Extract<Stmt, { k: 'assign' }>;
++export interface RegFlow {
++  order: number[]; // blocks that are printed, entry first
++  next: (b: number) => number[]; // successors, GoSub and Resume targets included
++  stmts: Map<number, Stmt[]>;
++  conds: Map<number, { cond: E; taken: number; fall: number } | undefined>;
++  insns: (b: number) => Insn[];
++  before: (b: number) => number | undefined; // the only predecessor, when it leads nowhere else
++  lost: Set<string>; // "block:reg_eax": nothing is known about the register at the end of the block
++  shown: (s: Stmt) => string | null;
++  split: (param: string) => boolean; // the slot of a parameter may hold something else later
++  own: string; // the name of the procedure, which is its result variable
++  result: (i: Insn) => string | undefined; // type of what a call returns in eax, when it is known
++}
++export interface RegVar { name: string; type?: string; from: E[] }
++
++const FULL: Record<string, string> = { ax: 'eax', al: 'eax', ah: 'eax', cx: 'ecx', cl: 'ecx', ch: 'ecx', dx: 'edx', dl: 'edx', dh: 'edx', bx: 'ebx', bl: 'ebx', bh: 'ebx', si: 'esi', di: 'edi', bp: 'ebp' };
++const width = (r: string) => /^[a-d][lh]$/.test(r) ? 'Byte' : r.length === 2 ? 'Integer' : 'Long';
++const TOKEN = /\b(?:reg_e[a-z]{2}|arg_[0-9A-F]+|tmp\d+)\b/g;
++const tokens = (t: string) => t.includes('_') || t.includes('tmp') ? t.replace(/"(?:[^"]|"")*"/g, '""').match(TOKEN) ?? [] : [];
++const ARITH = /^(add|sub|imul|inc|dec|neg|adc|sbb)$/;
++
++interface Event { s?: Stmt; uses: number[]; def: number; to: number; node: number[]; at: number }
++interface Web { v: number; defs: { s: Assign; b: number; e: number }[]; uses: { b: number; e: number }[]; bad: boolean; entry: boolean }
++
++export function registerVariables(flow: RegFlow): RegVar[] {
++  const { order, stmts, conds } = flow;
++  const names: string[] = [], index = new Map<string, number>(), taken = new Set<string>();
++  const copied = new Set<string>(); // temporaries that hold a parameter
++  for (const b of order) for (const s of stmts.get(b) ?? []) if (s.k === 'assign' && !s.inline && s.dst.k === 'v' && /^tmp\d+$/.test(s.dst.n) && /^arg_[0-9A-F]+$/.test(printE(s.src))) copied.add(s.dst.n);
++  const id = (n: string) => {
++    let k = index.get(n);
++    if (k === undefined) { k = names.length < 31 && (n[0] === 'r' || (n[0] === 'a' ? flow.split(n) : copied.has(n))) ? names.push(n) - 1 : -1; index.set(n, k); }
++    return k;
++  };
++  const uses = (t: string) => { const out: number[] = []; for (const n of tokens(t)) { const k = id(n); if (k >= 0 && !out.includes(k)) out.push(k); } return out; };
++  for (const r of ['eax', 'ebx', 'ecx', 'edx', 'esi', 'edi', 'ebp']) id('reg_' + r);
++  const blocks = new Map<number, Event[]>();
++  let any = false;
++  for (const b of order) {
++    const list: Event[] = [];
++    for (const s of stmts.get(b) ?? []) {
++      const t = s.k === 'comment' ? null : flow.shown(s);
++      if (t === null) continue;
++      const plain = s.k === 'assign' && !s.temp && s.dst.k === 'v' && /^(reg_e[a-z]{2}|arg_[0-9A-F]+|tmp\d+)$/.test(s.dst.n);
++      const read = plain ? printE((s as Assign).src) : t;
++      any ||= t.includes('reg_');
++      if (t.includes('local')) for (const x of t.match(/\blocal\d+\b/g) ?? []) taken.add(x);
++      list.push({ s, uses: uses(read), def: plain ? id(((s as Assign).dst as { n: string }).n) : -1, to: -1, node: [], at: list.length });
++    }
++    const c = conds.get(b);
++    if (c) { const t = printE(c.cond); any ||= t.includes('reg_'); list.push({ uses: uses(t), def: -1, to: -1, node: [], at: list.length }); }
++    blocks.set(b, list);
++  }
++  if (!any) return [];
++  const n = names.length, isReg = names.map(x => x[0] === 'r');
++  // liveness of the names
++  const inside = new Set(order), succ = new Map(order.map(b => [b, flow.next(b).filter(t => inside.has(t))]));
++  const gen = new Map<number, number>(), kill = new Map<number, number>(), live = new Map<number, number>();
++  const lostAt = (b: number) => { let m = 0; for (let v = 0; v < n; v++) if (isReg[v] && flow.lost.has(`${b}:${names[v]}`)) m |= 1 << v; return m; };
++  for (const b of order) {
++    let g = 0, k = 0;
++    for (const e of blocks.get(b)!) { for (const u of e.uses) if (!(k & 1 << u)) g |= 1 << u; if (e.def >= 0) k |= 1 << e.def; }
++    k |= lostAt(b);
++    gen.set(b, g); kill.set(b, k); live.set(b, g);
++  }
++  const out = (b: number) => { let m = 0; for (const t of succ.get(b)!) m |= live.get(t)!; return m; };
++  for (let changed = true, guard = 0; changed && guard < 200; guard++) {
++    changed = false;
++    for (let k = order.length - 1; k >= 0; k--) { const b = order[k], m = gen.get(b)! | (out(b) & ~kill.get(b)!); if (m !== live.get(b)) { live.set(b, m); changed = true; } }
++    if (changed && guard === 199) return [];
++  }
++  // webs
++  const up: number[] = [];
++  const node = () => up.push(up.length) - 1;
++  const find = (x: number) => { while (up[x] !== x) x = up[x] = up[up[x]]; return x; };
++  const join = (a: number, b: number) => { a = find(a); b = find(b); if (a !== b) up[b] = a; };
++  const bad = new Set<number>(), fromEntry = new Set<number>(), defs: { x: number; v: number; s: Assign; b: number; e: number }[] = [], reads: { x: number; v: number; b: number; e: number }[] = [];
++  const first = new Map<number, number[]>(), last = new Map<number, number[]>(), hasPred = new Set<number>();
++  for (const b of order) for (const t of succ.get(b)!) hasPred.add(t);
++  const nodeVar: number[] = [];
++  for (const b of order) {
++    const cur: number[] = [];
++    const lv = live.get(b)!;
++    for (let v = 0; v < n; v++) if (lv & 1 << v) {
++      cur[v] = node(); nodeVar[cur[v]] = v;
++      if (b === order[0]) { if (isReg[v]) bad.add(cur[v]); else fromEntry.add(cur[v]); } else if (!hasPred.has(b)) bad.add(cur[v]);
++    }
++    first.set(b, [...cur]);
++    for (const e of blocks.get(b)!) {
++      for (const u of e.uses) { reads.push({ x: cur[u], v: u, b, e: e.at }); e.node[u] = cur[u]; }
++      if (e.def >= 0) { const x = node(); nodeVar[x] = e.def; e.to = cur[e.def] = x; defs.push({ x, v: e.def, s: e.s as Assign, b, e: e.at }); }
++    }
++    const l = lostAt(b);
++    for (let v = 0; v < n; v++) if (l & 1 << v) { cur[v] = node(); nodeVar[cur[v]] = v; bad.add(cur[v]); }
++    last.set(b, cur);
++  }
++  for (const b of order) for (const t of succ.get(b)!) {
++    const lv = live.get(t)!, from = last.get(b)!, to = first.get(t)!;
++    for (let v = 0; v < n; v++) if (lv & 1 << v) { if (from[v] === undefined) bad.add(to[v]); else join(from[v], to[v]); }
++  }
++  const webs = new Map<number, Web>();
++  const web = (x: number, v: number) => { const r = find(x); let w = webs.get(r); if (!w) webs.set(r, w = { v, defs: [], uses: [], bad: false, entry: false }); return w; };
++  for (const d of defs) web(d.x, d.v).defs.push(d);
++  for (const u of reads) web(u.x, u.v).uses.push(u);
++  for (const x of bad) web(x, nodeVar[x]).bad = true;
++  for (const x of fromEntry) web(x, nodeVar[x]).entry = true;
++
++  // what each web prints as; no entry: its old name
++  const as = new Map<Web, E>();
++  const webOf = (b: number, e: number, v: number) => webs.get(find(blocks.get(b)![e].node[v]));
++  const plainUse = (d: { s: Assign; b: number; e: number }) => { const t = printE(d.s.src), v = index.get(t); return v !== undefined && v >= 0 ? webOf(d.b, d.e, v) : undefined; };
++  const list = [...webs.values()];
++  const dropped = new Set<Web>();
++  const place = new Map<Stmt, { b: number; e: number }>();
++  for (const b of order) for (const e of blocks.get(b)!) if (e.s) place.set(e.s, { b, e: e.at });
++  /** The web a value was copied from, also when a variable of the frame lies between them. */
++  const source = (s: Assign): Web | undefined => {
++    let at: Assign | undefined = s;
++    for (let g = 0; at && g < 8; g++) {
++      const p = place.get(at), v = index.get(printE(at.src));
++      if (p && v !== undefined && v >= 0) return webOf(p.b, p.e, v);
++      at = at.src.k === 'ref' ? at.src.def as Assign : undefined;
++    }
++    return undefined;
++  };
++  // the parameter a register, a temporary or a chain of them was loaded from
++  const origin = (w: Web, depth = 0): Web | undefined => {
++    if (w.entry) return !w.defs.length && !w.bad ? w : undefined;
++    if (w.bad || !w.defs.length || depth > 4) return undefined;
++    let o: Web | undefined;
++    for (const d of w.defs) { const from = source(d.s), p = from && from !== w ? origin(from, depth + 1) : undefined; if (!p || (o && o !== p)) return undefined; o = p; }
++    return o;
++  };
++  const constant = (w: Web): E | undefined => {
++    if (w.bad || w.entry || !w.defs.length) return undefined;
++    const c = unref(w.defs[0].s.src), t = printE(c);
++    return (c.k === 'c' || c.k === 'f') && w.defs.every(d => { const u = unref(d.s.src); return u.k === c.k && printE(u) === t; }) ? c : undefined;
++  };
++  const unknown = new Set(list.filter(w => w.bad).map(w => w.v));
++  const copies = list.filter(w => !w.entry && names[w.v][0] !== 'a').map(w => [w, origin(w)] as const).filter(x => !!x[1] && !unknown.has(x[1].v));
++  const moved = new Set(copies.map(([, p]) => p!.v)); // parameters that live on in a register
++  for (const [w, p] of copies) { as.set(w, V(names[p!.v])); dropped.add(w); }
++  const rest: Web[] = [];
++  for (const w of list) {
++    if (as.has(w) || w.bad) continue;
++    if (names[w.v][0] === 'a' && (w.entry || !moved.has(w.v))) continue; // the parameter itself
++    if (names[w.v][0] === 't') continue;
++    const c = constant(w);
++    if (c) { as.set(w, c); dropped.add(w); continue; }
++    rest.push(w);
++  }
++
++  // a value moved from one register to another stays the same variable when the first one is
++  // not read any more
++  const group = new Map<Web, Web>();
++  const head = (w: Web): Web => { let g = w; while (group.has(g)) g = group.get(g)!; return g; };
++  const members = new Map<Web, Web[]>(rest.map(w => [w, [w]]));
++  const liveAfter = (b: number, e: number): number => {
++    let m = out(b) & ~lostAt(b);
++    const ev = blocks.get(b)!;
++    for (let k = ev.length - 1; k > e; k--) { if (ev[k].def >= 0) m &= ~(1 << ev[k].def); for (const u of ev[k].uses) m |= 1 << u; }
++    return m;
++  };
++  const holder = (b: number, e: number, v: number): number | undefined => {
++    const ev = blocks.get(b)!;
++    for (let k = e; k >= 0; k--) if (ev[k].def === v) return ev[k].to;
++    return first.get(b)![v];
++  };
++  const meets = (a: Web, c: Web): boolean => {
++    for (const [p, q] of [[a, c], [c, a]]) for (const w of members.get(p)!) for (const d of w.defs) {
++      const from = plainUse(d);
++      if (from && head(from) === q) continue; // the copy itself
++      const lv = liveAfter(d.b, d.e);
++      for (const o of members.get(q)!) if (lv & 1 << o.v) { const x = holder(d.b, d.e, o.v); if (x !== undefined && webs.get(find(x)) === o) return true; }
++    }
++    return false;
++  };
++  const inRest = new Set(rest);
++  let budget = 400;
++  // x = x + 1 in one register is the same variable too, also when the two are not one web
++  const updated = (d: { s: Assign; b: number; e: number }, w: Web) => updates(d.s.src, names[w.v]) ? webOf(d.b, d.e, w.v) : undefined;
++  for (const w of rest) for (const d of w.defs) {
++    const from = plainUse(d) ?? updated(d, w);
++    if (!from || from === w || !inRest.has(from)) continue;
++    const a = head(w), c = head(from);
++    if (a === c || budget-- <= 0 || meets(a, c)) continue;
++    group.set(a, c);
++    members.get(c)!.push(...members.get(a)!);
++  }
++
++  // types: the width of the arithmetic and of the comparisons
++  const evidence = (w: Web, ev: Set<string>) => {
++    const reg = names[w.v].slice(4), is = (o: Operand | undefined, r: string) => !!o && o.t === 'r' && (FULL[o.r!] ?? o.r) === r;
++    if (names[w.v][0] !== 'r') return;
++    for (const b of new Set(w.uses.map(u => u.b))) {
++      if (first.get(b)![w.v] === undefined || webs.get(find(first.get(b)![w.v])) !== w) continue;
++      for (const i of flow.insns(b)) {
++        const [d, s] = i.ops;
++        if (i.mn === 'call') { if (/^e[acd]x$/.test(reg)) break; continue; }
++        if ((ARITH.test(i.mn) || i.mn === 'cmp' || (i.mn === 'test' && s?.r === d?.r)) && !(i.mn === 'sbb' && s?.r === d?.r)) { if (is(d, reg)) ev.add(width(d.r!)); if (is(s, reg)) ev.add(width(s.r!)); }
++        if (i.mn === 'mov' && d.t === 'm' && is(s, reg) && width(s.r!) !== 'Long') ev.add(width(s.r!));
++        if (/^mov[sz]x$/.test(i.mn) && is(s, reg)) ev.add(width(s.r!));
++        if (is(d, reg) && !/^(cmp|test|push)$/.test(i.mn)) break;
++      }
++    }
++    for (const { b } of w.defs) {
++      let r = reg, at: number | undefined = b, hops = 0;
++      while (at !== undefined && hops++ < 8) {
++        const ins = flow.insns(at);
++        let k = ins.length - 1;
++        for (; k >= 0; k--) {
++          const i = ins[k], [d, s] = i.ops;
++          if (i.mn === 'call' && /^e[acd]x$/.test(r)) { const z = r === 'eax' ? flow.result(i) : undefined; if (z) ev.add(z); break; }
++          if (!is(d, r) || /^(cmp|test|push)$/.test(i.mn)) continue;
++          if (ARITH.test(i.mn) && !(s?.r === d.r)) { ev.add(width(d.r!)); break; }
++          if (i.mn === 'mov' && s.t === 'r' && width(d.r!) === 'Long') { r = FULL[s.r!] ?? s.r!; continue; }
++          if (i.mn === 'mov' && width(d.r!) !== 'Long') ev.add(width(d.r!));
++          break;
++        }
++        at = k < 0 ? flow.before(at) : undefined;
++      }
++    }
++  };
++  const vars: RegVar[] = [], given = new Map<Web, string>();
++  let count = 0;
++  // a value that only becomes the result: the result variable itself
++  const toResult = (u: { b: number; e: number }) => { const s = blocks.get(u.b)![u.e].s; return !!s && s.k === 'assign' && !s.temp && s.dst.k === 'v' && s.dst.n === flow.own && /^reg_\w+$/.test(printE(s.src)); };
++  const results = new Set<Stmt>();
++  for (const b of order) for (const e of blocks.get(b)!) if (e.s?.k === 'assign' && !e.s.temp && e.s.dst.k === 'v' && e.s.dst.n === flow.own) results.add(e.s);
++  for (const w of rest) {
++    const all = head(w) === w ? members.get(w)! : [], reads = all.flatMap(m => m.uses);
++    if (!reads.length || !reads.every(toResult) || new Set(reads.map(u => blocks.get(u.b)![u.e].s)).size !== results.size) continue;
++    given.set(w, flow.own);
++  }
++  for (const w of rest) {
++    const h = head(w);
++    if (given.has(h) || !members.get(h)!.some(m => m.uses.length)) continue;
++    let name: string;
++    do name = `local${++count}`; while (taken.has(name));
++    given.set(h, name);
++    const ev = new Set<string>(), from: E[] = [];
++    for (const m of members.get(h)!) { evidence(m, ev); for (const d of m.defs) from.push(d.s.src); }
++    const flag = from.length > 0 && from.every(e => { const u = unref(e); return (u.k === 'b' && /^([<>=]+|Is|Like)$/.test(u.op)) || (u.k === 'u' && u.op === 'Not') || (u.k === 'c' && (u.v === 0 || u.v === -1)); });
++    const only = ev.size === 1 ? [...ev][0] : undefined, type = only === 'Integer' && flag ? 'Boolean' : only;
++    vars.push({ name, type, from });
++  }
++  for (const w of rest) { const name = given.get(head(w)); if (name) as.set(w, V(name)); }
++  // lea r, [x + 1] is an addition when x is a number
++  const number = new Set(vars.filter(v => /^(Long|Integer|Byte)$/.test(v.type ?? '') || v.from.some(e => unref(e).k === 'c')).map(v => v.name));
++
++  // write the names
++  const change = (b: number, e: number) => {
++    const ev = blocks.get(b)![e], m = new Map<string, E>();
++    for (const u of ev.uses) { const w = webOf(b, e, u), x = w && as.get(w); if (x) m.set(names[u], x); }
++    return m;
++  };
++  for (const b of order) for (const ev of blocks.get(b)!) {
++    const m = change(b, ev.at), s = ev.s;
++    if (s?.k === 'assign') {
++      if (m.size) { s.src = replaceNames(s.src, m, number); if (ev.def < 0 && !s.temp) s.dst = replaceNames(s.dst, m, number); }
++      if (ev.def >= 0) {
++        const w = webs.get(find(ev.to))!, x = as.get(w);
++        if (x && dropped.has(w)) s.inline = true;
++        else if (x) s.dst = x;
++      }
++    } else if (!m.size) continue;
++    else if (s?.k === 'expr') s.e = replaceNames(s.e, m, number);
++    else if (s?.k === 'text') s.t = inText(s.t, m);
++    else if (!s) { const c = conds.get(b)!; conds.set(b, { ...c, cond: replaceNames(c.cond, m, number) }); }
++  }
++  return vars;
++}
++
++const COMMUTES = /^(\+|\*|And|Or|Xor)$/;
++/** x + 1, 2 * x - y: does the expression continue the value of the name? */
++function updates(e: E, n: string): boolean {
++  const show = (x: E): E => { for (let g = 0; g < 64 && x.k === 'ref'; g++) { const d = x.def as Assign; x = d.inline ? d.src : d.dst; } return x; };
++  const is = (x: E) => x.k === 'v' && x.n === n;
++  let x = show(e);
++  for (let g = 0; g < 64 && x.k === 'b' && /^([-+*\\/]|Mod|And|Or|Xor)$/.test(x.op); g++) {
++    const l = show(x.l);
++    if (is(l) || (COMMUTES.test(x.op) && is(show(x.r)))) return true;
++    x = l;
++  }
++  return false;
++}
++
++const inText = (t: string, m: Map<string, E>) => t.split(/("(?:[^"]|"")*")/).map((p, i) => i % 2 ? p : p.replace(TOKEN, x => { const e = m.get(x); return e ? printE(e, 15) : x; })).join('');
++
++/** The expression as it is printed, with other names. */
++function replaceNames(e: E, m: Map<string, E>, number: Set<string>): E {
++  if (!tokens(printE(e)).some(t => m.has(t))) return e;
++  const f = (x: E): E => {
++    switch (x.k) {
++      case 'ref': { const d = x.def as Assign; return replaceNames(d.inline ? d.src : d.dst, m, number); }
++      case 'v': return m.get(x.n) ?? (/\W/.test(x.n) ? { ...x, n: inText(x.n, m) } : x);
++      case 'raw': return { ...x, t: inText(x.t, m) };
++      case 'a': {
++        const e = f(x.e), base = e.k === 'm' ? unref(e.base) : e;
++        return e.k === 'm' && base.k === 'v' && number.has(base.n) ? { k: 'b', op: e.off < 0 ? '-' : '+', l: base, r: { k: 'c', v: Math.abs(e.off) } } : { ...x, e };
++      }
++      case 'u': return { ...x, e: f(x.e) };
++      case 'm': return { ...x, base: f(x.base) };
++      case 'b': return { ...x, l: f(x.l), r: f(x.r) };
++      case 'call': return { ...x, f: inText(x.f, m), args: x.args.map(f) };
++      case 'mc': return { ...x, o: f(x.o), args: x.args.map(f) };
++    }
++    return x;
++  };
++  return f(e);
++}
+diff --git a/src/core/decompiler/native.ts b/src/core/decompiler/native.ts
+index 67a6abf..ad84d04 100644
+--- a/src/core/decompiler/native.ts
++++ b/src/core/decompiler/native.ts
+@@ -18,6 +18,7 @@ import { hex } from '../pe/pe';
+ import { C, CALL, E, HIGH, RAW, S, Stmt, V, double, isPure, negate, printE, single, trimArgs, unref, walkE } from './ir';
+ import { isWhole, runtimeCall, RtCtx } from './runtime';
+ import { arrayElement } from './linear';
++import { registerVariables, type RegVar } from './native-regs';
+ import { INTERFACES_BY_GUID, lookupMember, IfaceInfo, VB_CLASSES_BY_NAME, KnownClass } from '../data/vbclasses';
+ import type { VBObject } from '../vb/structures';
+ import type { ParsedForm } from '../vb/forms';
+@@ -652,6 +653,8 @@ export class NativeDecompiler {
+       if (full === 'ebp' && this.ebpFrame) base = { k: 'sp', o: -4 };
+       else if (full === 'esp') base = { k: 'sp', o: st.esp };
+       else base = st.regs[full] ?? { k: 'reg', r: full };
++      const p = unref(base);
++      if (p.k === 'v') this.addressed.add(p.n);
+     }
+     if (op.idx) {
+       const ix = st.regs[REG32[op.idx]] ?? { k: 'reg', r: REG32[op.idx] };
+@@ -1019,7 +1022,7 @@ export class NativeDecompiler {
+       const uv = unref(value);
+       if (o < 0 && o >= this.frameTop) { st.slots.set(o, value); return value; } // SEH frame / line counter
+       if (uv.k === 'sp') { st.slots.set(o, value); return value; }
+-      if (this.inPrologue && uv.k === 'c' && uv.v === 0) { st.slots.set(o, ZERO_INIT); return value; } // zero-initialisation
++      if (this.inPrologue && o < 0 && uv.k === 'c' && uv.v === 0) { st.slots.set(o, ZERO_INIT); return value; } // zero-initialisation
+       const dst = this.slotE(o);
+       if (opts.vt === 'Variant') this.variants.add(o);
+       const whole = opts.sz === undefined && this.variants.has(o);
+@@ -1375,7 +1378,9 @@ export class NativeDecompiler {
+           this.writeReg(st, ops[0].r!, v);
+         } else if (ops[0].t === 'm') {
+           if (this.numbered && ops[0].base === 'ebp' && !ops[0].idx && ops[0].disp === -4 && ops[1].t === 'i') { this.stmtNo = ops[1].v!; return; }
+-          this.store(this.addrOf(ops[0], st), v, st, i.va, { sz: ops[0].sz });
++          const at = this.addrOf(ops[0], st), slot = unref(at);
++          if (slot.k === 'sp') this.widths.set(slot.o, Math.max(this.widths.get(slot.o) ?? 0, ops[0].sz));
++          this.store(at, v, st, i.va, { sz: ops[0].sz, vt: ops[0].sz === 1 ? 'Byte' : undefined });
+         }
+         return;
+       }
+@@ -1383,6 +1388,7 @@ export class NativeDecompiler {
+         const a = this.addrOf(ops[1], st);
+         const u = unref(a);
+         if (ops[0].t === 'r' && REG32[ops[0].r!] === 'esp') { if (u.k === 'sp') st.esp = u.o; return; }
++        if (u.k === 'sp' && u.o >= 4) this.addressed.add(this.slotName(u.o));
+         // address of a member/global: represent as address-of lvalue
+         let v: E = a;
+         if (u.k === 'b' && u.op === '+' && unref(u.r).k === 'c' && !(unref(u.l).k === 'sp')) v = { k: 'a', e: this.lv(a) };
+@@ -1441,6 +1447,8 @@ export class NativeDecompiler {
+           res = C(0); // sign-correction term of a signed division
+         } else if ((mn === 'add' || mn === 'sub' || mn === 'or') && ub.k === 'c' && ub.v === 0) {
+           res = left;
++        } else if (mn === 'and' && ub.k === 'c' && ub.v === 255 && this.isByte(left)) {
++          res = left; // a Byte variable read as a whole dword
+         } else if ((mn === 'and' || mn === 'or') && ua.k === 'v' && ua.n === 'Me') {
+           res = ub.k === 'c' && (ub.v === -2 || ub.v === 0xfe || ub.v === 0xfffffffe) ? left : C(0);
+         } else if (mn === 'or' && ub.k === 'c' && ub.v === -1) {
+@@ -2112,7 +2120,7 @@ export class NativeDecompiler {
+     this.numbered = !!this.fc.record && (this.fc.record.flags & 0x60) !== 0;
+     for (let pass = 0, final = false; !final; pass++) {
+       final = pass >= 3 && (stable || pass >= 12);
+-      this.stmts = []; this.retVals = []; this.tmpCounter = 0; this.blockStmts.clear(); this.blockCond.clear(); this.consumed.clear(); this.tested.clear(); this.tags.clear();
++      this.stmts = []; this.retVals = []; this.lost.clear(); this.tmpCounter = 0; this.blockStmts.clear(); this.blockCond.clear(); this.consumed.clear(); this.tested.clear(); this.tags.clear();
+       const newExit = new Map<number, Record<string, E | undefined>>();
+       this.elements.clear(); this.argArrays.clear(); this.unproven.clear(); this.pointers.clear();
+       this.stmtNo = 0;
+@@ -2208,6 +2216,8 @@ export class NativeDecompiler {
+             }
+           }
+         }
++        // a register that needs no variable any more has its own value again on the back edges
++        for (const [b, regs] of newExit) { const was = raw.get(b), need = regVarNeeded.get(b); if (was) for (const r of Object.keys(was)) if (!need?.has(r)) regs[r] = was[r]; }
+         const full = now + '|' + [...regVarNeeded].map(([p, set]) => p + ':' + [...set].sort().join()).sort().join(';');
+         stable = full === shape; shape = full;
+       }
+@@ -2222,11 +2232,14 @@ export class NativeDecompiler {
+     this.detectReturn();
+     this.postProcess();
+     this.nameElements();
++    const regs = this.nameRegisters(order);
+     this.restructureCFG(order);
+     let lines = this.structure(order.filter(b => !this.noise.has(b)));
+     // local variable declarations with recovered types
+     const types = inferLocalTypes(this.stmts, [...this.blockCond.values()].filter(c => !!c).map(c => c!.cond), n => /^var_[0-9A-F]+$/.test(n), e => this.controlClassOf(e)?.name);
++    this.counterTypes(lines, types);
+     lines = declareLocals(lines, types, /^var_[0-9A-F]+$/);
++    lines = declareRegisters(lines, regs, types);
+     const decl = lines.filter(l => l.kind === 'decl');
+     if (decl.length) { lines = lines.filter(l => l.kind !== 'decl'); if (!lines[0]?.text) lines.shift(); lines.unshift(...decl, { text: '', indent: 1 }); }
+     this.finishArrays(lines);
+@@ -2264,6 +2277,7 @@ export class NativeDecompiler {
+     const todo = new Map<string, E>();
+     for (const r of regs) {
+       const v = st.regs[r], u = v && unref(v);
++      if (!v || !u || u === STATUS || u === HIGH) this.lost.add(`${start}:${name(r)}`);
+       if (!v || !u || u === STATUS || u === HIGH || (u.k === 'v' && u.n === name(r) && !(v.k === 'ref' && (v.def as AssignStmt).snap))) continue;
+       todo.set(r, v);
+     }
+@@ -2282,7 +2296,13 @@ export class NativeDecompiler {
+       }
+       return e;
+     };
+-    const c = this.blockCond.get(start);
++    let c = this.blockCond.get(start);
++    // sub x, n sets the flags: x > n is the new value > 0
++    const cmp = c?.cond, left = new Set<E>();
++    if (c && cmp?.k === 'b' && /^[<>=]+$/.test(cmp.op)) for (const [r, v] of todo) {
++      const u = unref(v);
++      if (u.k === 'b' && u.op === '-' && u.l === cmp.l && printE(u.r) === printE(cmp.r)) { const l = V(name(r)); left.add(l); c = { ...c, cond: { k: 'b', op: cmp.op, l, r: C(0) } }; this.blockCond.set(start, c); break; }
++    }
+     // the condition is printed after the assignments: use the new names there
+     const news = new Map<E, E>();
+     for (const [r, v] of todo) if (!isAtom(unref(v))) news.set(v, V(name(r)));
+@@ -2290,7 +2310,7 @@ export class NativeDecompiler {
+     const old = (r: string) => { let t = olds.get(r); if (!t) { t = V(`tmp${++this.tmpCounter}`); olds.set(r, t); put(t, V(name(r))); } return t; };
+     let cond = c && swap(c.cond, x => news.get(x));
+     if (cond) {
+-      const fresh = new Set(news.values());
++      const fresh = new Set([...news.values(), ...left]);
+       cond = swap(cond, x => fresh.has(x) ? x : x.k === 'v' && x.n.startsWith('reg_') && todo.has(x.n.slice(4)) ? old(x.n.slice(4)) : undefined);
+       this.blockCond.set(start, { ...c!, cond });
+     }
+@@ -2318,6 +2338,51 @@ export class NativeDecompiler {
+ 
+   private needed = new Map<number, Set<string>>();
+   private settled = new Map<string, E>(); // registers written before the end of the block, with their values
++  /** Widest direct store to each frame slot. */
++  private widths = new Map<number, number>();
++  private isByte(e: E): boolean {
++    const d = e.k === 'ref' ? (e.def as AssignStmt).dst : e, o = d.k === 'v' && d.slot ? Number(d.slot.slice(5)) : NaN;
++    return o < 0 && this.widths.get(o) === 1;
++  }
++  /** Registers a later block reads and nothing is known about: "block:reg_eax". */
++  private lost = new Set<string>();
++  /** Parameters whose address is taken or that are read through. */
++  private addressed = new Set<string>();
++  /** Give the variables that live in registers a name of their own. */
++  private nameRegisters(order: number[]): RegVar[] {
++    const live = order.filter(b => !this.noise.has(b)), extra = new Map<number, number[]>();
++    for (const m of [this.gosubs, this.resumeTo]) for (const [b, t] of m) extra.set(b, [...extra.get(b) ?? [], t]);
++    const plain = live.every(b => b === this.f.va || this.predsOf(b).length > 0 || [...extra.values()].some(l => l.includes(b)));
++    return registerVariables({
++      order: live, stmts: this.blockStmts, conds: this.blockCond, lost: this.lost,
++      next: b => [...this.succ.get(b) ?? [], ...extra.get(b) ?? []],
++      insns: b => this.blocks.get(b)!.insns,
++      before: b => { const p = this.predsOf(b); return p.length === 1 && (this.succ.get(p[0]) ?? []).length === 1 ? p[0] : undefined; },
++      shown: s => this.stmtText(s),
++      split: n => plain && !this.fc.record && !this.addressed.has(n),
++      own: this.f.name, result: i => this.returned(i),
++    });
++  }
++  /** For counters in the frame: the helper for Variants, or the width of every store, gives the type. */
++  private counterTypes(lines: Line[], types: Map<string, { type: string; array: boolean; struct?: string }>) {
++    const variant = new Set(this.stmts.map(s => s.k === 'text' ? /^For (var_[0-9A-F]+) = /.exec(s.t)?.[1] : undefined));
++    for (const l of lines) {
++      const v = /^For (var_([0-9A-F]+)) = /.exec(l.text), w = v ? this.widths.get(-parseInt(v[2], 16) - 4) : undefined;
++      if (v && variant.has(v[1])) types.set(v[1], { type: 'Variant', array: false });
++      else if (v && (w === 1 || w === 2)) types.set(v[1], { type: w === 1 ? 'Byte' : 'Integer', array: false });
++    }
++  }
++  /** Type of the value a call leaves in eax. */
++  private returned(i: Insn): string | undefined {
++    const o = i.ops[0], f = o.t === 'j' ? this.an.funcByVA.get(o.v!) : undefined;
++    if (f) { const r = resultShape(this.an, f); return signatureOf(f)?.returns ?? (r.via !== 'eax' ? undefined : r.text ? 'String' : r.size === 1 ? 'Byte' : r.size === 2 ? 'Integer' : r.size === 4 ? 'Long' : undefined); }
++    const n = this.callName(i, this.initialState()) ?? '';
++    if (/^__vba(Cy|FpCy)(?!.*(Cmp|For))/.test(n)) return 'Currency';
++    if (/^__vba(Fp)?I2(?!Cy|R)/.test(n)) return 'Integer';
++    if (/^__vba(Fp)?UI1/.test(n)) return 'Byte';
++    if (/^__vba(Fp)?I4|^__vbaLen/.test(n)) return 'Long';
++    return /^__vbaStr(?!Cmp|Comp|Like|TextCmp)|Bstr/.test(n) ? 'String' : undefined;
++  }
+ 
+   /** A register value that can be carried into another block, or undefined. */
+   propagatable(v: E): E | undefined {
+@@ -2341,6 +2406,9 @@ export class NativeDecompiler {
+       const done = preds.filter(p => exits.has(p));
+       const vals = done.map(p => exits.get(p)?.[r]);
+       if (vals.includes(HIGH) && vals.every(v => !v || v === HIGH || (unref(v).k === 'c' && [0, -1].includes((unref(v) as { v: number }).v)))) { out[r] = HIGH; continue; }
++      // the same constant from everywhere, also after the variable it was stored in changes
++      const same = vals.map(v => { const u = v && v !== STATUS ? unref(v) : undefined; return u?.k === 'c' ? u : undefined; });
++      if (same[0] && same.every(c => c && printE(c) === printE(same[0]!))) { out[r] = same[0]; continue; }
+       const props = vals.map(v => (v ? this.propagatable(v) : undefined));
+       // a register equal (in some predecessor) to the current content of the variable it aliases elsewhere
+       const varCand = props.find(x => x && x.k === 'v' && x.slot);
+@@ -3063,6 +3131,15 @@ export class NativeDecompiler {
+         lines.push({ text: 'Loop', indent: depth });
+         return out;
+       }
++      // one block that jumps back to itself
++      if (hc && body.size === 1) {
++        const back = hc.taken === header;
++        emitted.add(header);
++        lines.push({ text: 'Do', indent: depth, va: header }, { text: `\u0000${header}`, indent: depth + 1 });
++        emitBlockStmts(header, depth + 1);
++        lines.push({ text: `Loop While ${printE(back ? hc.cond : negate(hc.cond))}`, indent: depth, va: this.lastVA(header) });
++        return back ? hc.fall : hc.taken;
++      }
+       // Do ... Loop While form: a latch block tests the condition at the bottom
+       for (const l of body) {
+         const lc = this.blockCond.get(l);
+@@ -3456,10 +3533,10 @@ function cleanupLines(lines: Line[]): Line[] {
+   out = joinTemps(joinHalves(out));
+   out = helperLoops(out);
+   out = countedLoops(out);
+-  out = forLoops(out);
++  out = headerTemps(forLoops(out));
++  out = rotatedLoops(out);
+   out = elseIfs(earlyValues(out));
+   out = selectCases(out);
+-  out = nameCounters(out);
+   while (out.length && out[out.length - 1].text === '') out.pop();
+   // a test whose flags or upper half are unknown
+   return out.map(l => l.kind !== 'comment' && placeholder(l) ? { ...l, issues: [...new Set([...(l.issues ?? []), 'unproven-line'])] } : l);
+@@ -3474,7 +3551,7 @@ function joinTemps(lines: Line[]): Line[] {
+     // values the compiler keeps in a register while the counter changes
+     let j = k + 1;
+     const reads = names(t[2]);
+-    if (reads.some(x => /^(?!var_|reg_|arg_|tmp|And$|Or$|Not$|Mod$|Xor$)/.test(x)) || /[(.]/.test(t[2].replace(/\d\.\d/g, '').replace(/\((?=[\w ]+\))/g, ''))) { if (lines[k + 1]?.text !== undefined && !lines[k + 1].text.endsWith(` = ${t[1]}`)) continue; }
++    if (reads.some(x => /^(?!var_|reg_|local\d|arg_|tmp|And$|Or$|Not$|Mod$|Xor$)/.test(x)) || /[(.]/.test(t[2].replace(/\d\.\d/g, '').replace(/\((?=[\w ]+\))/g, ''))) { if (lines[k + 1]?.text !== undefined && !lines[k + 1].text.endsWith(` = ${t[1]}`)) continue; }
+     while (j < lines.length && lines[j].indent === lines[k].indent && assigned(lines[j].text) && !lines[j].text.endsWith(` = ${t[1]}`)) j++;
+     if (lines[j]?.indent !== lines[k].indent) continue;
+     const to = new RegExp(`^((?:Set )?\\w+) = ${t[1]}$`).exec(lines[j].text);
+@@ -3496,30 +3573,53 @@ function joinHalves(lines: Line[]): Line[] {
+     return `${x} ${op} ${h === 0 || h === -1 ? Number((BigInt(h) << 32n) | BigInt(l2 >>> 0)) / 10000 + '@' : printE({ k: 'f', v: double(l2, h) })}`;
+   }) });
+ }
+-/** Loop counters that live in a register get a name, when nothing else reads the register's value. */
+-function nameCounters(lines: Line[]): Line[] {
+-  if (lines.some(l => /\bGoTo Label_/.test(l.text))) return lines;
+-  const used = new Set(lines.flatMap(l => names(l.text)));
+-  const given: string[] = [];
+-  for (let k = 0; k < lines.length; k++) {
+-    const v = /^For (reg_\w+) = /.exec(lines[k].text)?.[1];
+-    if (!v) continue;
+-    const end = lineEnd(lines, k, /^Next\b/);
+-    const has = (l: Line) => names(l.text).includes(v);
+-    const writes = (l: Line) => !names(l.text.replace(new RegExp(`^(For )?${v} = `), '')).includes(v);
+-    const after = end < 0 ? undefined : lines.slice(end + 1).find(has);
+-    if (end < 0 || (after && !writes(after)) || names(lines[k].text.replace(/^For \w+ = /, '')).includes(v)) continue;
+-    // inside another loop the value could come round again
+-    let outer = -1, ind = lines[k].indent;
+-    for (let q = k - 1; q >= 0; q--) if (lines[q].text && lines[q].indent < ind) { ind = lines[q].indent; if (/^(Do\b|For )/.test(lines[q].text)) outer = q; }
+-    if (outer >= 0 && lines.slice(outer, k).some(has)) continue;
+-    const inside = new Set(lines.slice(0, k).filter((l, q) => /^For /.test(l.text) && lineEnd(lines, q, /^Next\b/) > k).map(l => l.text.split(' ')[1]));
+-    const name = ['i', 'j', 'k', 'l', 'm', 'n'].find(s => !used.has(s) && !inside.has(s) && !lines.slice(k, end).some(l => names(l.text).includes(s)));
++/** Dim lines for the variables that live in registers. For counters get a short name; loops that
++ *  follow each other share it, as long as no value is carried from one to the other. */
++function declareRegisters(lines: Line[], vars: RegVar[], types: Map<string, { type: string }>): Line[] {
++  const type = new Map(vars.map(v => {
++    const from = new Set(v.from.map(e => { const s = printE(e), n = /^var_[0-9A-F]+$/.test(s) ? types.get(s)?.type : undefined; return n ?? ''; }));
++    return [v.name, v.type ?? (from.size === 1 ? [...from][0] || undefined : undefined)];
++  }));
++  if (!type.size) return lines;
++  const first = new Map<string, number>(), last = new Map<string, number>(), used = new Set<string>();
++  lines.forEach((l, k) => { for (const n of names(l.text)) { used.add(n); if (type.has(n)) { if (!first.has(n)) first.set(n, k); last.set(n, k); } } });
++  const jumps = lines.some(l => l.kind === 'label' || /\bGoTo |\bGoSub |^Resume/.test(l.text));
++  const spans = new Map<string, { type?: string; at: [number, number][] }>(), rename = new Map<string, string>();
++  for (const l of lines) {
++    const v = /^For (local\d+) = /.exec(l.text)?.[1];
++    if (!v || rename.has(v) || !type.has(v)) continue;
++    // a value that enters a loop from outside may be needed again in the next round
++    const from = first.get(v)!;
++    let to = last.get(v)!;
++    for (let q = to, ind = lines[to].indent; q > from; q--) if (lines[q].text && lines[q].kind !== 'label' && lines[q].indent < ind) { ind = lines[q].indent; if (/^(Do\b|For )/.test(lines[q].text)) { const e = lineEnd(lines, q, /^(Loop|Next)\b/); to = e < 0 ? lines.length : Math.max(to, e); } }
++    const name = ['i', 'j', 'k', 'l', 'm', 'n'].find(s => { const g = spans.get(s); return !used.has(s) && (!g || (!jumps && g.type === type.get(v) && g.at.every(([a, b]) => b < from || a > to))); });
+     if (!name) continue;
+-    if (!given.includes(name)) given.push(name);
+-    for (let q = k; q <= end; q++) lines[q] = { ...lines[q], text: lines[q].text.split(/("(?:[^"]|"")*")/).map((p, i) => i % 2 ? p : p.replace(new RegExp(`\\b${v}\\b`, 'g'), name)).join('') };
++    rename.set(v, name);
++    const g = spans.get(name);
++    if (g) g.at.push([from, to]); else spans.set(name, { type: type.get(v), at: [[from, to]] });
++  }
++  // a local starts at zero: the register has to be cleared for that
++  const drop = new Set<Line>();
++  if (!lines.some(l => l.kind === 'label')) for (const [v, k] of first) if (lines[k].indent === 1 && /^\w+ = 0[#@]?$/.test(lines[k].text) && assigned(lines[k].text) === v) drop.add(lines[k]);
++  // x = y + x: the compiler chose the order of the operands, which are integers
++  lines = lines.map(l => drop.has(l) ? l : { ...l, text: l.text.replace(/^(local\d+) = ([^\s"]+) ([+*]) \1$/, '$1 = $1 $3 $2') }).filter(l => !drop.has(l));
++  // the other names again from local1 on
++  let count = 0;
++  for (const v of [...first].sort((a, b) => a[1] - b[1]).map(x => x[0])) if (!rename.has(v)) rename.set(v, `local${++count}`);
++  // the old value of a variable has its type
++  const kept: Line[] = [];
++  for (const l of lines) {
++    const m = /^(tmp\d+) = (local\d+|var_[0-9A-F]+)$/.exec(l.text), t = m && (type.get(m[2]) ?? types.get(m[2])?.type);
++    if (m && t && !kept.some(d => d.text.startsWith(`Dim ${m[1]} `))) kept.push({ text: `Dim ${m[1]} As ${t}`, indent: 1, kind: 'decl' });
++  }
++  const out = lines.map(l => !rename.size || l.kind === 'decl' ? l : { ...l, text: l.text.split(/("(?:[^"]|"")*")/).map((p, i) => i % 2 ? p : p.replace(/\blocal\d+\b/g, x => rename.get(x) ?? x)).join('') });
++  const decl: Line[] = [];
++  for (const v of [...first].sort((a, b) => a[1] - b[1]).map(x => x[0])) {
++    const n = rename.get(v) ?? v, t = type.get(v);
++    if (decl.some(d => d.text.startsWith(`Dim ${n} `))) continue;
++    decl.push({ text: `Dim ${n} As ${t ?? 'Long'}`, indent: 1, kind: 'decl', ...(t ? {} : { issues: ['unproven-line'] }) });
+   }
+-  return [...given.map(g => ({ text: `Dim ${g} As Long`, indent: 1, kind: 'decl' as const })), ...lines];
++  return [...decl, ...kept, ...out];
+ }
+ 
+ const lineEnd = (lines: Line[], k: number, end: RegExp) => {
+@@ -3657,6 +3757,111 @@ function countedLoops(lines: Line[]): Line[] {
+   return lines;
+ }
+ 
++/** var_8 = a + 10 : For i = a To var_8  ->  For i = a To a + 10, when nothing else reads the
++ *  temporary. One assignment for each part of the line: the one before it may be of the source. */
++function headerTemps(lines: Line[]): Line[] {
++  const jumps = lines.some(l => l.kind === 'label');
++  const sets = (l: Line, x: string) => l.text.startsWith(x + ' = ') && !names(l.text.slice(x.length + 3)).includes(x);
++  for (let k = 1; k < lines.length; k++) {
++    const m = /^For (\w+) = (.+?) To (.+?)(?: Step (.+))?$/.exec(lines[k].text);
++    const d = lines[k].indent, last = m ? lineEnd(lines, k, /^Next\b/) : -1;
++    if (!m || last < 0) continue;
++    const part = [m[2], m[3], m[4]];
++    let end = last;
++    for (let p = 0; p < 3; p++) {
++      const x = part[p];
++      if (!x || x === m[1] || !/^(var_[0-9A-F]+|local\d+|tmp\d+|arg_[0-9A-F]+)$/.test(x) || part.some((q, j) => j !== p && q && names(q).includes(x))) continue;
++      let j = k - 1;
++      while (j >= 0 && lines[j].indent === d && lines[j].kind !== 'label' && assigned(lines[j].text) && !names(lines[j].text).includes(x)) j--;
++      if (j < 0 || lines[j].indent !== d || !lines[j].text.startsWith(x + ' = ')) continue;
++      const value = lines[j].text.slice(x.length + 3), read = names(value);
++      if (read.includes(m[1]) || lines.slice(j + 1, k).some(l => read.includes(assigned(l.text)!))) continue;
++      if (j !== k - 1 && /[A-Za-z_]\w*\(|\.[A-Za-z_]|^New /.test(value)) continue;
++      // who else reads it
++      const other: number[] = [];
++      for (let q = 0; q < lines.length; q++) if (q !== j && q !== k && lines[q].text.includes(x) && names(lines[q].text).includes(x)) other.push(q);
++      if (other.length && jumps) continue;
++      const after = other.find(q => q > k);
++      if (after !== undefined && (after <= end || lines[after].indent > d || !sets(lines[after], x))) continue;
++      let round = false;
++      for (let q = k - 1, ind = d; q >= 0 && !round; q--) if (lines[q].text && lines[q].indent < ind) {
++        ind = lines[q].indent;
++        const start = other.find(o => o >= q);
++        if (/^(Do\b|For )/.test(lines[q].text) && start !== undefined && start < j && !(lines[start].indent === ind + 1 && sets(lines[start], x))) round = true;
++      }
++      if (round) continue;
++      part[p] = value;
++      lines.splice(j, 1); k--; end--;
++      lines[k] = { ...lines[k], text: `For ${m[1]} = ${part[0]} To ${part[1]}${part[2] && part[2].replace(/[#@]$/, '') !== '1' ? ' Step ' + part[2] : ''}` };
++    }
++  }
++  return lines;
++}
++
++/** Split a condition at its top-level And / Or; the operators stay in the list. */
++function logical(c: string): string[] {
++  const out: string[] = [];
++  let depth = 0, str = false, from = 0;
++  for (let i = 0; i < c.length; i++) {
++    if (c[i] === '"') str = !str;
++    else if (str) continue;
++    else if (c[i] === '(') depth++;
++    else if (c[i] === ')') depth--;
++    else if (!depth) { const m = /^ (And|Or) /.exec(c.slice(i, i + 5)); if (m) { out.push(c.slice(from, i), m[1]); from = i + m[0].length; i = from - 1; } }
++  }
++  return [...out, c.slice(from)];
++}
++/** a > b and b < a are one test. The names are replaced with the values they have where it is made. */
++function testText(c: string, value: (n: string) => string | undefined): string {
++  const put = (t: string) => t.split(/("(?:[^"]|"")*")/).map((p, i) => i % 2 ? p : p.replace(/(?<![\w.])[A-Za-z_]\w*(?![\w(.])/g, n => value(n) ?? n)).join('').replace(/(?<![\w.])(\d[\d.]*)[#@]/g, '$1');
++  return logical(c).map(p => {
++    const m = /^([^"()]+?|[^"]*\)) (<=|>=|<>|<|>|=) ((?:(?! (?:<=|>=|<>|<|>|=) ).)+)$/.exec(p);
++    if (!m) return put(p);
++    const [l, r] = [put(m[1]), put(m[3])], turn = m[2][0] === '>' || (/^(=|<>)$/.test(m[2]) && l > r);
++    return turn ? `${r} ${m[2].replace('>', m[2] === '<>' ? '>' : '<')} ${l}` : `${l} ${m[2]} ${r}`;
++  }).join(' ');
++}
++/** Is a test false with these values? Undefined when they do not decide it. */
++function isFalse(c: string, value: (n: string) => string | undefined): boolean {
++  const m = /^(-?\d[\d.]*) (<=|<>|<|=) (-?\d[\d.]*)$/.exec(testText(c, value));
++  if (!m) return false;
++  const a = Number(m[1]), b = Number(m[3]);
++  return !(m[2] === '<' ? a < b : m[2] === '<=' ? a <= b : m[2] === '=' ? a === b : a !== b);
++}
++/** If c Then : Do ... Loop While c : End If  ->  Do While c ... Loop. The compiler tests once before the
++ *  loop and again at its end; the first test may have the start values in place of the variables. */
++function rotatedLoops(lines: Line[]): Line[] {
++  const jumps = lines.some(l => l.kind === 'label');
++  for (let k = lines.length - 1; k > 0; k--) {
++    if (lines[k].text !== 'Do' || lines[k - 1].indent !== lines[k].indent - 1) continue;
++    const d = lines[k - 1].indent, guard = /^If (.+) Then$/.exec(lines[k - 1].text)?.[1];
++    const end = guard ? lineEnd(lines, k, /^Loop While /) : -1, close = guard ? lineEnd(lines, k - 1, /^End If$/) : -1;
++    if (!guard || end < 0 || close < 0) continue;
++    const stay = lines[end].text.slice(11);
++    // values given in the lines right before the test
++    const known = new Map<string, string>(), changed = new Set<string>();
++    let q = k - 2;
++    for (; q >= 0 && lines[q].indent === d && lines[q].kind !== 'label'; q--) {
++      const x = /^(\w+) = (.+)$/.exec(lines[q].text);
++      if (!x) break;
++      if (!changed.has(x[1]) && /^(-?\d[\d.]*[#@]?|(var|arg)_[0-9A-F]+|local\d+|tmp\d+)$/.test(x[2]) && !changed.has(x[2])) known.set(x[1], x[2]);
++      changed.add(x[1]);
++    }
++    // a local of the frame starts at zero
++    const fresh = (n: string) => !jumps && /^(var_[0-9A-F]+|local\d+)$/.test(n) && !lines.slice(0, k - 1).some(l => names(l.text).includes(n) || /^(Do\b|For )/.test(l.text));
++    const value = (n: string) => { let v = known.get(n); for (let g = 0; v !== undefined && g < 4 && known.has(v); g++) v = known.get(v); return v ?? (fresh(n) ? '0' : undefined); };
++    if (testText(guard, value) !== testText(stay, value)) continue;
++    // what follows inside the If must do nothing when the loop did not run
++    const tail = lines.slice(end + 1, close);
++    if (tail.length) {
++      const c = /^(?:If (.+) Then|Do While (.+))$/.exec(tail[0].text), to = lineEnd(lines, end + 1, /^(End If|Loop)$/);
++      if (!c || to !== close - 1 || tail.some(l => l.kind === 'label') || !isFalse(c[1] ?? c[2], value)) continue;
++    }
++    lines.splice(k - 1, close - k + 2, { ...lines[k], text: `Do While ${stay}`, indent: d, va: lines[k - 1].va }, ...shift(lines.slice(k + 1, end), -1), { ...lines[end], text: 'Loop', indent: d }, ...shift(tail, -1));
++  }
++  return lines;
++}
++
+ /** Do While v <= e ... v = v + 1 Loop  ->  For v = s To e ... Next v */
+ function forLoops(lines: Line[]): Line[] {
+   for (let k = 0; k < lines.length; k++) {
+@@ -3672,11 +3877,24 @@ function forLoops(lines: Line[]): Line[] {
+     const im = new RegExp(`^${esc} = (?:${esc} ([+-]) (\\S+)|(\\S+) \\+ ${esc})$`).exec(inc?.text ?? '');
+     if (!im || inc.indent !== d + 1) continue;
+     const step = im[3] ? im[3] : (im[1] === '-' ? '-' + im[2] : im[2]);
+-    if ((m[2] === '<=' && step.startsWith('-')) || (m[2] === '>=' && !step.startsWith('-'))) continue;
+-    // initial assignment right before the loop
+-    const init = lines[k - 1];
++    // a For keeps its limit and its step: a test that reads something else in every round is a Do While
++    const body = lines.slice(k + 1, end - 1), limit = names(m[3]).filter(x => !/^(And|Or|Not|Xor|Mod)$/.test(x));
++    if (/[(.]/.test(m[3].replace(/\d\.\d/g, '').replace(/\((?=[\w ]+\))/g, '')) || limit.some(x => !/^(var_[0-9A-F]+|local\d+|tmp\d+|arg_[0-9A-F]+)$/.test(x))) continue;
++    const fixed = (x: string) => !body.some(l => names(l.text).includes(x) && (assigned(l.text) === x || /[A-Za-z_]\w*\(/.test(l.text) || !/^((Set )?[\w.]+ = |(If|ElseIf|Do|Loop|For|Select|Case)\b)/.test(l.text)));
++    if (limit.some(x => !fixed(x))) continue;
++    let by = step;
++    if (!NUM.test(step)) {
++      const s = lines.slice(0, k).filter(l => assigned(l.text) === step).pop();
++      by = s && s.indent <= d ? s.text.slice(step.length + 3) : '';
++      if (!NUM.test(by) || !fixed(step)) continue;
++    }
++    if ((m[2] === '<=') === by.startsWith('-') || !parseFloat(by)) continue;
++    // the start: the last assignment to the counter, limit and step may be written after it
++    let from = k - 1;
++    while (from >= 0 && /^\w+$/.test(v) && lines[from].indent === d && lines[from].kind !== 'label' && assigned(lines[from].text) && !names(lines[from].text).includes(v)) from--;
++    const init = lines[from];
+     const ini = init && init.indent === d ? new RegExp(`^${esc} = (.+)$`).exec(init.text) : null;
+-    if (!ini) continue;
++    if (!ini || lines.slice(from + 1, k).some(l => names(ini[1]).includes(assigned(l.text)!)) || (from !== k - 1 && /[(.]/.test(ini[1].replace(/\d\.\d/g, '')))) continue;
+     // the counter must not be assigned elsewhere inside the body
+     if (lines.slice(k + 1, end - 1).some(l => l.text.startsWith(v + ' = '))) continue;
+     // Exit Do statements of this loop (not of a nested Do) become Exit For
+@@ -3691,8 +3909,8 @@ function forLoops(lines: Line[]): Line[] {
+       if (owner === k) lines[j] = { ...lines[j], text: 'Exit For' };
+     }
+     const stepTxt = step === '1' ? '' : ` Step ${step}`;
+-    lines[k - 1] = { ...init, text: `For ${v} = ${ini[1]} To ${m[3]}${stepTxt}` };
+-    lines.splice(k, 1); // drop "Do While"
++    lines[k] = { ...init, text: `For ${v} = ${ini[1]} To ${m[3]}${stepTxt}` };
++    lines.splice(from, 1); // the start is part of the For line
+     end -= 1;
+     lines.splice(end - 1, 2, { text: `Next ${v}`, indent: d });
+     for (let j = k; j < end - 1; j++) lines[j] = { ...lines[j], indent: lines[j].indent };

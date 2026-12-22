@@ -18,9 +18,9 @@ var __export = (target, all) => {
 };
 var __copyProps = (to, from, except, desc) => {
   if (from && typeof from === "object" || typeof from === "function") {
-    for (let key of __getOwnPropNames(from))
-      if (!__hasOwnProp.call(to, key) && key !== except)
-        __defProp(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable });
+    for (let key2 of __getOwnPropNames(from))
+      if (!__hasOwnProp.call(to, key2) && key2 !== except)
+        __defProp(to, key2, { get: () => from[key2], enumerable: !(desc = __getOwnPropDesc(from, key2)) || desc.enumerable });
   }
   return to;
 };
@@ -41,17 +41,17 @@ var require_safer = __commonJS({
     var buffer = require("buffer");
     var Buffer2 = buffer.Buffer;
     var safer = {};
-    var key;
-    for (key in buffer) {
-      if (!buffer.hasOwnProperty(key)) continue;
-      if (key === "SlowBuffer" || key === "Buffer") continue;
-      safer[key] = buffer[key];
+    var key2;
+    for (key2 in buffer) {
+      if (!buffer.hasOwnProperty(key2)) continue;
+      if (key2 === "SlowBuffer" || key2 === "Buffer") continue;
+      safer[key2] = buffer[key2];
     }
     var Safer = safer.Buffer = {};
-    for (key in Buffer2) {
-      if (!Buffer2.hasOwnProperty(key)) continue;
-      if (key === "allocUnsafe" || key === "allocUnsafeSlow") continue;
-      Safer[key] = Buffer2[key];
+    for (key2 in Buffer2) {
+      if (!Buffer2.hasOwnProperty(key2)) continue;
+      if (key2 === "allocUnsafe" || key2 === "allocUnsafeSlow") continue;
+      Safer[key2] = Buffer2[key2];
     }
     safer.Buffer.prototype = Buffer2.prototype;
     if (!Safer.from || Safer.from === Uint8Array.from) {
@@ -154,9 +154,9 @@ var require_merge_exports = __commonJS({
     "use strict";
     var hasOwn = typeof Object.hasOwn === "undefined" ? Function.call.bind(Object.prototype.hasOwnProperty) : Object.hasOwn;
     function mergeModules(target, module3) {
-      for (var key in module3) {
-        if (hasOwn(module3, key)) {
-          target[key] = module3[key];
+      for (var key2 in module3) {
+        if (hasOwn(module3, key2)) {
+          target[key2] = module3[key2];
         }
       }
     }
@@ -3750,8 +3750,8 @@ var require_lib = __commonJS({
             enc = codecDef;
             break;
           case "object":
-            for (var key in codecDef) {
-              codecOptions[key] = codecDef[key];
+            for (var key2 in codecDef) {
+              codecOptions[key2] = codecDef[key2];
             }
             if (!codecOptions.encodingName) {
               codecOptions.encodingName = enc;
@@ -3825,9 +3825,15 @@ var require_lib = __commonJS({
 // core-entry.js
 var core_entry_exports = {};
 __export(core_entry_exports, {
+  HOSTED: () => HOSTED,
+  INTERFACES_BY_GUID: () => INTERFACES_BY_GUID,
+  INTERFACES_BY_NAME: () => INTERFACES_BY_NAME,
   Image: () => Image,
   NativeDecompiler: () => NativeDecompiler,
   Session: () => Session,
+  VB_CLASSES_BY_CLSID: () => VB_CLASSES_BY_CLSID,
+  VB_CLASSES_BY_EVENT_GUID: () => VB_CLASSES_BY_EVENT_GUID,
+  VB_CLASSES_BY_NAME: () => VB_CLASSES_BY_NAME,
   Zip: () => Zip,
   ZipDeflate: () => ZipDeflate,
   ZipPassThrough: () => ZipPassThrough,
@@ -3840,7 +3846,11 @@ __export(core_entry_exports, {
   loadTypeLibFromFile: () => loadTypeLibFromFile,
   lookupMember: () => lookupMember,
   parseForm: () => parseForm,
+  probeString: () => probeString,
+  runtimeOrdinalName: () => runtimeOrdinalName,
+  symbolName: () => symbolName,
   unzipSync: () => unzipSync,
+  vbRuntimeName: () => vbRuntimeName,
   zipSync: () => zipSync
 });
 module.exports = __toCommonJS(core_entry_exports);
@@ -4196,7 +4206,7 @@ function parseTypeLib(bytes) {
     const o = sImpInfo.off + (href & ~3);
     const flags = u32(o);
     const oGuid = i322(o + 8);
-    if (flags & 1) return { name: "", guid: guid(oGuid) };
+    if (flags & 65536) return { name: "", guid: guid(oGuid) };
     return { name: "", guid: "" };
   };
   const hrefName = (href) => {
@@ -4262,10 +4272,10 @@ function parseTypeLib(bytes) {
       const recBase = memoff + 4;
       const arrBase = recBase + infolen;
       const n = nFuncs + nVars;
-      const ids = [], names = [], offs = [];
+      const ids2 = [], names2 = [], offs = [];
       for (let k = 0; k < n; k++) {
-        ids.push(u32(arrBase + k * 4));
-        names.push(i322(arrBase + n * 4 + k * 4));
+        ids2.push(u32(arrBase + k * 4));
+        names2.push(i322(arrBase + n * 4 + k * 4));
         offs.push(u32(arrBase + n * 8 + k * 4));
       }
       for (let k = 0; k < nFuncs; k++) {
@@ -4285,8 +4295,8 @@ function parseTypeLib(bytes) {
           params.push({ type: typeStr(i322(po)), name: name(i322(po + 4)), flags: u32(po + 8) });
         }
         t.funcs.push({
-          name: name(names[k]),
-          memid: ids[k] | 0,
+          name: name(names2[k]),
+          memid: ids2[k] | 0,
           invkind,
           vtOffset: vtOff,
           params,
@@ -4300,7 +4310,7 @@ function parseTypeLib(bytes) {
         const dataType = i322(ro + 4);
         const varKind = u162(ro + 12);
         const oValue = i322(ro + 16);
-        const v = { name: name(names[k]), memid: ids[k] | 0, type: typeStr(dataType) };
+        const v = { name: name(names2[k]), memid: ids2[k] | 0, type: typeStr(dataType) };
         if (varKind === 2) {
           if (oValue < 0) v.value = oValue & 67108863;
           else {
@@ -4727,15 +4737,15 @@ function parseObject(img, p, od, index) {
       entries.forEach((e, k) => {
         const st = e.stub;
         if (!st) return;
-        let field = -1, p2 = 0;
+        let field2 = -1, p2 = 0;
         if (img.u8(st) === 129 && img.u8(st + 1) === 68 && img.u8(st + 2) === 36 && img.u8(st + 3) === 4) {
-          field = img.u32(st + 4);
+          field2 = img.u32(st + 4);
           p2 = st + 8;
         } else if (img.u8(st) === 131 && img.u8(st + 1) === 68 && img.u8(st + 2) === 36 && img.u8(st + 3) === 4) {
-          field = img.u8(st + 4);
+          field2 = img.u8(st + 4);
           p2 = st + 5;
         }
-        if (field < 0 || img.u8(p2) !== 185) return;
+        if (field2 < 0 || img.u8(p2) !== 185) return;
         const thunk = img.u32(p2 + 1);
         let nm = "";
         if (img.u8(thunk) === 255 && img.u8(thunk + 1) === 37) {
@@ -4744,7 +4754,7 @@ function parseObject(img, p, od, index) {
         }
         const m = /^(Get|Put|Set)Mem(\w+)$/.exec(nm);
         if (!m) return;
-        o.accessors.push({ vtableOffset: o.vtableBase + k * 4, field, kind: m[1] === "Get" ? "get" : m[1] === "Put" ? "let" : "set", type: m[2], tableIndex: k });
+        o.accessors.push({ vtableOffset: o.vtableBase + k * 4, field: field2, kind: m[1] === "Get" ? "get" : m[1] === "Put" ? "let" : "set", type: m[2], tableIndex: k });
       });
       const inCode = (t) => t >= p.codeStart && t < p.codeEnd;
       let first = entries.findIndex((e) => inCode(e.target));
@@ -4808,13 +4818,13 @@ function parseControl(img, p, va, index) {
     events: [],
     isArray
   };
-  const shift = known && known.name === "UserControl" && eventCount > known.events.length ? 9 : 0;
+  const shift2 = known && known.name === "UserControl" && eventCount > known.events.length ? 9 : 0;
   if (eventCount < 2048 && img.isMapped(eventTableVA)) {
     for (let e = 0; e < eventCount; e++) {
       const stub = img.u32(eventTableVA + 24 + e * 4);
       if (!stub) continue;
       const target = p.isPCode ? 0 : readMethodTarget(img, stub, p.codeStart, p.codeEnd);
-      const nm = shift && e === 7 ? "Resize" : known?.events[e - shift];
+      const nm = shift2 && e === 7 ? "Resize" : known?.events[e - shift2];
       c.events.push({ slot: e, name: nm ?? `Event${e}`, stubVA: stub, targetVA: target });
     }
   }
@@ -5418,9 +5428,9 @@ function decodeInner(s) {
       const sz = op === 246 ? 1 : v;
       const m = readModRM(s);
       const e = rm(s, sz);
-      const names = ["test", "test", "not", "neg", "mul", "imul", "div", "idiv"];
+      const names2 = ["test", "test", "not", "neg", "mul", "imul", "div", "idiv"];
       if (m.reg <= 1) return mk("test", [e, imm(sz === 1 ? c.u8() : sz === 4 ? c.u32() : c.u16(), sz)]);
-      return mk(names[m.reg], [e]);
+      return mk(names2[m.reg], [e]);
     }
     case 248:
       return mk("clc");
@@ -5486,10 +5496,10 @@ function decode0F(s) {
       const m = readModRM(s);
       if (m.mod === 3) {
         const k = m.reg << 3 | m.rm;
-        const names = { 1: "vmcall", 8: "monitor", 9: "mwait", 16: "xgetbv", 17: "xsetbv", 62: "swapgs", 57: "rdtscp", 63: "rdtscp" };
+        const names2 = { 1: "vmcall", 8: "monitor", 9: "mwait", 16: "xgetbv", 17: "xsetbv", 62: "swapgs", 57: "rdtscp", 63: "rdtscp" };
         if (m.reg === 4) return mk("smsw", [rm(s, v)]);
         if (m.reg === 6) return mk("lmsw", [rm(s, 2)]);
-        if (names[k]) return mk(names[k]);
+        if (names2[k]) return mk(names2[k]);
         if (k === 57) return mk("rdtscp");
         throw OOB;
       }
@@ -6075,7 +6085,7 @@ function analyze(img, project, progress) {
   }
   progress?.("Naming procedures", 0.15);
   const named = /* @__PURE__ */ new Map();
-  const add2 = (f) => {
+  const add3 = (f) => {
     const ex = named.get(f.va);
     if (ex) {
       if (ex.kind === "method" && f.kind === "event") {
@@ -6095,17 +6105,17 @@ function analyze(img, project, progress) {
         const isSelf = ["Form", "MDIForm", "UserControl", "PropertyPage", "UserDocument", "Class"].includes(c.className);
         const ctlName = isSelf ? c.className === "Class" ? "Class" : c.className === "MDIForm" ? "MDIForm" : c.className : c.name;
         const name = `${ctlName}_${e.name}`;
-        add2({ va: e.targetVA, name, fullName: `${o.name}.${name}`, kind: "event", obj: o.index, ctl: c.name, event: e.name });
+        add3({ va: e.targetVA, name, fullName: `${o.name}.${name}`, kind: "event", obj: o.index, ctl: c.name, event: e.name });
       }
     }
     for (const m of o.methods) {
       if (!img.isMapped(m.targetVA)) continue;
       const name = m.name ?? `Proc_${o.index}_${m.index}_${hex(m.targetVA)}`;
-      add2({ va: m.targetVA, name, fullName: `${o.name}.${name}`, kind: "method", obj: o.index, methodIndex: m.index, vtableOffset: m.vtableOffset });
+      add3({ va: m.targetVA, name, fullName: `${o.name}.${name}`, kind: "method", obj: o.index, methodIndex: m.index, vtableOffset: m.vtableOffset });
     }
   }
   if (project.subMainVA && img.isMapped(project.subMainVA)) {
-    add2({ va: project.subMainVA, name: "Main", fullName: "Main", kind: "main", obj: -1 });
+    add3({ va: project.subMainVA, name: "Main", fullName: "Main", kind: "main", obj: -1 });
   }
   progress?.("Discovering functions", 0.25);
   const starts = new Set(named.keys());
@@ -6235,6 +6245,7 @@ function analyze(img, project, progress) {
   progress?.("Done", 1);
   return an;
 }
+var isWritten = (c) => c < 1280 || c >= 8192 && c < 9984 || c >= 12288 && c < 40960 || c >= 44032 && c < 55204 || c >= 63744 && c < 64256 || c >= 65280 && c < 65520;
 function probeString(img, va) {
   if (!img.isMapped(va - 4)) return void 0;
   const len = img.u32(va - 4);
@@ -6248,13 +6259,14 @@ function probeString(img, va) {
     const n = len / 2;
     if (img.u16(va + len) !== 0) return void 0;
     let s = "";
-    let ctl = 0;
+    let ctl = 0, written = 0;
     for (let i2 = 0; i2 < n; i2++) {
       const c = img.u16(va + i2 * 2);
       if (c < 32 && c !== 9 && c !== 10 && c !== 13) ctl++;
+      else if (isWritten(c)) written++;
       s += String.fromCharCode(c);
     }
-    if (ctl && !(readOnly && n <= 4 && ctl === n)) return void 0;
+    if (ctl && !(readOnly && (n <= 4 && ctl === n || ctl <= written && ctl + written === n))) return void 0;
     return { text: s, kind: "unicode" };
   }
   return void 0;
@@ -6398,6 +6410,31 @@ function nameGlobals(an) {
     }
   }
 }
+function errorRecord(img, d, slot, inF) {
+  if (!img.isMapped(d) || !img.isMapped(d + 7) || inF(d) || img.u16(d + 2) !== slot) return void 0;
+  const flags = img.u16(d);
+  const at = (bit, off) => flags & bit && img.isMapped(d + off + 3) ? img.u32(d + off) : 0;
+  const table = (bit, off, step) => {
+    const t = at(bit, off);
+    const n = t && img.isMapped(t + 3) ? img.u32(t) : 0;
+    const out = [];
+    if (n > 65535) return out;
+    for (let k = 0; k < n; k++) {
+      const p = t + 4 + k * step;
+      if (!img.isMapped(p + step - 1)) return [];
+      out.push(p);
+    }
+    return out;
+  };
+  const rec = {
+    va: d,
+    flags,
+    cleanup: [at(1, 4), at(2, 8), at(12, 12)].filter(inF),
+    handlers: table(16, 16, 8).map((p) => ({ number: img.u32(p) | 0, va: img.u32(p + 4) })),
+    resume: table(32, 20, 4).map((p) => img.u32(p))
+  };
+  return rec.handlers.every((h) => inF(h.va)) && rec.resume.every(inF) ? rec : void 0;
+}
 function disassembleFunction(an, f) {
   const img = an.img;
   const off0 = img.offsetOf(f.va);
@@ -6407,14 +6444,24 @@ function disassembleFunction(an, f) {
   const leaders = /* @__PURE__ */ new Set([f.va]);
   const extraSucc = /* @__PURE__ */ new Map();
   const seen = /* @__PURE__ */ new Set();
+  const tables = /* @__PURE__ */ new Set();
+  const ends = /* @__PURE__ */ new Set();
+  let record;
   const visit = (start) => {
     let va = start;
-    while (inF(va) && !seen.has(va)) {
+    while (inF(va) && !seen.has(va) && !tables.has(va)) {
       seen.add(va);
       const i2 = decode(img.bytes, off0 + (va - f.va), va);
       byVA.set(va, i2);
       if (i2.bad) break;
-      if (i2.mn === "mov" && i2.ops[0]?.t === "m" && i2.ops[0].base === "ebp" && (i2.ops[0].disp === -20 || i2.ops[0].disp === -16) && i2.ops[1]?.t === "i") {
+      if (!record && i2.mn === "mov" && i2.ops[0]?.t === "m" && i2.ops[0].base === "ebp" && !i2.ops[0].idx && [-4, -8, -16, -20].includes(i2.ops[0].disp ?? 0) && i2.ops[1]?.t === "i") {
+        record = errorRecord(img, i2.ops[1].v, -i2.ops[0].disp, inF);
+        for (const p2 of record ? [...record.cleanup, ...record.handlers.map((h) => h.va), ...record.resume] : []) if (!leaders.has(p2)) {
+          leaders.add(p2);
+          seeds.push(p2);
+        }
+      }
+      if (!record && i2.mn === "mov" && i2.ops[0]?.t === "m" && i2.ops[0].base === "ebp" && (i2.ops[0].disp === -20 || i2.ops[0].disp === -16) && i2.ops[1]?.t === "i") {
         const d = i2.ops[1].v;
         if (img.isMapped(d) && !inF(d)) {
           for (let k = 0; k < 16; k++) {
@@ -6449,6 +6496,7 @@ function disassembleFunction(an, f) {
         }
         const m = i2.ops[0];
         if (m?.t === "m" && m.idx && m.sc === 4 && m.disp !== void 0 && !m.base) {
+          if (inF(m.disp >>> 0) && !seen.has(m.disp >>> 0)) tables.add(m.disp >>> 0);
           for (let k = 0; k < 1024; k++) {
             const e = img.u32((m.disp >>> 0) + k * 4);
             if (!inF(e)) break;
@@ -6463,6 +6511,11 @@ function disassembleFunction(an, f) {
       if (isCall(i2) && tgt !== void 0 && an.thunks.get(tgt) && /__vbaErrorOverflow|__vbaGenerateBoundsError|__vbaFailedFriend|__vbaEnd$/.test(an.thunks.get(tgt))) {
         leaders.add(va + i2.len);
       }
+      const o = i2.ops[0], name = !isCall(i2) ? void 0 : o.t === "m" && !o.base && !o.idx ? an.iatNames.get((o.disp ?? 0) >>> 0) : tgt !== void 0 ? an.thunks.get(tgt) : void 0;
+      if (name === "__vbaGosubReturn") {
+        ends.add(va);
+        leaders.add(va + i2.len);
+      }
       va += i2.len;
     }
   };
@@ -6475,7 +6528,7 @@ function disassembleFunction(an, f) {
     if (!cur || leaders.has(i2.va) || k > 0 && insns[k - 1].va + insns[k - 1].len !== i2.va) {
       if (cur) {
         const last = cur.insns[cur.insns.length - 1];
-        if (!isUncondJmp(last) && !isRet(last) && last.va + last.len === i2.va) cur.succ.push(i2.va);
+        if (!isUncondJmp(last) && !isRet(last) && !ends.has(last.va) && last.va + last.len === i2.va) cur.succ.push(i2.va);
       }
       cur = { start: i2.va, end: i2.va + i2.len, insns: [], succ: [], kind: "normal" };
       blocks.push(cur);
@@ -6501,7 +6554,7 @@ function disassembleFunction(an, f) {
     p = Math.max(p, i2.va + i2.len);
   }
   if (p < f.end) unreached.push({ start: p, end: f.end });
-  return { func: f, insns, blocks, byVA, unreached };
+  return { func: f, insns, blocks, byVA, unreached, record };
 }
 function symbolName(an, va) {
   const l = an.labels.get(va);
@@ -6684,7 +6737,13 @@ var Reader = class {
     return s;
   }
 };
-var vbStr = (s) => '"' + s.replace(/"/g, '""').replace(/\r\n/g, '" & vbCrLf & "') + '"';
+var CONTROL = { "\r\n": "vbCrLf", "\r": "vbCr", "\n": "vbLf", "	": "vbTab", "\b": "vbBack", "\0": "vbNullChar" };
+var vbStr = (s) => '"' + s.replace(/"/g, '""').replace(
+  /\r\n|[\x00-\x1f\x7f\u0085\u2028\u2029\u202a-\u202e\u2066-\u2069]/g,
+  (c) => `" & ${CONTROL[c] ?? `Chr${c > "" ? "W" : ""}$(${c.charCodeAt(0)})`} & "`
+) + '"';
+var word = (s) => s.replace(/[\x00-\x1f\x7f]/g, "_");
+var quoted = (s) => word(s).replace(/"/g, '""');
 var hexColor = (v) => "&H" + (v >>> 0).toString(16).toUpperCase().padStart(8, "0") + "&";
 function parseForm(img, project, obj, codepage, alternate, retry = 0) {
   const out = { controls: [], byId: /* @__PURE__ */ new Map(), frm: "", errors: [], codepage: "windows-1252" };
@@ -6730,13 +6789,14 @@ function parseForm(img, project, obj, codepage, alternate, retry = 0) {
     let arrayIndex;
     if (flags & 128) arrayIndex = r.u16();
     const nameLen = r.u16();
-    const name = String.fromCharCode(...r.bytes(nameLen));
+    const stored = String.fromCharCode(...r.bytes(nameLen)), name = word(stored);
+    if (name !== stored) out.errors.push(`${name}: the name holds control characters`);
     r.u8();
     const typeCode = r.u8();
     let className = TYPE_NAMES[typeCode] ? "VB." + TYPE_NAMES[typeCode] : `Type${typeCode}`;
     let progId = "";
     if (typeCode === 255) {
-      progId = String.fromCharCode(...r.bytes(r.u16()));
+      progId = word(String.fromCharCode(...r.bytes(r.u16())));
       r.u8();
       className = progId;
     }
@@ -6777,6 +6837,10 @@ function parseForm(img, project, obj, codepage, alternate, retry = 0) {
     } catch (e) {
       c.partial = true;
       out.errors.push(`${name}: ${e.message}`);
+    }
+    if (c.oddData) {
+      c.partial = true;
+      out.errors.push(`${name}: ItemData holds a value that is not a number`);
     }
     r.p = findSeparator(b, Math.max(r.p, end - 2));
     return c;
@@ -6966,7 +7030,9 @@ function decodeProps(r, c, end, retry) {
         r.u16();
         const items = [];
         for (let k = 0; k < n; k++) items.push(dec(r));
-        c.props.push({ name, value: items.map((x2) => name !== "ItemData" ? vbStr(x2) : x2).join(", ") });
+        const plain = (x2) => name === "ItemData" && /^ ?-?\d{1,10}$/.test(x2);
+        if (name === "ItemData" && !items.every(plain)) c.oddData = true;
+        c.props.push({ name, value: items.map((x2) => plain(x2) ? x2 : vbStr(x2)).join(", ") });
       }
       continue;
     }
@@ -7047,7 +7113,7 @@ function buildFrm(project, obj, root) {
   for (const comp of project.components) {
     if (comp.guid && comp.file) {
       const lib = comp.libName.split(".")[0];
-      if (!files.has(lib)) files.set(lib, `Object = "${comp.guid}#1.0#0"; "${comp.file}"`);
+      if (!files.has(lib)) files.set(lib, `Object = "${quoted(comp.guid)}#1.0#0"; "${quoted(comp.file)}"`);
     }
   }
   const used = /* @__PURE__ */ new Set();
@@ -7082,7 +7148,7 @@ function buildFrm(project, obj, root) {
     L.push(`${ind}End`);
   };
   emit(root, 0);
-  L.push(`Attribute VB_Name = "${obj.name}"`);
+  L.push(`Attribute VB_Name = "${quoted(obj.name)}"`);
   L.push("Attribute VB_GlobalNameSpace = False");
   L.push("Attribute VB_Creatable = False");
   L.push("Attribute VB_PredeclaredId = True");
@@ -7129,6 +7195,23 @@ function unref(e) {
   }
   return e;
 }
+function single(bits2) {
+  const dv = new DataView(new ArrayBuffer(4));
+  dv.setInt32(0, bits2 | 0, true);
+  const v = dv.getFloat32(0, true);
+  for (const n of [6, 7, 8, 9]) {
+    const t = Number(v.toPrecision(n));
+    if (Math.fround(t) === v) return { k: "f", v: t };
+  }
+  return { k: "f", v };
+}
+function double(lo, hi) {
+  const dv = new DataView(new ArrayBuffer(8));
+  dv.setInt32(0, lo | 0, true);
+  dv.setInt32(4, hi | 0, true);
+  return dv.getFloat64(0, true);
+}
+var HIGH = RAW("@high");
 function quote(s) {
   let out = "";
   let inStr = false;
@@ -7152,9 +7235,10 @@ function quote(s) {
 }
 function fmtNum(v, t) {
   if (t === "bool") return v ? "True" : "False";
+  if (t === "long" && Math.abs(v) < 32768) return v + "&";
   if (t === "hex" || Math.abs(v) >= 65536 && (v >>> 0).toString(16).length >= 6) {
     const u = v >>> 0;
-    return "&H" + u.toString(16).toUpperCase() + (u > 65535 ? "&" : "");
+    return "&H" + u.toString(16).toUpperCase() + (u > 32767 ? "&" : "");
   }
   return String(v);
 }
@@ -7163,7 +7247,7 @@ function printE(e, prec = 0) {
     case "c":
       return e.v < 0 && prec > 12 ? `(${fmtNum(e.v, e.t)})` : fmtNum(e.v, e.t);
     case "f":
-      return String(Number.isInteger(e.v) ? e.v + "#" : +e.v.toPrecision(15));
+      return e.t ? +e.v.toPrecision(9) + "!" : String(Number.isInteger(e.v) ? e.v + "#" : +e.v.toPrecision(15));
     case "s":
       return quote(e.v);
     case "v":
@@ -7178,11 +7262,14 @@ function printE(e, prec = 0) {
     }
     case "b": {
       if ((e.op === "+" || e.op === "*") && unref(e.l).k === "c" && unref(e.r).k !== "c") return printE({ ...e, l: e.r, r: e.l }, prec);
+      if (e.op === "Is" && unref(e.r).k === "c" && unref(e.r).v === 0) return printE({ ...e, r: { k: "v", n: "Nothing" } }, prec);
+      if (e.op === ":=") return `${printE(e.l)}:=${printE(e.r)}`;
       const p = PREC[e.op] ?? 7;
       const s = `${printE(e.l, p)} ${e.op} ${printE(e.r, p + 1)}`;
       return p < prec ? `(${s})` : s;
     }
     case "u": {
+      if (e.op === "@on") return printE(e.e, prec);
       if (e.op === "Not") {
         const s = `Not ${printE(e.e, PREC.Not)}`;
         return PREC.Not < prec ? `(${s})` : s;
@@ -7194,6 +7281,7 @@ function printE(e, prec = 0) {
       return `${e.op}(${printE(e.e)})`;
     }
     case "call": {
+      if (e.implicit) return printE(e.args[0], prec);
       if (e.noParens) return e.args.length ? `${e.f} ${e.args.map((a) => printE(a)).join(", ")}` : e.f;
       return `${e.f}(${e.args.map((a) => printE(a)).join(", ")})`;
     }
@@ -7604,7 +7692,7 @@ function asVar(e) {
 }
 function inferLocalTypes(stmts, conds, isLocal, classOf) {
   const ev = /* @__PURE__ */ new Map();
-  const add2 = (n, t, w) => {
+  const add3 = (n, t, w) => {
     if (!t || !isLocal(n)) return;
     let e = ev.get(n);
     if (!e) ev.set(n, e = { types: /* @__PURE__ */ new Map() });
@@ -7623,30 +7711,31 @@ function inferLocalTypes(stmts, conds, isLocal, classOf) {
     e[k] = true;
   };
   let resolved = /* @__PURE__ */ new Map();
+  const guessed = /* @__PURE__ */ new Set();
   const varType = (n) => resolved.get(n);
   const visitUses = (root) => walkShown(root, (x2) => {
     if (x2.k === "b" && CMP.has(x2.op) && x2.op !== "Is") {
       const l = asVar(x2.l), r = asVar(x2.r);
-      if (l) add2(l, exprType(x2.r, varType) === "String" ? "String" : void 0, 2);
-      if (r) add2(r, exprType(x2.l, varType) === "String" ? "String" : void 0, 2);
+      if (l) add3(l, exprType(x2.r, varType) === "String" ? "String" : void 0, 2);
+      if (r) add3(r, exprType(x2.l, varType) === "String" ? "String" : void 0, 2);
     }
     if (x2.k === "b" && x2.op === "&") for (const s of [x2.l, x2.r]) {
       const v = asVar(s);
-      if (v) add2(v, "String", 1);
+      if (v) add3(v, "String", 1);
     }
     if (x2.k === "mc" && x2.n === "Value") {
       const v = asVar(x2.o);
-      if (v) add2(v, "Variant", 3);
+      if (v) add3(v, "Variant", 3);
     }
     if (x2.k === "call" && /^(CStr|CLng|CInt|CDbl|CSng|CBool|CByte|CCur|CDate|Trim|LTrim|RTrim|Left|Right|Mid|LCase|UCase|IsNull|IsEmpty|IsMissing|IsObject|IsNumeric|IsDate|IsArray|VarType)$/.test(x2.f) && x2.args[0]) {
       const v = asVar(x2.args[0]);
-      if (v) add2(v, "Variant", 2);
+      if (v) add3(v, "Variant", 2);
     }
     if (x2.k === "b" && CMP.has(x2.op) && x2.op !== "Is") {
       const l = asVar(x2.l), r = asVar(x2.r), lt = exprType(x2.l, varType), rt = exprType(x2.r, varType);
       const isNum = (e, t) => t && NUM[t] || unref(e).k === "c" && unref(e).t !== "bool";
-      if (l && isNum(x2.r, rt)) add2(l, rt && NUM[rt] && rt !== "Boolean" ? rt : "Long", 1);
-      if (r && isNum(x2.l, lt)) add2(r, lt && NUM[lt] && lt !== "Boolean" ? lt : "Long", 1);
+      if (l && isNum(x2.r, rt)) add3(l, rt && NUM[rt] && rt !== "Boolean" ? rt : "Long", 1);
+      if (r && isNum(x2.l, lt)) add3(r, lt && NUM[lt] && lt !== "Boolean" ? lt : "Long", 1);
     }
     if (x2.k === "mc" && /^field_/.test(x2.n)) {
       const v = asVar(x2.o);
@@ -7665,20 +7754,23 @@ function inferLocalTypes(stmts, conds, isLocal, classOf) {
   });
   for (let round = 0; round < 2; round++) {
     ev.clear();
+    guessed.clear();
     for (const st of stmts) {
       if (st.k === "assign") {
         if (st.inline) continue;
         const d = st.dst;
         if (d.k === "v") {
           const src = unref(st.src);
-          if (st.vt) add2(d.n, st.vt, 5);
+          if (st.vt) add3(d.n, st.vt, 5);
           if (st.set && st.vt === "Variant") {
-          } else if (st.set) add2(d.n, classOf(st.src) ?? exprType(st.src, varType) ?? "Object", 4);
-          else if (src.k === "c" && src.t !== "bool") add2(d.n, "Long", 1);
+          } else if (st.set) {
+            if (src.k !== "c") add3(d.n, classOf(st.src) ?? exprType(st.src, varType) ?? "Object", 4);
+            else add3(d.n, "Object", 1);
+          } else if (src.k === "c" && src.t !== "bool") add3(d.n, "Long", 1);
           else {
             const t = exprType(st.src, varType);
-            add2(d.n, t, 3);
-            if (!t && src.k === "mc" && (src.kind === "get" || src.kind === void 0) && /^(DispID_|Method_)|^Item$/.test(src.n)) add2(d.n, "Variant", 1);
+            add3(d.n, t, 3);
+            if (!t && src.k === "mc" && (src.kind === "get" || src.kind === void 0) && /^(DispID_|Method_)|^Item$/.test(src.n)) add3(d.n, "Variant", 1);
           }
         }
         visitUses(st.src);
@@ -7686,7 +7778,7 @@ function inferLocalTypes(stmts, conds, isLocal, classOf) {
         const sv = asVar(st.src);
         if (sv && !st.set) {
           const dt = st.dst.k === "v" ? varType(st.dst.n) : st.dst.k === "mc" ? MEMBER_TYPES[st.dst.n] ?? (/^(DispID_|Method_)/.test(st.dst.n) ? "Variant" : void 0) : void 0;
-          add2(sv, dt, 1);
+          add3(sv, dt, 1);
         }
       } else if (st.k === "expr") visitUses(st.e);
       else if (st.k === "text") {
@@ -7699,16 +7791,22 @@ function inferLocalTypes(stmts, conds, isLocal, classOf) {
       const sorted = [...e.types].sort((a, b) => b[1] - a[1]);
       if (!sorted.length) continue;
       let t = sorted[0][0];
-      const strong = sorted.filter(([, w]) => w >= 3).map(([t2]) => t2);
-      if (strong.length > 1 && !strong.every((s) => NUM[s])) t = strong.includes("Variant") || !strong.every((s) => s === strong[0]) ? "Variant" : t;
-      else if (strong.length > 1) t = strong.reduce((a, b) => NUM[a] >= NUM[b] ? a : b);
+      let strong = sorted.filter(([, w]) => w >= 3).map(([t2]) => t2);
+      if (strong.length > 1 && strong.includes("Object")) {
+        strong = strong.filter((s) => s !== "Object");
+        if (strong.length === 1) t = strong[0];
+      }
+      if (strong.length > 1 && !strong.every((s) => NUM[s])) {
+        t = "Variant";
+        if (!strong.includes("Variant")) guessed.add(n);
+      } else if (strong.length > 1) t = strong.reduce((a, b) => NUM[a] >= NUM[b] ? a : b);
       resolved.set(n, t);
     }
   }
   const out = /* @__PURE__ */ new Map();
   for (const [n, e] of ev) {
     const strong = [...e.types].some(([, w]) => w >= 3);
-    out.set(n, { type: e.struct && !strong ? e.struct : resolved.get(n) ?? "Variant", array: !!e.array, struct: e.struct });
+    out.set(n, { type: e.struct && !strong ? e.struct : resolved.get(n) ?? "Variant", array: !!e.array, struct: e.struct, ...resolved.has(n) && !guessed.has(n) || e.struct ? {} : { unknown: true } });
   }
   return out;
 }
@@ -7737,16 +7835,18 @@ function declareLocals(lines, types, localRe) {
   for (const l of lines) for (const m of l.text.matchAll(/\b(?:ReDim(?: Preserve)? |Erase |[LU]Bound\()(var_[0-9A-F]+)\b/g)) arrays.add(m[1]);
   const decl = seen.map((n) => {
     const t0 = types.get(n);
-    const t = t0 ? { ...t0, array: t0.array || arrays.has(n) } : arrays.has(n) ? { type: "Variant", array: true } : void 0;
+    const t = t0 ? { ...t0, array: t0.array || arrays.has(n) } : arrays.has(n) ? { type: "Variant", array: true, unknown: true } : void 0;
     const name = rename.get(n) ?? n;
     const ty = t?.type ?? (rename.has(n) ? "Long" : "Variant");
-    const note = t?.struct && t.struct !== ty ? `  ' also used as a ${t.struct} structure` : "";
-    return { text: `Dim ${name}${t?.array ? "()" : ""} As ${ty}${note}`, indent: 1, kind: "decl" };
+    const note2 = t?.shared ? `  ' type not known: it holds ${t.shared} values` : t?.also ? `  ' also holds ${t.also} values` : t?.struct && t.struct !== ty ? `  ' also used as a ${t.struct} structure` : t?.other ? `  ' or ${t.other}` : !t || t.unknown ? `  ' type not known` : "";
+    return { text: `Dim ${name}${t?.array ? "()" : ""} As ${ty}${note2}`, indent: 1, kind: "decl" };
   });
   return [...decl, { text: "", indent: 1 }, ...out];
 }
 
 // src/core/decompiler/runtime.ts
+var isWhole = (e) => e?.k === "ref" && e.def.vt === "Variant";
+var MORE = RAW("@more");
 var RT = {
   rtcMsgBox: { n: 5, kind: "r", vb: "MsgBox" },
   rtcInputBox: { n: 7, kind: "d", vb: "InputBox" },
@@ -7895,6 +7995,8 @@ var RT = {
   rtcLoadResPicture: { n: 2, kind: "r", vb: "LoadResPicture" },
   rtcSetDateVar: { n: 1, kind: "s", vb: "Date =" },
   rtcSetTimeVar: { n: 1, kind: "s", vb: "Time =" },
+  rtcSetDateBstr: { n: 1, kind: "s", vb: "Date$ =" },
+  rtcSetTimeBstr: { n: 1, kind: "s", vb: "Time$ =" },
   rtcCompareBstr: { n: 3, kind: "r", vb: "StrComp" },
   rtcSpcVar: { n: 2, kind: "d", vb: "Spc" },
   rtcTabVar: { n: 2, kind: "d", vb: "Tab" }
@@ -7963,6 +8065,7 @@ var CONV1 = {
   __vbaLenBstrB: ["LenB", "r"],
   __vbaUnkVar: ["", "r"]
 };
+var IMPLICIT = /^__vba((I4|I2|UI1|R8|R4|Cy|Date)Var|StrVar(Move|Copy))$/;
 var call = (f, args, extra = {}) => ({ k: "call", f, args, ...extra });
 function runtimeCall(name, ctx) {
   const r = (x2) => ctx.reg(x2);
@@ -8024,7 +8127,7 @@ function runtimeCall(name, ctx) {
       const us = unref(sv);
       const args2 = us.k === "c" && us.v === 1 ? [ctx.variant(str), ctx.variant(search)] : [sv, ctx.variant(str), ctx.variant(search)];
       if (!(uc.k === "c" && uc.v === 0)) args2.push(uc.k === "c" && uc.v === 1 ? { k: "v", n: "vbTextCompare" } : cmp);
-      ctx.store(dst, call("InStr", args2));
+      ctx.store(dst, call("InStr", args2), { vt: "Variant" });
       ctx.setReg("eax", dst);
       return;
     }
@@ -8058,7 +8161,7 @@ function runtimeCall(name, ctx) {
     case "__vbaFreeStr":
     case "__vbaFreeObj":
     case "__vbaFreeVar":
-      ctx.freed(ctx.reg("ecx"));
+      ctx.freed(ctx.reg("ecx"), name === "__vbaFreeVar");
       return;
     case "__vbaAryUnlock":
       return;
@@ -8067,7 +8170,7 @@ function runtimeCall(name, ctx) {
     case "__vbaFreeVarList": {
       const [cnt] = ctx.peek(1);
       const n2 = unref(cnt);
-      if (n2.k === "c" && n2.v > 0 && n2.v < 64) for (const a of ctx.peek(n2.v + 1).slice(1)) ctx.freed(a);
+      if (n2.k === "c" && n2.v > 0 && n2.v < 64) for (const a of ctx.peek(n2.v + 1).slice(1)) ctx.freed(a, name === "__vbaFreeVarList");
       return;
     }
     case "__vbaVarZero":
@@ -8081,7 +8184,7 @@ function runtimeCall(name, ctx) {
     case "__vbaVarVargNofree":
     case "__vbaVargVar": {
       const dst = r("ecx"), src = r("edx");
-      if (name === "__vbaVarDup" || name === "__vbaVarMove" || name === "__vbaVarCopy") {
+      if (/^__vba(VarDup|(Varg)?Var(Move|Copy))$/.test(name)) {
         const v = ctx.variant(src);
         ctx.store(dst, v, { vt: "Variant" });
         ctx.setReg("eax", dst);
@@ -8103,7 +8206,7 @@ function runtimeCall(name, ctx) {
     case "__vbaVarFix": {
       const [dst, a] = ctx.pop(2);
       const e = name === "__vbaVarNot" ? { k: "u", op: "Not", e: ctx.variant(a) } : name === "__vbaVarNeg" ? { k: "u", op: "-", e: ctx.variant(a) } : call(name.replace("__vbaVar", ""), [ctx.variant(a)]);
-      ctx.store(dst, e);
+      ctx.store(dst, e, { vt: "Variant" });
       ctx.setReg("eax", dst);
       return;
     }
@@ -8111,28 +8214,27 @@ function runtimeCall(name, ctx) {
       const args2 = ctx.pop(6);
       const [counter, , , start, end, step] = args2;
       ctx.emit({ k: "text", va: ctx.va, t: `For ${print(ctx.lv(counter))} = ${print(ctx.variant(start))} To ${print(ctx.variant(end))}${printStep(ctx.variant(step))}` });
-      ctx.result(call("ForInit", [], { bool: true }));
+      ctx.setReg("eax", MORE);
       return;
     }
     case "__vbaVarForNext": {
       const [counter] = ctx.pop(3);
+      ctx.settle();
       ctx.emit({ k: "text", va: ctx.va, t: `Next ${print(ctx.lv(counter))}` });
-      ctx.result(call("ForNext", [], { bool: true }));
+      ctx.setReg("eax", MORE);
       return;
     }
     case "__vbaVarIndexLoad":
     case "__vbaVarIndexLoadRef":
     case "__vbaVarIndexLoadRefLock": {
-      const args2 = ctx.pop(ctx.cdecl ?? Math.max(ctx.pending(), 3));
-      const [dst, base, , ...idx] = args2;
-      ctx.store(dst, call(print(ctx.variant(base)), idx.map((x2) => ctx.variant(x2))));
+      const { head: [dst, base], args: args2 } = lateCall(ctx, name, name.endsWith("Lock") ? 4 : 3);
+      ctx.store(dst, call(print(ctx.variant(base)), args2.reverse()), { vt: "Variant" });
       ctx.setReg("eax", dst);
       return;
     }
     case "__vbaVarIndexStore": {
-      const args2 = ctx.pop(ctx.cdecl ?? Math.max(ctx.pending(), 3));
-      const [base, value, , ...idx] = args2;
-      ctx.emit({ k: "text", va: ctx.va, t: `${print(ctx.variant(base))}(${idx.map((x2) => print(ctx.variant(x2))).join(", ")}) = ${print(ctx.variant(value))}` });
+      const { head: [base], args: args2, value } = lateCall(ctx, name, 2);
+      ctx.emit({ k: "assign", va: ctx.va, dst: { k: "mc", o: ctx.variant(base), n: "", args: args2.reverse(), kind: "get" }, src: value ?? RAW("?") });
       return;
     }
     // --- objects ---
@@ -8157,7 +8259,7 @@ function runtimeCall(name, ctx) {
     case "__vbaCastObj":
     case "__vbaCastObjVar": {
       const [o] = ctx.pop(2);
-      ctx.setReg("eax", val(o));
+      ctx.setReg("eax", ctx.cast(val(o)));
       return;
     }
     case "__vbaObjIs": {
@@ -8176,12 +8278,13 @@ function runtimeCall(name, ctx) {
     case "__vbaLateIdCallLd":
     case "__vbaLateMemCallLd":
     case "__vbaVarLateMemCallLd":
-    case "__vbaVarLateMemCallLdRf": {
-      const args2 = ctx.pop(ctx.cdecl ?? Math.max(ctx.pending(), 4));
-      const [dst, obj, member, nargs, ...rest] = args2;
+    case "__vbaVarLateMemCallLdRf":
+    case "__vbaLateIdNamedCallLd":
+    case "__vbaLateMemNamedCallLd": {
+      const { head: [dst, obj, member], args: args2 } = lateCall(ctx, name, 4);
       const o = name.startsWith("__vbaVar") ? ctx.variant(obj) : val(obj);
       const mname = memberName(member, name, ctx, o);
-      ctx.store(dst, { k: "mc", o, n: mname, args: lateArgs(rest, nargs, ctx), kind: "method" });
+      ctx.store(dst, { k: "mc", o, n: mname, args: args2, kind: "method" }, { vt: "Variant" });
       ctx.setReg("eax", dst);
       return;
     }
@@ -8189,9 +8292,8 @@ function runtimeCall(name, ctx) {
     case "__vbaLateMemCall":
     case "__vbaLateMemNamedCall":
     case "__vbaLateIdNamedCall": {
-      const args2 = ctx.pop(ctx.cdecl ?? Math.max(ctx.pending(), 3));
-      const [obj, member, nargs, ...rest] = args2;
-      ctx.emit({ k: "expr", va: ctx.va, e: { k: "mc", o: val(obj), n: memberName(member, name, ctx, val(obj)), args: lateArgs(rest, nargs, ctx), kind: "method" } });
+      const { head: [obj, member], args: args2 } = lateCall(ctx, name, 3);
+      ctx.emit({ k: "expr", va: ctx.va, e: { k: "mc", o: val(obj), n: memberName(member, name, ctx, val(obj)), args: args2, kind: "method" } });
       return;
     }
     case "__vbaLateIdSt":
@@ -8199,19 +8301,25 @@ function runtimeCall(name, ctx) {
     case "__vbaLateIdStAd":
     case "__vbaLateMemStAd":
     case "__vbaVarLateMemSt":
-    case "__vbaVarLateMemStAd":
-    case "__vbaLateIdCallSt":
-    case "__vbaLateMemCallSt": {
-      const args2 = ctx.pop(ctx.cdecl ?? Math.max(ctx.pending(), 3));
-      const [obj, member, ...rest] = args2;
+    case "__vbaVarLateMemStAd": {
+      const [obj, member, ...value] = ctx.pop(6);
       const o = name.startsWith("__vbaVar") ? ctx.variant(obj) : val(obj);
-      ctx.emit({ k: "assign", va: ctx.va, dst: { k: "mc", o, n: memberName(member, name, ctx, o), args: [], kind: "get" }, src: rest.length ? ctx.variant(rest[rest.length - 1]) : RAW("?"), set: /StAd$/.test(name) });
+      ctx.emit({ k: "assign", va: ctx.va, dst: { k: "mc", o, n: memberName(member, name, ctx, o), args: [], kind: "get" }, src: onStack(value, ctx), set: /StAd$/.test(name) });
+      return;
+    }
+    case "__vbaLateIdCallSt":
+    case "__vbaLateMemCallSt":
+    case "__vbaVarLateMemCallSt":
+    case "__vbaLateIdNamedCallSt":
+    case "__vbaLateMemNamedCallSt": {
+      const { head: [obj, member], args: args2, value } = lateCall(ctx, name, 3);
+      const o = name.startsWith("__vbaVar") ? ctx.variant(obj) : val(obj);
+      ctx.emit({ k: "assign", va: ctx.va, dst: { k: "mc", o, n: memberName(member, name, ctx, o), args: args2, kind: "get" }, src: value ?? RAW("?") });
       return;
     }
     case "__vbaRaiseEvent": {
-      const args2 = ctx.pop(ctx.cdecl ?? Math.max(ctx.pending(), 3));
-      const [, id, , ...rest] = args2;
-      ctx.emit({ k: "text", va: ctx.va, t: `RaiseEvent Event_${print(id)}(${rest.map((x2) => print(ctx.variant(x2))).join(", ")})` });
+      const { head: [, id], args: list } = lateCall(ctx, name, 3);
+      ctx.emit({ k: "text", va: ctx.va, t: `RaiseEvent Event_${print(id)}(${list.map(print).join(", ")})` });
       return;
     }
     // --- control flow / errors ---
@@ -8226,7 +8334,8 @@ function runtimeCall(name, ctx) {
     case "__vbaResume": {
       const [n2] = ctx.pop(1);
       const v = unref(n2);
-      ctx.emit({ k: "text", va: ctx.va, t: v.k === "c" && v.v === 0 ? "Resume" : v.k === "c" && v.v === -1 ? "Resume Next" : "Resume label" });
+      ctx.settle();
+      ctx.emit({ k: "text", va: ctx.va, t: v.k === "c" && v.v === -2 ? "Resume" : v.k === "c" && v.v === -1 ? "Resume Next" : `Resume ${ctx.next()}` });
       return;
     }
     case "__vbaExitProc":
@@ -8428,37 +8537,120 @@ function runtimeCall(name, ctx) {
     case "__vbaExitEachAry":
     case "__vbaExitEachVar":
       return;
+    // the state blocks come first, then the control variable, then the collection
     case "__vbaForEachCollObj":
-    case "__vbaForEachVar":
     case "__vbaForEachCollVar":
+    case "__vbaForEachCollAd":
+    case "__vbaForEachVar":
     case "__vbaForEachAry": {
-      const n2 = ctx.pending();
-      const args2 = ctx.pop(Math.min(n2, 4));
-      ctx.emit({ k: "text", va: ctx.va, t: `For Each ${print(ctx.lv(args2[args2.length - 1] ?? RAW("item")))} In ${print(val(args2[1] ?? RAW("coll")))}` });
-      ctx.result(call("ForEach", [], { bool: true }));
+      const args2 = ctx.pop(/Ary$/.test(name) ? 5 : /VbaForEachVar$/i.test(name) ? 6 : 3);
+      const item = args2[args2.length - 2], coll = args2[args2.length - 1];
+      ctx.emit({ k: "text", va: ctx.va, t: `For Each ${print(ctx.lv(item))} In ${print(/EachVar$/.test(name) ? ctx.variant(coll) : unref(coll).k === "sp" ? ctx.lv(coll) : val(coll))}` });
+      ctx.setReg("eax", MORE);
       return;
     }
     case "__vbaNextEachCollObj":
-    case "__vbaNextEachVar":
     case "__vbaNextEachCollVar":
+    case "__vbaNextEachCollAd":
+    case "__vbaNextEachVar":
     case "__vbaNextEachAry": {
-      const n2 = ctx.pending();
-      ctx.pop(Math.min(n2, 3));
+      ctx.pop(/Ary$/.test(name) ? 4 : /VbaNextEachVar$/i.test(name) ? NEXT_VAR : 2);
+      ctx.settle();
       ctx.emit({ k: "text", va: ctx.va, t: "Next" });
-      ctx.result(call("ForEachNext", [], { bool: true }));
+      ctx.setReg("eax", MORE);
+      return;
+    }
+    // --- counted loops over reals and Currency: the helper compares or steps the counter ---
+    case "__vbaR4ForNextCheck": {
+      const [n2, limit, step] = ctx.pop(3).map((x2) => {
+        const u = unref(x2);
+        return u.k === "c" ? single(u.v) : val(x2);
+      });
+      return more(ctx, n2, limit, step);
+    }
+    case "__vbaR8ForNextCheck": {
+      const a = ctx.pop(6);
+      return more(ctx, ctx.pair(a[0], a[1]), ctx.pair(a[2], a[3]), ctx.pair(a[4], a[5]));
+    }
+    case "__vbaCyForInit": {
+      const a = ctx.pop(7);
+      const step = ctx.pair(a[5], a[6], true);
+      ctx.store(a[0], ctx.pair(a[1], a[2], true), { vt: "Currency" });
+      ctx.pair(ctx.lv(a[0]), HIGH);
+      return more(ctx, ctx.lv(a[0]), ctx.pair(a[3], a[4], true), step);
+    }
+    case "__vbaCyForNext": {
+      const a = ctx.pop(5);
+      const step = ctx.pair(a[3], a[4], true), n2 = ctx.lv(a[0]);
+      ctx.store(a[0], { k: "b", op: "+", l: n2, r: step }, { vt: "Currency" });
+      return more(ctx, n2, ctx.pair(a[1], a[2], true), step);
+    }
+    case "__vbaCyI2":
+    case "__vbaCyI4":
+    case "__vbaCyUI1": {
+      const [a] = ctx.pop(1);
+      ctx.setPair(val(a));
+      return;
+    }
+    case "__vbaCyAdd":
+    case "__vbaCySub": {
+      const a = ctx.pop(4);
+      ctx.setPair({ k: "b", op: name === "__vbaCyAdd" ? "+" : "-", l: ctx.pair(a[0], a[1], true), r: ctx.pair(a[2], a[3], true) });
+      return;
+    }
+    case "__vbaCyMulI2": {
+      const a = ctx.pop(3);
+      ctx.setPair({ k: "b", op: "*", l: ctx.pair(a[1], a[2], true), r: val(a[0]) });
+      return;
+    }
+    case "__vbaFpCy":
+    case "__vbaFpCY":
+      ctx.setPair(ctx.fpuPop());
+      return;
+    case "__vbaR8Cy": {
+      const a = ctx.pop(2);
+      ctx.fpuPush(ctx.pair(a[0], a[1], true));
+      return;
+    }
+    case "__vbaDateR8": {
+      const a = ctx.pop(2);
+      ctx.fpuPush(ctx.pair(a[0], a[1]));
+      return;
+    }
+    // --- GoSub: the first return (0) runs the subroutine, the second comes from its Return ---
+    case "__vbaGosub": {
+      const [a] = ctx.pop(1);
+      ctx.result(call("GoSub", [ctx.lv(a)]));
+      return;
+    }
+    case "__vbaGosubReturn":
+      ctx.pop(1);
+      ctx.emit({ k: "text", va: ctx.va, t: "Return" });
+      return;
+    case "__vbaGosubFree":
+      ctx.pop(1);
+      return;
+    case "__vbaOnGoCheck": {
+      const [a] = ctx.pop(1);
+      ctx.setReg("eax", { k: "u", op: "@on", e: val(a) });
       return;
     }
   }
   if (VAR_BIN[name]) {
     const [dst, a1, a2] = ctx.pop(3);
     const op = VAR_BIN[name];
-    ctx.store(dst, { k: "b", op, l: ctx.variant(a2), r: ctx.variant(a1) });
+    ctx.store(dst, { k: "b", op, l: ctx.variant(a2), r: ctx.variant(a1), by: "helper" }, { vt: "Variant" });
     ctx.setReg("eax", dst);
     return;
   }
   if (VAR_TST[name]) {
     const [a1, a2] = ctx.pop(2);
-    ctx.result({ k: "b", op: VAR_TST[name], l: ctx.variant(a1), r: ctx.variant(a2) });
+    ctx.result({ k: "b", op: VAR_TST[name], l: ctx.variant(a2), r: ctx.variant(a1) });
+    return;
+  }
+  if (name === "__vbaBoolVarNull") {
+    const [a] = ctx.pop(1), v = ctx.variant(a);
+    ctx.result(isTest(v) ? v : call("CBool", [v], { bool: true }));
     return;
   }
   if (CONV1[name]) {
@@ -8466,7 +8658,7 @@ function runtimeCall(name, ctx) {
     const [a] = ctx.pop(1);
     const isVar = /Var$/.test(name) || /VarCopy|VarMove|ErrVar/.test(name);
     const v = isVar ? ctx.variant(a) : val(a);
-    const e = fn ? call(fn, [v], kind === "b" ? { bool: true } : {}) : v;
+    const e = fn ? call(fn, [v], kind === "b" ? { bool: true } : IMPLICIT.test(name) ? { implicit: true } : {}) : v;
     if (kind === "f") ctx.fpuPush(e);
     else if (fn === "") ctx.setReg("eax", e);
     else ctx.result(e);
@@ -8474,12 +8666,12 @@ function runtimeCall(name, ctx) {
   }
   if (name === "__vbaStrVarVal") {
     const [, v] = ctx.pop(2);
-    ctx.result(call("CStr", [ctx.variant(v)]));
+    ctx.result(call("CStr", [ctx.variant(v)], { implicit: true }));
     return;
   }
   if (name === "__vbaLenVar") {
     const [dst, v] = ctx.pop(2);
-    ctx.store(dst, call("Len", [ctx.variant(v)]));
+    ctx.store(dst, call("Len", [ctx.variant(v)]), { vt: "Variant" });
     ctx.setReg("eax", dst);
     return;
   }
@@ -8489,7 +8681,7 @@ function runtimeCall(name, ctx) {
     if (rt.kind === "d") {
       const [dst, ...rest] = args2;
       const e2 = call(rt.vb, trim(rest.map((a) => ctx.variant(a))));
-      ctx.store(dst, e2);
+      ctx.store(dst, e2, { vt: "Variant" });
       ctx.setReg("eax", dst);
       return;
     }
@@ -8506,56 +8698,47 @@ function runtimeCall(name, ctx) {
   const vbName = name.startsWith("rtc") ? name.slice(3).replace(/(Var|Bstr)$/, "") : name;
   ctx.result(call(vbName, args));
 }
+function isTest(e, depth = 0) {
+  const u = unref(e);
+  if (u.k === "u") return u.op === "Not" && isTest(u.e, depth + 1);
+  if (u.k !== "b" || depth > 200) return false;
+  return /^(=|<>|<|>|<=|>=|Is|Like)$/.test(u.op) || /^(And|Or|Xor|Eqv|Imp)$/.test(u.op) && isTest(u.l, depth + 1) && isTest(u.r, depth + 1);
+}
+var NEXT_VAR = 5;
+function more(ctx, n, limit, step) {
+  const s = unref(step);
+  const v = s.k === "c" || s.k === "f" ? s.v : s.k === "raw" ? parseFloat(s.t) : s.k === "u" && s.op === "-" ? -1 : NaN;
+  if (Number.isNaN(v)) ctx.result(call("ForNextCheck", [n, limit, step], { bool: true }));
+  else ctx.result({ k: "b", op: v < 0 ? ">=" : "<=", l: n, r: limit });
+}
 function trim(args) {
   const a = [...args];
   while (a.length && unref(a[a.length - 1]).k === "missing") a.pop();
   return a;
 }
-function lateArgs(rest, nargs, ctx) {
-  const n = nargs ? unref(nargs) : void 0;
-  if (n && n.k === "c" && n.v > 0 && rest.length === n.v * 4) {
-    const out = [];
-    for (let k = 0; k < n.v; k++) {
-      const vtE = unref(rest[k * 4]);
-      const data = rest[k * 4 + 2];
-      if (vtE.k !== "c") {
-        out.push(ctx.variant(rest[k * 4]));
-        continue;
-      }
-      const vt = vtE.v & 65535;
-      if (vt === 10) {
-        out.push({ k: "missing" });
-        continue;
-      }
-      if (vt & 16384) {
-        out.push(ctx.byRef(data));
-        continue;
-      }
-      const u = unref(data);
-      if (vt === 11 && u.k === "c") {
-        out.push({ k: "c", v: u.v ? -1 : 0, t: "bool" });
-        continue;
-      }
-      if (vt === 5 && u.k === "c") {
-        const hi = unref(rest[k * 4 + 3]);
-        if (hi.k === "c") {
-          const dv = new DataView(new ArrayBuffer(8));
-          dv.setUint32(0, u.v >>> 0, true);
-          dv.setUint32(4, hi.v >>> 0, true);
-          out.push({ k: "f", v: dv.getFloat64(0, true) });
-          continue;
-        }
-      }
-      if (vt === 2 && u.k === "c") {
-        out.push({ k: "c", v: u.v << 16 >> 16 });
-        continue;
-      }
-      out.push(data);
-    }
-    return out.reverse();
-  }
-  return rest.reverse().map((x2) => ctx.variant(x2));
+function onStack(d, ctx) {
+  const tag = unref(d[0]), data = ctx.value(d[2]);
+  if (tag.k === "c" && tag.v & 16384) return ctx.byRef(data, tag.v & 65535);
+  return isWhole(d[0]) ? d[0] : ctx.copied([d[0], d[1], data, d[3]]) ?? (tag.k === "c" ? data : ctx.variant(d[0]));
 }
+function lateCall(ctx, name, size) {
+  const top = ctx.peek(size + 1).map(unref), count = top[size - 1], named = /Named/.test(name) ? top[size] : C(0);
+  const store = /St(?:ore)?$/.test(name) ? 1 : 0;
+  if (count.k !== "c" || count.v < 0 || count.v > 60 || named.k !== "c" || named.v < 0 || named.v > count.v) {
+    const [head2, rest2] = split(ctx.pop(ctx.cdecl ?? Math.max(ctx.pending(), size)), size);
+    return { head: head2, args: rest2.reverse().map((x2) => ctx.variant(x2)) };
+  }
+  const [head, rest] = split(ctx.take(size + (/Named/.test(name) ? 1 + named.v : 0) + 4 * (count.v + store)), size);
+  const names2 = /Named/.test(name) ? rest.splice(0, 1 + named.v).slice(1) : [];
+  const list = [];
+  for (let k = 0; k < rest.length; k += 4) list.push(onStack(rest.slice(k, k + 4), ctx));
+  const value = store ? list.shift() : void 0;
+  names2.forEach((n, k) => {
+    list[k] = { k: "b", op: ":=", l: V(memberName(n, name, ctx)), r: list[k] };
+  });
+  return { head, args: list.reverse(), value };
+}
+var split = (a, n) => [a.slice(0, n), a.slice(n)];
 function memberName(m, fname, ctx, obj) {
   if (!m) return "Member";
   const u = unref(m);
@@ -8663,19 +8846,1278 @@ function arrayElement(addr) {
       const term = k === 1 ? x2.atom : { k: "b", op: "*", l: x2.atom, r: { k: "c", v: k } };
       index = index ? { k: "b", op: "+", l: index, r: term } : term;
     }
-    let field = lin.c % coef;
+    let field2 = lin.c % coef;
     let idxConst = Math.trunc(lin.c / coef);
-    if (field < 0) {
-      field += coef;
+    if (field2 < 0) {
+      field2 += coef;
       idxConst -= 1;
     }
     if (idxConst) index = { k: "b", op: idxConst > 0 ? "+" : "-", l: index, r: { k: "c", v: Math.abs(idxConst) } };
     if (size === 0) {
     }
-    return { arr: D, index, elemSize: coef, field };
+    return { arr: D, index, elemSize: coef, field: field2 };
   }
   return void 0;
 }
+
+// src/core/decompiler/native-regs.ts
+var FULL = { ax: "eax", al: "eax", ah: "eax", cx: "ecx", cl: "ecx", ch: "ecx", dx: "edx", dl: "edx", dh: "edx", bx: "ebx", bl: "ebx", bh: "ebx", si: "esi", di: "edi", bp: "ebp" };
+var width = (r) => /^[a-d][lh]$/.test(r) ? "Byte" : r.length === 2 ? "Integer" : "Long";
+var TOKEN = /\b(?:reg_e[a-z]{2}|arg_[0-9A-F]+|tmp\d+)\b/g;
+var tokens = (t) => t.includes("_") || t.includes("tmp") ? t.replace(/"(?:[^"]|"")*"/g, '""').match(TOKEN) ?? [] : [];
+var ARITH = /^(add|sub|imul|inc|dec|neg|adc|sbb)$/;
+function registerVariables(flow) {
+  const { order, stmts, conds } = flow;
+  const names2 = [], index = /* @__PURE__ */ new Map(), taken = /* @__PURE__ */ new Set();
+  const copied = /* @__PURE__ */ new Set();
+  for (const b of order) for (const s of stmts.get(b) ?? []) if (s.k === "assign" && !s.inline && s.dst.k === "v" && /^tmp\d+$/.test(s.dst.n) && /^arg_[0-9A-F]+$/.test(printE(s.src))) copied.add(s.dst.n);
+  const id = (n2) => {
+    let k = index.get(n2);
+    if (k === void 0) {
+      k = names2.length < 31 && (n2[0] === "r" || (n2[0] === "a" ? flow.split(n2) : copied.has(n2))) ? names2.push(n2) - 1 : -1;
+      index.set(n2, k);
+    }
+    return k;
+  };
+  const uses = (t) => {
+    const out2 = [];
+    for (const n2 of tokens(t)) {
+      const k = id(n2);
+      if (k >= 0 && !out2.includes(k)) out2.push(k);
+    }
+    return out2;
+  };
+  for (const r of ["eax", "ebx", "ecx", "edx", "esi", "edi", "ebp"]) id("reg_" + r);
+  const blocks = /* @__PURE__ */ new Map();
+  let any = false;
+  for (const b of order) {
+    const list2 = [];
+    for (const s of stmts.get(b) ?? []) {
+      const t = s.k === "comment" ? null : flow.shown(s);
+      if (t === null) continue;
+      const plain = s.k === "assign" && !s.temp && s.dst.k === "v" && /^(reg_e[a-z]{2}|arg_[0-9A-F]+|tmp\d+)$/.test(s.dst.n);
+      const read = plain ? printE(s.src) : t;
+      any ||= t.includes("reg_");
+      if (t.includes("local")) for (const x2 of t.match(/\blocal\d+\b/g) ?? []) taken.add(x2);
+      list2.push({ s, uses: uses(read), def: plain ? id(s.dst.n) : -1, to: -1, node: [], at: list2.length });
+    }
+    const c = conds.get(b);
+    if (c) {
+      const t = printE(c.cond);
+      any ||= t.includes("reg_");
+      list2.push({ uses: uses(t), def: -1, to: -1, node: [], at: list2.length });
+    }
+    blocks.set(b, list2);
+  }
+  if (!any) return [];
+  const n = names2.length, isReg = names2.map((x2) => x2[0] === "r");
+  const inside = new Set(order), succ = new Map(order.map((b) => [b, flow.next(b).filter((t) => inside.has(t))]));
+  const gen = /* @__PURE__ */ new Map(), kill = /* @__PURE__ */ new Map(), live = /* @__PURE__ */ new Map();
+  const lostAt = (b) => {
+    let m = 0;
+    for (let v = 0; v < n; v++) if (isReg[v] && flow.lost.has(`${b}:${names2[v]}`)) m |= 1 << v;
+    return m;
+  };
+  for (const b of order) {
+    let g = 0, k = 0;
+    for (const e of blocks.get(b)) {
+      for (const u of e.uses) if (!(k & 1 << u)) g |= 1 << u;
+      if (e.def >= 0) k |= 1 << e.def;
+    }
+    k |= lostAt(b);
+    gen.set(b, g);
+    kill.set(b, k);
+    live.set(b, g);
+  }
+  const out = (b) => {
+    let m = 0;
+    for (const t of succ.get(b)) m |= live.get(t);
+    return m;
+  };
+  for (let changed = true, guard = 0; changed && guard < 200; guard++) {
+    changed = false;
+    for (let k = order.length - 1; k >= 0; k--) {
+      const b = order[k], m = gen.get(b) | out(b) & ~kill.get(b);
+      if (m !== live.get(b)) {
+        live.set(b, m);
+        changed = true;
+      }
+    }
+    if (changed && guard === 199) return [];
+  }
+  const up = [];
+  const node = () => up.push(up.length) - 1;
+  const find = (x2) => {
+    while (up[x2] !== x2) x2 = up[x2] = up[up[x2]];
+    return x2;
+  };
+  const join = (a, b) => {
+    a = find(a);
+    b = find(b);
+    if (a !== b) up[b] = a;
+  };
+  const bad = /* @__PURE__ */ new Set(), fromEntry = /* @__PURE__ */ new Set(), defs = [], reads = [];
+  const first = /* @__PURE__ */ new Map(), last = /* @__PURE__ */ new Map(), hasPred = /* @__PURE__ */ new Set();
+  for (const b of order) for (const t of succ.get(b)) hasPred.add(t);
+  const nodeVar = [];
+  for (const b of order) {
+    const cur = [];
+    const lv = live.get(b);
+    for (let v = 0; v < n; v++) if (lv & 1 << v) {
+      cur[v] = node();
+      nodeVar[cur[v]] = v;
+      if (b === order[0]) {
+        if (isReg[v]) bad.add(cur[v]);
+        else fromEntry.add(cur[v]);
+      } else if (!hasPred.has(b)) bad.add(cur[v]);
+    }
+    first.set(b, [...cur]);
+    for (const e of blocks.get(b)) {
+      for (const u of e.uses) {
+        reads.push({ x: cur[u], v: u, b, e: e.at });
+        e.node[u] = cur[u];
+      }
+      if (e.def >= 0) {
+        const x2 = node();
+        nodeVar[x2] = e.def;
+        e.to = cur[e.def] = x2;
+        defs.push({ x: x2, v: e.def, s: e.s, b, e: e.at });
+      }
+    }
+    const l = lostAt(b);
+    for (let v = 0; v < n; v++) if (l & 1 << v) {
+      cur[v] = node();
+      nodeVar[cur[v]] = v;
+      bad.add(cur[v]);
+    }
+    last.set(b, cur);
+  }
+  for (const b of order) for (const t of succ.get(b)) {
+    const lv = live.get(t), from = last.get(b), to = first.get(t);
+    for (let v = 0; v < n; v++) if (lv & 1 << v) {
+      if (from[v] === void 0) bad.add(to[v]);
+      else join(from[v], to[v]);
+    }
+  }
+  const webs = /* @__PURE__ */ new Map();
+  const web = (x2, v) => {
+    const r = find(x2);
+    let w = webs.get(r);
+    if (!w) webs.set(r, w = { v, defs: [], uses: [], bad: false, entry: false });
+    return w;
+  };
+  for (const d of defs) web(d.x, d.v).defs.push(d);
+  for (const u of reads) web(u.x, u.v).uses.push(u);
+  for (const x2 of bad) web(x2, nodeVar[x2]).bad = true;
+  for (const x2 of fromEntry) web(x2, nodeVar[x2]).entry = true;
+  const as = /* @__PURE__ */ new Map();
+  const webOf = (b, e, v) => webs.get(find(blocks.get(b)[e].node[v]));
+  const plainUse = (d) => {
+    const t = printE(d.s.src), v = index.get(t);
+    return v !== void 0 && v >= 0 ? webOf(d.b, d.e, v) : void 0;
+  };
+  const list = [...webs.values()];
+  const dropped = /* @__PURE__ */ new Set();
+  const place = /* @__PURE__ */ new Map();
+  for (const b of order) for (const e of blocks.get(b)) if (e.s) place.set(e.s, { b, e: e.at });
+  const source2 = (s) => {
+    let at = s;
+    for (let g = 0; at && g < 8; g++) {
+      const p = place.get(at), v = index.get(printE(at.src));
+      if (p && v !== void 0 && v >= 0) return webOf(p.b, p.e, v);
+      at = at.src.k === "ref" ? at.src.def : void 0;
+    }
+    return void 0;
+  };
+  const origin = (w, depth = 0) => {
+    if (w.entry) return !w.defs.length && !w.bad ? w : void 0;
+    if (w.bad || !w.defs.length || depth > 4) return void 0;
+    let o;
+    for (const d of w.defs) {
+      const from = source2(d.s), p = from && from !== w ? origin(from, depth + 1) : void 0;
+      if (!p || o && o !== p) return void 0;
+      o = p;
+    }
+    return o;
+  };
+  const constant = (w) => {
+    if (w.bad || w.entry || !w.defs.length) return void 0;
+    const c = unref(w.defs[0].s.src), t = printE(c);
+    return (c.k === "c" || c.k === "f") && w.defs.every((d) => {
+      const u = unref(d.s.src);
+      return u.k === c.k && printE(u) === t;
+    }) ? c : void 0;
+  };
+  const unknown = new Set(list.filter((w) => w.bad).map((w) => w.v));
+  const copies = list.filter((w) => !w.entry && names2[w.v][0] !== "a").map((w) => [w, origin(w)]).filter((x2) => !!x2[1] && !unknown.has(x2[1].v));
+  const moved = new Set(copies.map(([, p]) => p.v));
+  for (const [w, p] of copies) {
+    as.set(w, V(names2[p.v]));
+    dropped.add(w);
+  }
+  const rest = [];
+  for (const w of list) {
+    if (as.has(w) || w.bad) continue;
+    if (names2[w.v][0] === "a" && (w.entry || !moved.has(w.v))) continue;
+    if (names2[w.v][0] === "t") continue;
+    const c = constant(w);
+    if (c) {
+      as.set(w, c);
+      dropped.add(w);
+      continue;
+    }
+    rest.push(w);
+  }
+  const group = /* @__PURE__ */ new Map();
+  const head = (w) => {
+    let g = w;
+    while (group.has(g)) g = group.get(g);
+    return g;
+  };
+  const members = new Map(rest.map((w) => [w, [w]]));
+  const liveAfter = (b, e) => {
+    let m = out(b) & ~lostAt(b);
+    const ev = blocks.get(b);
+    for (let k = ev.length - 1; k > e; k--) {
+      if (ev[k].def >= 0) m &= ~(1 << ev[k].def);
+      for (const u of ev[k].uses) m |= 1 << u;
+    }
+    return m;
+  };
+  const holder = (b, e, v) => {
+    const ev = blocks.get(b);
+    for (let k = e; k >= 0; k--) if (ev[k].def === v) return ev[k].to;
+    return first.get(b)[v];
+  };
+  const meets = (a, c) => {
+    for (const [p, q] of [[a, c], [c, a]]) for (const w of members.get(p)) for (const d of w.defs) {
+      const from = plainUse(d);
+      if (from && head(from) === q) continue;
+      const lv = liveAfter(d.b, d.e);
+      for (const o of members.get(q)) if (lv & 1 << o.v) {
+        const x2 = holder(d.b, d.e, o.v);
+        if (x2 !== void 0 && webs.get(find(x2)) === o) return true;
+      }
+    }
+    return false;
+  };
+  const inRest = new Set(rest);
+  let budget2 = 400;
+  const updated = (d, w) => updates(d.s.src, names2[w.v]) ? webOf(d.b, d.e, w.v) : void 0;
+  for (const w of rest) for (const d of w.defs) {
+    const from = plainUse(d) ?? updated(d, w);
+    if (!from || from === w || !inRest.has(from)) continue;
+    const a = head(w), c = head(from);
+    if (a === c || budget2-- <= 0 || meets(a, c)) continue;
+    group.set(a, c);
+    members.get(c).push(...members.get(a));
+  }
+  const evidence = (w, ev) => {
+    const reg2 = names2[w.v].slice(4), is = (o, r) => !!o && o.t === "r" && (FULL[o.r] ?? o.r) === r;
+    if (names2[w.v][0] !== "r") return;
+    for (const b of new Set(w.uses.map((u) => u.b))) {
+      if (first.get(b)[w.v] === void 0 || webs.get(find(first.get(b)[w.v])) !== w) continue;
+      for (const i2 of flow.insns(b)) {
+        const [d, s] = i2.ops;
+        if (i2.mn === "call") {
+          if (/^e[acd]x$/.test(reg2)) break;
+          continue;
+        }
+        if ((ARITH.test(i2.mn) || i2.mn === "cmp" || i2.mn === "test" && s?.r === d?.r) && !(i2.mn === "sbb" && s?.r === d?.r)) {
+          if (is(d, reg2)) ev.add(width(d.r));
+          if (is(s, reg2)) ev.add(width(s.r));
+        }
+        if (i2.mn === "mov" && d.t === "m" && is(s, reg2) && width(s.r) !== "Long") ev.add(width(s.r));
+        if (/^mov[sz]x$/.test(i2.mn) && is(s, reg2)) ev.add(width(s.r));
+        if (is(d, reg2) && !/^(cmp|test|push)$/.test(i2.mn)) break;
+      }
+    }
+    for (const { b } of w.defs) {
+      let r = reg2, at = b, hops = 0;
+      while (at !== void 0 && hops++ < 8) {
+        const ins = flow.insns(at);
+        let k = ins.length - 1;
+        for (; k >= 0; k--) {
+          const i2 = ins[k], [d, s] = i2.ops;
+          if (i2.mn === "call" && /^e[acd]x$/.test(r)) {
+            const z = r === "eax" ? flow.result(i2) : void 0;
+            if (z) ev.add(z);
+            break;
+          }
+          if (!is(d, r) || /^(cmp|test|push)$/.test(i2.mn)) continue;
+          if (ARITH.test(i2.mn) && !(s?.r === d.r)) {
+            ev.add(width(d.r));
+            break;
+          }
+          if (i2.mn === "mov" && s.t === "r" && width(d.r) === "Long") {
+            r = FULL[s.r] ?? s.r;
+            continue;
+          }
+          if (i2.mn === "mov" && width(d.r) !== "Long") ev.add(width(d.r));
+          break;
+        }
+        at = k < 0 ? flow.before(at) : void 0;
+      }
+    }
+  };
+  const vars = [], given = /* @__PURE__ */ new Map();
+  let count = 0;
+  const toResult = (u) => {
+    const s = blocks.get(u.b)[u.e].s;
+    return !!s && s.k === "assign" && !s.temp && s.dst.k === "v" && s.dst.n === flow.own && /^reg_\w+$/.test(printE(s.src));
+  };
+  const results = /* @__PURE__ */ new Set();
+  for (const b of order) for (const e of blocks.get(b)) if (e.s?.k === "assign" && !e.s.temp && e.s.dst.k === "v" && e.s.dst.n === flow.own) results.add(e.s);
+  for (const w of rest) {
+    const all = head(w) === w ? members.get(w) : [], reads2 = all.flatMap((m) => m.uses);
+    if (!reads2.length || !reads2.every(toResult) || new Set(reads2.map((u) => blocks.get(u.b)[u.e].s)).size !== results.size) continue;
+    given.set(w, flow.own);
+  }
+  for (const w of rest) {
+    const h = head(w);
+    if (given.has(h) || !members.get(h).some((m) => m.uses.length)) continue;
+    let name;
+    do
+      name = `local${++count}`;
+    while (taken.has(name));
+    given.set(h, name);
+    const ev = /* @__PURE__ */ new Set(), from = [];
+    for (const m of members.get(h)) {
+      evidence(m, ev);
+      for (const d of m.defs) from.push(d.s.src);
+    }
+    const flag = from.length > 0 && from.every((e) => {
+      const u = unref(e);
+      return u.k === "b" && /^([<>=]+|Is|Like)$/.test(u.op) || u.k === "u" && u.op === "Not" || u.k === "c" && (u.v === 0 || u.v === -1);
+    });
+    const only = ev.size === 1 ? [...ev][0] : void 0, type = only === "Integer" && flag ? "Boolean" : only;
+    vars.push({ name, type, from });
+  }
+  for (const w of rest) {
+    const name = given.get(head(w));
+    if (name) as.set(w, V(name));
+  }
+  const number2 = new Set(vars.filter((v) => /^(Long|Integer|Byte)$/.test(v.type ?? "") || v.from.some((e) => unref(e).k === "c")).map((v) => v.name));
+  const change = (b, e) => {
+    const ev = blocks.get(b)[e], m = /* @__PURE__ */ new Map();
+    for (const u of ev.uses) {
+      const w = webOf(b, e, u), x2 = w && as.get(w);
+      if (x2) m.set(names2[u], x2);
+    }
+    return m;
+  };
+  for (const b of order) for (const ev of blocks.get(b)) {
+    const m = change(b, ev.at), s = ev.s;
+    if (s?.k === "assign") {
+      if (m.size) {
+        s.src = replaceNames(s.src, m, number2);
+        if (ev.def < 0 && !s.temp) s.dst = replaceNames(s.dst, m, number2);
+      }
+      if (ev.def >= 0) {
+        const w = webs.get(find(ev.to)), x2 = as.get(w);
+        if (x2 && dropped.has(w)) s.inline = true;
+        else if (x2) s.dst = x2;
+      }
+    } else if (!m.size) continue;
+    else if (s?.k === "expr") s.e = replaceNames(s.e, m, number2);
+    else if (s?.k === "text") s.t = inText(s.t, m);
+    else if (!s) {
+      const c = conds.get(b);
+      conds.set(b, { ...c, cond: replaceNames(c.cond, m, number2) });
+    }
+  }
+  return vars;
+}
+var COMMUTES = /^(\+|\*|And|Or|Xor)$/;
+function updates(e, n) {
+  const show = (x3) => {
+    for (let g = 0; g < 64 && x3.k === "ref"; g++) {
+      const d = x3.def;
+      x3 = d.inline ? d.src : d.dst;
+    }
+    return x3;
+  };
+  const is = (x3) => x3.k === "v" && x3.n === n;
+  let x2 = show(e);
+  for (let g = 0; g < 64 && x2.k === "b" && /^([-+*\\/]|Mod|And|Or|Xor)$/.test(x2.op); g++) {
+    const l = show(x2.l);
+    if (is(l) || COMMUTES.test(x2.op) && is(show(x2.r))) return true;
+    x2 = l;
+  }
+  return false;
+}
+var inText = (t, m) => t.split(/("(?:[^"]|"")*")/).map((p, i2) => i2 % 2 ? p : p.replace(TOKEN, (x2) => {
+  const e = m.get(x2);
+  return e ? printE(e, 15) : x2;
+})).join("");
+function replaceNames(e, m, number2) {
+  if (!tokens(printE(e)).some((t) => m.has(t))) return e;
+  const f = (x2) => {
+    switch (x2.k) {
+      case "ref": {
+        const d = x2.def;
+        return replaceNames(d.inline ? d.src : d.dst, m, number2);
+      }
+      case "v":
+        return m.get(x2.n) ?? (/\W/.test(x2.n) ? { ...x2, n: inText(x2.n, m) } : x2);
+      case "raw":
+        return { ...x2, t: inText(x2.t, m) };
+      case "a": {
+        const e2 = f(x2.e), base = e2.k === "m" ? unref(e2.base) : e2;
+        return e2.k === "m" && base.k === "v" && number2.has(base.n) ? { k: "b", op: e2.off < 0 ? "-" : "+", l: base, r: { k: "c", v: Math.abs(e2.off) } } : { ...x2, e: e2 };
+      }
+      case "u":
+        return { ...x2, e: f(x2.e) };
+      case "m":
+        return { ...x2, base: f(x2.base) };
+      case "b":
+        return { ...x2, l: f(x2.l), r: f(x2.r) };
+      case "call":
+        return { ...x2, f: inText(x2.f, m), args: x2.args.map(f) };
+      case "mc":
+        return { ...x2, o: f(x2.o), args: x2.args.map(f) };
+    }
+    return x2;
+  };
+  return f(e);
+}
+
+// src/core/decompiler/native-jumps.ts
+var FULL2 = { al: "eax", bl: "ebx", cl: "ecx", dl: "edx" };
+var isTableJump = (b) => {
+  const i2 = b.insns[b.insns.length - 1], m = i2.ops[0];
+  return i2.mn === "jmp" && m?.t === "m" && !!(m.idx || m.base);
+};
+function readTable(img, b, blocks, from) {
+  const m = b.insns[b.insns.length - 1].ops[0];
+  if (!m.idx || m.base || m.sc !== 4 || m.disp === void 0 || from.length !== 1) return void 0;
+  const g = blocks.get(from[0]), test = g?.insns[g.insns.length - 1];
+  if (!g || !test || test.ops[0]?.t !== "j") return void 0;
+  const to = test.ops[0].v, next = test.va + test.len, inside = to === b.start;
+  const more2 = inside ? { jbe: 1, jna: 1, jb: 0, jnae: 0 }[test.mn] : { ja: 1, jnbe: 1, jae: 0, jnb: 0 }[test.mn];
+  if (more2 === void 0 || (inside ? next : to) === b.start) return void 0;
+  let k = g.insns.length - 2;
+  while (k >= 0 && (g.insns[k].mn === "mov" || g.insns[k].mn === "lea")) k--;
+  const cmp = g.insns[k], lim = cmp?.mn === "cmp" ? cmp.ops[1] : void 0;
+  let n = lim?.t === "i" ? lim.v : void 0;
+  if (lim?.t === "r") for (let j = k - 1; j >= 0 && n === void 0; j--) {
+    const [d, s] = g.insns[j].ops;
+    if (d?.t !== "r" || d.r !== lim.r) continue;
+    if (g.insns[j].mn !== "mov" || s.t !== "i") return void 0;
+    n = s.v;
+  }
+  if (n === void 0 || n < 0 || n + more2 > 1024) return void 0;
+  const load = b.insns.find((i2) => (i2.mn === "mov" || i2.mn === "movzx") && i2.ops[0].t === "r" && (FULL2[i2.ops[0].r] ?? i2.ops[0].r) === m.idx && i2.ops[1].t === "m" && i2.ops[1].sz === 1);
+  const map = load && load.ops[1].base && !load.ops[1].idx ? (load.ops[1].disp ?? 0) >>> 0 : void 0;
+  if (load && map === void 0) return void 0;
+  const targets = [];
+  for (let i2 = 0; i2 < n + more2; i2++) {
+    if (map !== void 0 && !img.isMapped(map + i2)) return void 0;
+    const p = (m.disp >>> 0) + 4 * (map !== void 0 ? img.u8(map + i2) : i2);
+    if (!img.isMapped(p) || !img.isMapped(p + 3)) return void 0;
+    const t = img.u32(p);
+    if (!blocks.has(t)) return void 0;
+    targets.push(t);
+  }
+  return { guard: g.start, other: inside ? next : to, targets, map };
+}
+function offsetOf(e) {
+  const written = /* @__PURE__ */ new Set(), through = [];
+  const stale = (x2) => {
+    let hit = false;
+    walkE(x2, (y) => {
+      if (hit) return;
+      if (y.k === "ref") {
+        const d = y.def;
+        hit = d.temp ? stale(d.src) : written.has(printE(d.dst));
+      } else if (y.k === "v") hit = written.has(y.n);
+    });
+    return hit;
+  };
+  let n = 0, best = { x: e, n, through: [] };
+  for (let g = 0; g < 64; g++) {
+    if (e.k === "ref") {
+      const d = e.def, u = unref(e);
+      if (!plusOf(u) && !stale(e)) break;
+      if (!d.temp) {
+        written.add(printE(d.dst));
+        through.push(d);
+      }
+      e = d.src;
+    } else {
+      const p = plusOf(e);
+      if (!p) break;
+      n += p.n;
+      e = p.x;
+    }
+    if (!stale(e)) best = { x: e, n, through: [...through] };
+  }
+  return best;
+}
+function plusOf(u) {
+  if (u.k === "b" && (u.op === "+" || u.op === "-") && unref(u.r).k === "c") {
+    const c = unref(u.r).v;
+    return { x: u.l, n: u.op === "+" ? c : -c };
+  }
+  if (u.k === "b" && u.op === "+" && unref(u.l).k === "c") return { x: u.r, n: unref(u.l).v };
+  if (u.k === "a" && u.e.k === "m") return { x: u.e.base, n: u.e.off | 0 };
+  return void 0;
+}
+function tableSwitch(t, index, tested, va) {
+  let i2 = index;
+  if (i2 && t.map !== void 0) {
+    const u = unref(i2);
+    i2 = u.k === "m" && u.off >>> 0 === t.map ? u.base : void 0;
+  }
+  if (!i2 || !tested?.a || printE(unref(i2)) !== printE(unref(tested.a))) return void 0;
+  const { x: x2, n, through } = offsetOf(i2);
+  const cases = /* @__PURE__ */ new Map();
+  t.targets.forEach((b, k) => {
+    if (b !== t.other) cases.set(k - n, b);
+  });
+  return { value: x2, cases, other: t.other, va, through };
+}
+function caseList(values) {
+  const v = [...values].sort((a, b) => a - b), out = [];
+  for (let k = 0; k < v.length; k++) {
+    let j = k;
+    while (v[j + 1] === v[j] + 1) j++;
+    if (j - k > 1) {
+      out.push(`${printE(C(v[k]))} To ${printE(C(v[j]))}`);
+      k = j;
+    } else out.push(printE(C(v[k])));
+  }
+  return out.join(", ");
+}
+
+// src/core/decompiler/native-flags.ts
+function mergeTruthValues(d) {
+  const preds = /* @__PURE__ */ new Map();
+  for (const ss of d.succ.values()) for (const t of ss) preds.set(t, (preds.get(t) ?? 0) + 1);
+  const flag = (b) => {
+    if (preds.get(b) !== 1 || !d.blocks.get(b)?.insns.some((i2) => i2.mn === "neg")) return void 0;
+    const l = (d.blockStmts.get(b) ?? []).filter((s2) => !(s2.k === "assign" && s2.inline)), s = l[0];
+    if (l.length !== 1 || s.k !== "assign" || s.set || s.temp) return void 0;
+    const u = unref(s.src);
+    return u.k === "c" && (u.v === 0 || u.v === -1) ? { s, v: !!u.v } : void 0;
+  };
+  const next = (b) => (d.succ.get(b) ?? []).join();
+  const merged = /* @__PURE__ */ new Set();
+  for (const [b, c] of [...d.blockCond]) {
+    if (!c || c.taken === c.fall) continue;
+    const t = flag(c.taken), f = t && flag(c.fall);
+    if (!t || !f || t.v === f.v || next(c.taken) !== next(c.fall) || printE(t.s.dst) !== printE(f.s.dst)) continue;
+    t.s.src = t.v ? c.cond : negate(c.cond);
+    d.blockCond.delete(b);
+    d.succ.set(b, [c.taken]);
+    d.noise.add(c.fall);
+    d.succ.delete(c.fall);
+    d.blockStmts.delete(c.fall);
+    merged.add(f.s);
+  }
+  if (merged.size) d.stmts = d.stmts.filter((s) => !merged.has(s));
+  return merged.size > 0;
+}
+
+// src/core/decompiler/native-order.ts
+var EITHER_WAY = /^(\+|\*|And|Or|Xor)$/;
+function orderOperands(stmts, conds) {
+  const spans = /* @__PURE__ */ new Map();
+  const join = (a, b) => a && b ? { lo: Math.min(a.lo, b.lo), hi: Math.max(a.hi, b.hi) } : a ?? b;
+  const visit = (e, depth) => {
+    if (spans.has(e)) return spans.get(e);
+    if (depth > 400) return void 0;
+    spans.set(e, void 0);
+    let s;
+    switch (e.k) {
+      case "ref": {
+        const d = e.def;
+        s = visit(d.src, depth + 1);
+        if ((d.src.k === "call" || d.src.k === "mc") && !isPure(d.src) && d.va) s = join(s, { lo: d.va, hi: d.va });
+        break;
+      }
+      case "a":
+      case "u":
+        s = visit(e.e, depth + 1);
+        break;
+      case "m":
+        s = visit(e.base, depth + 1);
+        break;
+      case "call":
+        for (const a of e.args) s = join(s, visit(a, depth + 1));
+        break;
+      case "mc":
+        s = visit(e.o, depth + 1);
+        for (const a of e.args) s = join(s, visit(a, depth + 1));
+        break;
+      case "b": {
+        const l = visit(e.l, depth + 1), r = visit(e.r, depth + 1);
+        if (!e.by && l && r && r.hi < l.lo && EITHER_WAY.test(e.op)) [e.l, e.r] = [e.r, e.l];
+        s = join(l, r);
+        break;
+      }
+    }
+    spans.set(e, s);
+    return s;
+  };
+  for (const st of stmts) {
+    if (st.k === "assign") {
+      visit(st.src, 0);
+      visit(st.dst, 0);
+    } else if (st.k === "expr") visit(st.e, 0);
+  }
+  for (const c of conds) visit(c, 0);
+  for (const st of stmts) {
+    if (st.k !== "assign" || st.temp) continue;
+    const name = printE(st.dst);
+    const is = (e) => {
+      const x2 = unref(e);
+      return (x2.k === "v" || x2.k === "m") && printE(e) === name;
+    };
+    let u = st.src;
+    for (let i2 = 0; i2 < 100 && u.k === "b" && EITHER_WAY.test(u.op) && u.by !== "helper"; i2++) {
+      if (is(u.r) && !is(u.l)) {
+        [u.l, u.r] = [u.r, u.l];
+        break;
+      }
+      const next = u.l;
+      if (next.k !== "b" || next.op !== u.op) break;
+      u = next;
+    }
+  }
+}
+
+// src/core/decompiler/native-params.ts
+var COPY = { __vbaStrCopy: "String", __vbaVarDup: "Variant", __vbaVarCopy: "Variant", __vbaObjSetAddref: "Object" };
+var cache = /* @__PURE__ */ new WeakMap();
+function ownCopies(an, f) {
+  let m = cache.get(an);
+  if (!m) cache.set(an, m = /* @__PURE__ */ new Map());
+  let out = m.get(f.va);
+  if (out) return out;
+  m.set(f.va, out = { at: /* @__PURE__ */ new Map(), slots: /* @__PURE__ */ new Map() });
+  const entry = disassembleFunction(an, f).blocks.find((b) => b.start === f.va);
+  if (!entry || !f.argBytes || !entry.insns.some((i2) => i2.mn === "mov" && i2.ops[0].r === "ebp" && i2.ops[1].r === "esp")) return out;
+  const regs = /* @__PURE__ */ new Map();
+  const stack = [];
+  const frame = (o) => o.t === "m" && o.base === "ebp" && !o.idx ? o.disp ?? 0 : void 0;
+  const member = f.obj >= 0 && an.project.objects[f.obj]?.kind !== "Module" && (f.kind === "event" || f.kind === "method");
+  const inArgs = (o) => o >= (member ? 12 : 8) && o < 8 + f.argBytes;
+  const taken = /* @__PURE__ */ new Set();
+  for (const i2 of entry.insns) {
+    const [d, s] = i2.ops;
+    if (i2.mn === "push") {
+      stack.push(d.t === "r" ? regs.get(d.r) : void 0);
+      continue;
+    }
+    if (i2.mn !== "call") {
+      if (d?.t !== "r" || i2.mn === "cmp" || i2.mn === "test") continue;
+      const at = s && frame(s);
+      if (i2.mn === "lea" && at !== void 0) regs.set(d.r, { k: "address", o: at });
+      else if (i2.mn === "mov" && at !== void 0 && s.sz === 4) regs.set(d.r, { k: "value", o: at });
+      else if (i2.mn === "mov" && s?.t === "m" && !s.base && !s.idx && an.iatNames.has((s.disp ?? 0) >>> 0)) regs.set(d.r, { k: "import", n: an.iatNames.get((s.disp ?? 0) >>> 0) });
+      else if (i2.mn === "mov" && s?.t === "r" && regs.has(s.r)) regs.set(d.r, regs.get(s.r));
+      else regs.delete(d.r);
+      continue;
+    }
+    if (d.t === "m" && d.base && d.disp === 4 && !d.idx) {
+      stack.length = 0;
+      for (const r of ["eax", "ecx", "edx"]) regs.delete(r);
+      continue;
+    }
+    const reg2 = d.t === "r" ? regs.get(d.r) : void 0;
+    const name = d.t === "j" ? an.thunks.get(d.v) : d.t === "m" && !d.base && !d.idx ? an.iatNames.get((d.disp ?? 0) >>> 0) : reg2?.k === "import" ? reg2.n : void 0;
+    if (name === "__vbaChkstk") continue;
+    const type = name && COPY[name];
+    if (!type) break;
+    const to = type === "Object" ? stack[stack.length - 1] : regs.get("ecx"), from = type === "Object" ? stack[stack.length - 2] : regs.get("edx");
+    if (!to || !from || to.k !== "address" || to.o >= 0 || from.k !== (type === "Variant" ? "address" : "value") || !inArgs(from.o) || taken.has(from.o) || out.slots.has(to.o)) break;
+    taken.add(from.o);
+    out.at.set(i2.va, to.o);
+    out.slots.set(to.o, { param: from.o, type });
+    stack.length = 0;
+    for (const r of ["eax", "ecx", "edx"]) regs.delete(r);
+  }
+  return out;
+}
+function variantParams(an, f) {
+  const out = /* @__PURE__ */ new Set();
+  for (const c of ownCopies(an, f).slots.values()) if (c.type === "Variant") out.add(c.param);
+  for (const p of signatureOf(f)?.params ?? []) if (p.type === "Variant" && !p.byRef && !p.array && p.offset) out.add(p.offset);
+  return out;
+}
+var CY_PUSHED = { __vbaCyAdd: [0, 2], __vbaCySub: [0, 2], __vbaCyMul: [0, 2], __vbaCyMulI2: [1], __vbaR8Cy: [0], __vbaStrCy: [0] };
+var CY_RESULT = /^__vba(Cy(?!For)\w+|FpC[yY])$/;
+var currencyCache = /* @__PURE__ */ new WeakMap();
+function currencyParams(an, f, depth = 0) {
+  let m = currencyCache.get(an);
+  if (!m) currencyCache.set(an, m = /* @__PURE__ */ new Map());
+  let out = m.get(f.va);
+  if (out) return out;
+  m.set(f.va, out = /* @__PURE__ */ new Set());
+  const declared = signatureOf(f)?.params;
+  if (declared) {
+    for (const p of declared) if (p.type === "Currency" && !p.byRef && !p.array && p.offset) out.add(p.offset);
+    return out;
+  }
+  if (!(f.argBytes >= 8)) return out;
+  const fc = disassembleFunction(an, f), blocks = new Map(fc.blocks.map((b) => [b.start, b]));
+  const framed = blocks.get(f.va)?.insns.some((i2) => i2.mn === "mov" && i2.ops[0].r === "ebp" && i2.ops[1].r === "esp");
+  const known = /* @__PURE__ */ new Map([[f.va, new Map(framed ? [] : [["esp", "0"]])]]), work = [f.va];
+  while (work.length) {
+    const b = blocks.get(work.pop());
+    if (!b) continue;
+    const held2 = new Map(known.get(b.start));
+    let pushed = [];
+    const value = (o) => {
+      if (o?.t === "r") return held2.get(o.r);
+      if (o?.t !== "m" || o.idx || o.sz !== 4) return void 0;
+      if (!o.base) {
+        const n = an.iatNames.get((o.disp ?? 0) >>> 0);
+        return n && "i" + n;
+      }
+      return param(o);
+    };
+    const param = (o) => {
+      const p = o.t !== "m" || o.idx ? NaN : framed ? o.base === "ebp" ? o.disp ?? 0 : NaN : o.base === "esp" && held2.has("esp") ? (o.disp ?? 0) - Number(held2.get("esp")) + 4 : NaN;
+      return p >= 8 && p < 8 + f.argBytes ? "p" + p : void 0;
+    };
+    const half = (lo, hi) => {
+      if (lo?.[0] === "p" && hi === "p" + (Number(lo.slice(1)) + 4)) out.add(Number(lo.slice(1)));
+    };
+    for (const i2 of b.insns) {
+      const [d, s] = i2.ops;
+      if (i2.mn === "call") {
+        const v2 = value(d), name = d.t === "j" ? an.thunks.get(d.v) : v2?.[0] === "i" ? v2.slice(1) : void 0;
+        const g = d.t === "j" && depth < 50 ? an.funcByVA.get(d.v) : void 0;
+        for (const k of name ? CY_PUSHED[name] ?? [] : g ? [...currencyParams(an, g, depth + 1)].map((o) => o / 4 - 2) : []) half(pushed[pushed.length - 1 - k], pushed[pushed.length - 2 - k]);
+        pushed = [];
+        for (const r of ["eax", "ecx", "edx", "esp"]) held2.delete(r);
+        if (name && CY_RESULT.test(name)) held2.set("edx", "hi");
+        continue;
+      }
+      if (i2.mn === "push") {
+        pushed.push(value(d));
+        if (held2.has("esp")) held2.set("esp", String(Number(held2.get("esp")) + 4));
+        continue;
+      }
+      if (i2.mn === "fild" && d?.sz === 8) {
+        const p = param(d);
+        if (p) out.add(Number(p.slice(1)));
+        continue;
+      }
+      if (i2.mn === "cmp") {
+        for (const [x2, y] of [[value(d), value(s)], [value(s), value(d)]]) if (y === "hi" && x2?.[0] === "p" && Number(x2.slice(1)) >= 12) out.add(Number(x2.slice(1)) - 4);
+        continue;
+      }
+      if (/^(cdq|cwde|cbw|i?mul|i?div)$/.test(i2.mn)) {
+        held2.delete("eax");
+        held2.delete("edx");
+      }
+      if (d?.t !== "r" || i2.mn === "test") continue;
+      const to = WHOLE[d.r] ?? d.r, v = i2.mn === "mov" && d.r === to ? value(s) : void 0;
+      if (to === "esp") {
+        if (held2.has("esp") && s?.t === "i" && (i2.mn === "sub" || i2.mn === "add")) held2.set("esp", String(Number(held2.get("esp")) + (i2.mn === "sub" ? s.v : -s.v)));
+        else held2.delete("esp");
+        continue;
+      }
+      if (i2.mn === "pop") {
+        pushed.pop();
+        if (held2.has("esp")) held2.set("esp", String(Number(held2.get("esp")) - 4));
+      }
+      if (i2.mn === "xchg" && s?.t === "r") held2.delete(WHOLE[s.r] ?? s.r);
+      if (v) held2.set(to, v);
+      else held2.delete(to);
+    }
+    for (const t of b.succ) {
+      const had = known.get(t);
+      if (!had) {
+        known.set(t, held2.size ? new Map(held2) : held2);
+        work.push(t);
+        continue;
+      }
+      let less = false;
+      for (const [r, v] of had) if (held2.get(r) !== v) {
+        had.delete(r);
+        less = true;
+      }
+      if (less) work.push(t);
+    }
+  }
+  return out;
+}
+var WHOLE = { eax: "eax", ecx: "ecx", edx: "edx", ebx: "ebx", esi: "esi", edi: "edi", ax: "eax", cx: "ecx", dx: "edx", bx: "ebx", si: "esi", di: "edi", al: "eax", cl: "ecx", dl: "edx", bl: "ebx" };
+var width2 = (o) => o.t === "m" ? o.sz : o.t !== "r" ? 0 : o.r[0] === "e" ? 4 : /[lh]$/.test(o.r) ? 1 : 2;
+function note(notes, o, t) {
+  const s = notes.get(o);
+  if (s) s.add(t);
+  else notes.set(o, /* @__PURE__ */ new Set([t]));
+}
+function slotNumber(e) {
+  const u = unref(e);
+  return u.k === "v" && u.slot?.startsWith("slot:") ? Number(u.slot.slice(5)) : void 0;
+}
+function noteParams(notes, argBytes, framed, i2, st, next, helper) {
+  const inArgs = (o) => o >= 4 && o < 4 + argBytes;
+  const add3 = (o, t) => note(notes, o, t);
+  const slotOf = (e) => {
+    const n = e && slotNumber(e);
+    return n !== void 0 && inArgs(n) ? n : void 0;
+  };
+  const direct = (o) => {
+    if (o.t !== "m" || o.idx || o.base !== "esp" && o.base !== "ebp") return void 0;
+    if (o.base === "ebp" && !framed) return void 0;
+    const p = (o.base === "esp" ? st.esp : -4) + (o.disp ?? 0);
+    return inArgs(p) ? p : void 0;
+  };
+  if (i2.mn === "call") {
+    if (helper === "__vbaDateR8") {
+      const seen = /* @__PURE__ */ new Set(), visit = (e) => e && walkE(e, (x2) => {
+        if (seen.has(x2) || seen.size > 200) return;
+        seen.add(x2);
+        const o = slotOf(x2);
+        if (o !== void 0) add3(o, "Date");
+        if (x2.k === "ref") visit(x2.def.src);
+      });
+      visit(st.slots.get(st.esp));
+    }
+    return;
+  }
+  const [a, b] = i2.ops, fp = i2.mn[0] === "f";
+  for (const o of i2.ops) if (o.t === "m" && !o.idx && o.base && o.base !== "esp" && o.base !== "ebp" && !o.disp) {
+    const p = slotOf(st.regs[o.base]);
+    if (p === void 0) continue;
+    add3(p, "ByRef");
+    if (/^f(ld|add|subr?|mul|divr?|comp?|stp?)$/.test(i2.mn)) add3(p, o.sz === 4 ? "Single" : o.sz === 8 ? "Double" : "");
+    else if (o.sz === 1) add3(p, "Byte");
+    else if (o.sz === 2 && (i2.mn === "movsx" || number2(i2))) add3(p, "Integer");
+  }
+  if (fp) {
+    if (i2.mn === "fild" && a) {
+      const p = direct(a);
+      if (p !== void 0) add3(p, a.sz === 2 ? "Integer" : a.sz === 8 ? "Currency" : "Long");
+    }
+    return;
+  }
+  if (!a || /^(push|lea|test|j|ret)/.test(i2.mn)) return;
+  [a, b].forEach((o, j) => {
+    if (!o || o.t !== "r" && o.t !== "m") return;
+    const p = o.t === "m" ? direct(o) : slotOf(st.regs[WHOLE[o.r] ?? ""]), w = width2(o);
+    if (p === void 0) return;
+    const type = w === 1 ? "Byte" : w === 2 ? "Integer" : "Long";
+    if (i2.mn === "mov" || i2.mn === "movzx") {
+      if (j === 1 && w === 1 && o.t === "m") add3(p, "Byte");
+      return;
+    }
+    if (i2.mn === "movsx") {
+      if (j === 1 && w === 2) add3(p, "Integer");
+      return;
+    }
+    if (i2.mn === "cmp") {
+      const other = j ? a : b, value = other.t === "r" ? st.regs[WHOLE[other.r] ?? ""] : void 0;
+      if (value && unref(value) === HIGH) {
+        if (inArgs(p - 4)) add3(p - 4, "Currency");
+      } else if (number2(i2)) add3(p, type);
+      return;
+    }
+    if (/^(imul|idiv|neg)$/.test(i2.mn) || /^(add|sub|inc|dec)$/.test(i2.mn) && next?.mn === "jo") add3(p, type);
+  });
+  function number2(x2) {
+    const c = x2.ops[1];
+    return x2.mn === "cmp" && (c.t === "i" && ![0, -1, 65535, 255].includes(c.v | 0) || /^j(l|g|le|ge)$/.test(next?.mn ?? ""));
+  }
+}
+function paramType(an, f, off, notes) {
+  const copy = [...ownCopies(an, f).slots.values()].find((c) => c.param === off);
+  const seen = new Set(notes.get(off - 4) ?? []), real = realParams(an, f).get(off), byRef = seen.delete("ByRef");
+  if (copy) {
+    const classes = [...seen].filter((t) => t.startsWith("class "));
+    return { type: copy.type === "Object" && classes.length === 1 ? classes[0].slice(6) : copy.type, byVal: true, size: copy.type === "Variant" ? 16 : 4 };
+  }
+  if (real && byRef) return { byVal: false, size: real };
+  if (real === 8) return { type: seen.has("Date") ? void 0 : "Double", byVal: true, size: 8 };
+  if (seen.has("Currency") || !byRef && currencyParams(an, f).has(off)) return { type: "Currency", byVal: true, size: 8 };
+  if (real === 4) return { type: "Single", byVal: true, size: 4 };
+  const type = seen.size === 1 ? [...seen][0] : void 0;
+  return { type: type === "Date" || type?.startsWith("class ") ? void 0 : type || void 0, byVal: !byRef && !!type, size: 4 };
+}
+
+// src/core/decompiler/native-evidence.ts
+function noteVar(notes, name, fact) {
+  const s = notes.get(name);
+  if (s) s.add(fact);
+  else notes.set(name, /* @__PURE__ */ new Set([fact]));
+}
+function accessFact(i2, at, next) {
+  const o = i2.ops[at], mn = i2.mn, other = i2.ops[1 - at];
+  if (/^f(ld|add|subr?|mul|divr?|comp?|st|stp)$/.test(mn)) return o.sz === 4 ? "Single" : o.sz === 8 ? "Real8" : void 0;
+  if (/^fi(ld|st|stp|add|subr?|mul|divr?|comp?)$/.test(mn)) return o.sz === 8 ? "Currency" : o.sz === 2 ? "Integer" : o.sz === 4 ? "Long" : void 0;
+  if (mn[0] === "f" || /^(push|lea|call|jmp|xchg)$/.test(mn)) return void 0;
+  const number2 = mn === "cmp" && other?.t === "i" && ![0, -1, 65535, 255].includes(other.v | 0);
+  const counts = number2 || /^(imul|idiv|neg)$/.test(mn) || /^(add|sub|inc|dec)$/.test(mn) && next?.mn === "jo" || mn === "cmp" && /^j(l|g|le|ge)$/.test(next?.mn ?? "");
+  if (o.sz === 1) return "Byte";
+  if (o.sz === 2) return counts ? "Integer" : "Word";
+  return o.sz === 4 ? counts ? "Long" : "Dword" : void 0;
+}
+var HELPER_FACTS = {
+  __vbaStrMove: [["ecx", "String"]],
+  __vbaStrCopy: [["ecx", "String"]],
+  __vbaFreeStr: [["ecx", "String"]],
+  __vbaVarMove: [["ecx", "Variant"]],
+  __vbaVarCopy: [["ecx", "Variant"]],
+  __vbaVarDup: [["ecx", "Variant"]],
+  __vbaFreeVar: [["ecx", "Variant"]],
+  __vbaVarZero: [["ecx", "Variant"]],
+  __vbaFreeObj: [["ecx", "Object"]],
+  __vbaObjSet: [[0, "Object"]],
+  __vbaObjSetAddref: [[0, "Object"]]
+};
+function sharedBy(facts) {
+  const has = (f) => facts.has(f), out = [];
+  for (const f of ["Variant", "String", "Object", "Single", "Real8", "Currency"]) {
+    if (f === "Object" ? has("Object") || [...facts].some((x2) => x2.startsWith("class ")) : has(f)) out.push(f === "Real8" ? "Double" : f);
+  }
+  if (!has("Variant")) {
+    if (has("Long")) out.push("Long");
+    if (has("Integer") || has("Word") && out.length) out.push("Integer");
+  }
+  return out.length > 1 ? out : [];
+}
+function decideType(facts, text) {
+  const has = (f) => !!facts?.has(f), yes = (type, other) => ({ type, sure: !other, array: has("Array"), other });
+  if (!facts?.size) return void 0;
+  const classes = [...facts].filter((f) => f.startsWith("class ")).map((f) => f.slice(6));
+  const kinds2 = [has("Variant"), has("String"), has("Object") || classes.length > 0, has("Single"), has("Real8"), has("Currency")].filter(Boolean).length;
+  if (kinds2 > 1) return void 0;
+  if (has("Variant")) return yes("Variant");
+  if (has("String")) return yes("String");
+  if (classes.length || has("Object")) return classes.length === 1 ? yes(classes[0]) : yes("Object", "a class");
+  if (has("Currency")) return yes("Currency");
+  if (has("Single")) return yes("Single");
+  if (has("Real8")) return text === "Date" ? yes("Date", "Double") : yes("Double", "Date");
+  if (has("Byte") && !has("Word") && !has("Integer") && !has("Long")) return has("Dword") ? void 0 : yes("Byte");
+  if (has("Integer")) return yes("Integer");
+  if (has("Word")) return text === "Boolean" ? yes("Boolean", "Integer") : yes("Integer", "Boolean");
+  if (has("Long")) return yes("Long");
+  return void 0;
+}
+var NUMBERS = "Integer Word Small Byte Boolean";
+var HOLDS = {
+  Byte: "Byte",
+  Boolean: "Boolean Word",
+  Integer: NUMBERS,
+  Long: `Long Dword ${NUMBERS}`,
+  Single: `Single Dword ${NUMBERS}`,
+  Currency: `Currency Long Dword ${NUMBERS}`,
+  Double: `Double Date Real8 Single Long Dword ${NUMBERS}`,
+  Date: `Date Double Real8 Dword ${NUMBERS}`,
+  String: "String Dword",
+  Object: "Object Dword"
+};
+function holds(type, kind) {
+  return !type || type === "Variant" || type === kind || (HOLDS[type] ?? HOLDS.Object).split(" ").includes(kind);
+}
+function integerMade(e) {
+  return e.k === "b" ? e.by !== "fpu" && /^([-+*\\]|And|Or|Xor|Mod)$/.test(e.op) : e.k === "u" && (e.op === "-" || e.op === "Not");
+}
+function valueKind(store, reads, text, constant) {
+  const real = ["Single", "Real8", "Currency", "Long"].find((f) => store === f || reads.has(f));
+  if (real) return real === "Real8" ? text === "Date" ? text : "Real8" : real;
+  if (store === "Byte") return "Byte";
+  const two = store === "Word" || store === "Integer";
+  if (constant !== void 0) return !store || constant === 0 || two && constant === -1 ? void 0 : two ? "Integer" : constant >= -32768 && constant < 32768 ? "Small" : "Long";
+  if (two) return text === "Boolean" ? text : text ? "Integer" : "Word";
+  if (text && (text === "Variant" || HOLDS[text])) return text;
+  return ["Integer", "Word", "Byte"].find((f) => reads.has(f)) ?? (store === "Dword" ? store : void 0);
+}
+var ORDER = ["Variant", "String", "Object", "Single", "Double", "Date", "Currency", "Long", "Integer", "Boolean", "Byte", "other 4-byte"];
+function kindNames(kinds2) {
+  const names2 = new Set([...kinds2].map((k) => k === "Real8" ? kinds2.has("Date") ? "Date" : "Double" : k === "Word" ? kinds2.has("Boolean") ? "Boolean" : "Integer" : k === "Small" ? "Long" : k === "Dword" ? "other 4-byte" : k));
+  if (["String", "Object", "Single", "Long"].some((n) => names2.has(n))) names2.delete("other 4-byte");
+  return ORDER.filter((n) => names2.has(n));
+}
+function decideSlot(e) {
+  const { text, facts = /* @__PURE__ */ new Set() } = e, passed = [...e.passed ?? []];
+  if (!e.counter && (text?.array || text?.struct)) return text;
+  const fixed = e.counter ?? (passed.length === 1 ? passed[0] : void 0), found = decideType(facts, text?.type), type = fixed ?? found?.type ?? text?.type;
+  const kinds2 = /* @__PURE__ */ new Set([...e.values ?? [], ...passed, ...e.counter ? [e.counter] : []]);
+  for (const f of facts) if (f !== "Dword" && !(facts.has("Variant") && /^(Long|Integer|Word|Byte)$/.test(f))) kinds2.add(f.startsWith("class ") ? "Object" : f);
+  const names2 = kindNames(kinds2);
+  const open = !fixed && !found && !!text?.unknown, lost = open ? !names2.some((n) => [...kinds2].every((k) => holds(n, k))) : [...kinds2].some((k) => !holds(type, k));
+  if ((type !== "Variant" || open) && names2.length > 1 && (sharedBy(facts).length || passed.length > 1 || lost)) {
+    if (fixed) return { type: fixed, array: false, also: names2.filter((n) => n !== fixed).join(" and ") };
+    return { type: "Variant", array: false, shared: names2.join(" and ") };
+  }
+  if (fixed) return { type: fixed, array: false };
+  return found ? { type: found.type, array: false, other: found.other } : text;
+}
+
+// src/core/decompiler/native-types.ts
+var kinds = { "Property Get": "get", "Property Let": "let", "Property Set": "set" };
+var accessorKind = (f) => f && kinds[signatureOf(f)?.kind ?? ""];
+var realBits = (v) => {
+  const ex = v >>> 23 & 255;
+  return ex > 0 && ex < 255;
+};
+function byteOf(e) {
+  const u = unref(e);
+  return u.k === "c" && (u.v < 0 || u.v > 255) ? C(u.v & 255) : e;
+}
+function typed(e, type) {
+  const u = unref(e);
+  if (u.k !== "c" || !type) return e;
+  if (type === "Boolean" && (u.v === 0 || (u.v & 65535) === 65535)) return C(u.v ? -1 : 0, "bool");
+  if (type === "Byte") return byteOf(e);
+  if (type === "Single" && realBits(u.v) && !u.t) {
+    const s = single(u.v);
+    return s.k === "f" && Number.isInteger(s.v) && Math.abs(s.v) < 32768 ? C(s.v) : s;
+  }
+  return e;
+}
+function typedArgs(args, f) {
+  const params = f && signatureOf(f)?.params;
+  return params && params.length >= args.length ? args.map((a, k) => typed(a, params[k].type)) : args;
+}
+function resultType(an, e) {
+  const u = unref(e);
+  const f = (u.k === "call" || u.k === "mc") && u.target !== void 0 ? an.funcByVA.get(u.target) : void 0;
+  if (!f) return void 0;
+  const declared = signatureOf(f)?.returns;
+  if (declared) return declared;
+  const shape = resultShape(an, f);
+  return (shape.out !== void 0 ? shape.sizes.size === 1 && shape.sizes.get(0) === 1 : shape.via === "eax" && shape.size === 1) ? "Byte" : void 0;
+}
+function typedStores(f, stmts, nameOf, result, passed) {
+  const types = new Map(passed);
+  for (const p of signatureOf(f)?.params ?? []) if (p.type && p.offset !== void 0) types.set(nameOf(p), p.type);
+  if (result) types.set(f.name, result);
+  if (types.size) {
+    for (const s of stmts) if (s.k === "assign" && !s.temp && unref(s.src).k === "c") s.src = typed(s.src, types.get(printE(s.dst)));
+  }
+}
+
+// src/core/decompiler/native-arrays.ts
+var DEPTH = 32;
+function readShape(img, va, vt) {
+  const n = img.u16(va), size = img.u32(va + 4);
+  if (n < 1 || n > 60 || !size || size > 65536 || !img.isMapped(va + 15 + 8 * n)) return void 0;
+  const dims = [];
+  for (let k = n - 1; k >= 0; k--) {
+    const count = img.u32(va + 16 + 8 * k);
+    if (!count) return void 0;
+    dims.push({ low: img.i32(va + 20 + 8 * k), count });
+  }
+  return { dims, size, features: img.u16(va + 2), vt };
+}
+var TYPES = { 2: "Integer", 3: "Long", 4: "Single", 5: "Double", 6: "Currency", 7: "Date", 8: "String", 9: "Object", 11: "Boolean", 12: "Variant", 13: "Object", 17: "Byte" };
+function elementType(s) {
+  if (s.features & 2048) return "Variant";
+  if (s.features & 256) return "String";
+  if (s.features & 1536) return "Object";
+  return s.features & 128 ? TYPES[s.vt] : void 0;
+}
+var ids = /* @__PURE__ */ new WeakMap();
+var lastId = 0;
+function key(e) {
+  let s = printE(e);
+  walkE(e, (x2) => {
+    if (x2.k !== "ref" || !x2.def.temp) return;
+    let n = ids.get(x2.def);
+    if (!n) ids.set(x2.def, n = ++lastId);
+    s += "#" + n;
+  });
+  return s;
+}
+var field = (base, off) => key({ k: "m", base, off, sz: 4 });
+var source = (e) => e.def.src;
+var pointed = (e, h) => e.k === "a" ? h.address(e.e) : e.k === "call" && e.f === "VarPtr" && e.args[0] ? h.address(e.args[0]) : void 0;
+var budget = 0;
+function dataPointers(e, h, out, depth = 0) {
+  if (depth > DEPTH || out.length > 3 || --budget < 0) return;
+  if (e.k === "ref") {
+    if (unref(e).k !== "c") dataPointers(source(e), h, out, depth + 1);
+    return;
+  }
+  if (e.k === "b" && (e.op === "+" || e.op === "-")) {
+    dataPointers(e.l, h, out, depth + 1);
+    if (e.op === "+") dataPointers(e.r, h, out, depth + 1);
+    return;
+  }
+  const a = pointed(e, h);
+  if (a) dataPointers(a, h, out, depth + 1);
+  else if (e.k === "m" && e.off === 12) out.push(e);
+}
+var number = (v) => new Map(v ? [["", { coef: v, atoms: [] }]] : []);
+var single2 = (e) => {
+  const k = key(e);
+  return /* @__PURE__ */ new Map([[k, { coef: 1, atoms: [[k, e]] }]]);
+};
+function add2(a, b, factor) {
+  const out = new Map(a);
+  for (const [k, t] of b) {
+    const coef = (out.get(k)?.coef ?? 0) + t.coef * factor;
+    if (coef) out.set(k, { coef, atoms: t.atoms });
+    else out.delete(k);
+  }
+  return out;
+}
+function multiply(a, b) {
+  if (a.size * b.size > 64) return void 0;
+  let out = /* @__PURE__ */ new Map();
+  for (const x2 of a.values()) for (const y of b.values()) {
+    const atoms = [...x2.atoms, ...y.atoms].sort((p, q) => p[0] < q[0] ? -1 : p[0] > q[0] ? 1 : 0);
+    out = add2(out, /* @__PURE__ */ new Map([[atoms.map((t) => t[0]).join("*"), { coef: x2.coef * y.coef, atoms }]]), 1);
+  }
+  return out;
+}
+function expand(e, h, open, depth = 0) {
+  if (depth > DEPTH || --budget < 0) return single2(e);
+  const sub = (x2) => expand(x2, h, open, depth + 1);
+  if (e.k === "ref") {
+    const u = unref(e);
+    if (u.k === "c") return number(u.v);
+    return open(e.def) ? sub(source(e)) : single2(e);
+  }
+  if (e.k === "c") return number(e.v);
+  if (e.k === "b" && (e.op === "+" || e.op === "-")) return add2(sub(e.l), sub(e.r), e.op === "+" ? 1 : -1);
+  if (e.k === "b" && e.op === "*") return multiply(sub(e.l), sub(e.r)) ?? single2(e);
+  if (e.k === "u" && e.op === "-") return add2(/* @__PURE__ */ new Map(), sub(e.e), -1);
+  const a = pointed(e, h);
+  return a ? sub(a) : single2(e);
+}
+function mentions(e, desc, h, depth = 0) {
+  if (depth > DEPTH || --budget < 0) return false;
+  let hit = false;
+  walkE(e, (x2) => {
+    if (hit) return;
+    if (x2.k === "m" && x2.off >= 12 && x2.off < 512 && key(x2.base) === desc) hit = true;
+    else if (x2.k === "ref") hit = mentions(source(x2), desc, h, depth + 1);
+    else {
+      const a = pointed(x2, h);
+      if (a) hit = mentions(a, desc, h, depth + 1);
+    }
+  });
+  return hit;
+}
+function print2(p) {
+  let e;
+  const terms = [...p].filter(([k]) => k).map(([, t]) => t);
+  for (const t of [...terms.filter((t2) => t2.coef > 0), ...terms.filter((t2) => t2.coef < 0)]) {
+    let m = t.atoms.map((a) => a[1]).reduce((l, r) => ({ k: "b", op: "*", l, r }));
+    if (Math.abs(t.coef) !== 1) m = { k: "b", op: "*", l: m, r: C(Math.abs(t.coef)) };
+    e = !e ? t.coef < 0 ? { k: "u", op: "-", e: m } : m : { k: "b", op: t.coef < 0 ? "-" : "+", l: e, r: m };
+  }
+  const c = p.get("")?.coef ?? 0;
+  if (!e) return C(c);
+  return c ? { k: "b", op: c > 0 ? "+" : "-", l: e, r: C(Math.abs(c)) } : e;
+}
+var put = (p, atoms, coef) => {
+  if (coef) p.set(atoms.map((t) => t[0]).join("*"), { coef, atoms });
+};
+function dynamicIndex(all, desc) {
+  let n = 0, size = 0;
+  for (let q = 0; q < 8; q++) {
+    const t = all.get(field(desc, 20 + 8 * q));
+    if (t && t.coef < 0) {
+      n = q + 1;
+      size = -t.coef;
+    }
+  }
+  if (!n) return void 0;
+  const parts = Array.from({ length: n }, () => /* @__PURE__ */ new Map());
+  for (const t of all.values()) {
+    const atoms = [...t.atoms];
+    let d = 0;
+    for (; d < n - 1; d++) {
+      const count = field(desc, 16 + 8 * (n - 1 - d)), at = atoms.findIndex((a) => a[0] === count);
+      if (at < 0) break;
+      atoms.splice(at, 1);
+    }
+    put(parts[d], atoms, t.coef);
+  }
+  let rest = 0;
+  const index = [];
+  for (let d = 0; d < n; d++) {
+    const low = field(desc, 20 + 8 * (n - 1 - d)), p = /* @__PURE__ */ new Map();
+    if (parts[d].get(low)?.coef !== -size) return void 0;
+    for (const [k, t] of parts[d]) {
+      if (k === low) continue;
+      let coef = t.coef / size;
+      if (!k && !d) {
+        coef = Math.floor(coef);
+        rest = t.coef - coef * size;
+      }
+      if (!Number.isInteger(coef)) return void 0;
+      put(p, t.atoms, coef);
+    }
+    index.push(print2(p));
+  }
+  return { index, size, field: rest, sure: true };
+}
+function fixedIndex(all, s) {
+  const strides = [];
+  let total = 1;
+  for (const d of s.dims) {
+    strides.push(total);
+    total *= d.count;
+  }
+  const parts = s.dims.map(() => /* @__PURE__ */ new Map());
+  for (const [k, t] of all) {
+    if (!k) continue;
+    let d = s.dims.length - 1;
+    while (d >= 0 && t.coef % (strides[d] * s.size)) d--;
+    if (d < 0) return void 0;
+    put(parts[d], t.atoms, t.coef / (strides[d] * s.size));
+  }
+  const c = all.get("")?.coef ?? 0;
+  let r = Math.floor(c / s.size), sure = true;
+  const rest = c - r * s.size;
+  s.dims.forEach((d, k) => {
+    if (parts[k].size) r += d.low * strides[k];
+  });
+  const index = [];
+  for (let k = s.dims.length - 1; k >= 0; k--) {
+    const { low, count } = s.dims[k], varies = parts.slice(0, k).some((p) => p.size);
+    const v = varies ? Math.round(r / strides[k]) : Math.floor(r / strides[k]);
+    r -= v * strides[k];
+    if (varies && r) sure = false;
+    if (parts[k].size) put(parts[k], [], v);
+    else if (v < 0 || v >= count) return void 0;
+    else put(parts[k], [], v + low);
+    index.unshift(print2(parts[k]));
+  }
+  return { index, size: s.size, field: rest, sure };
+}
+function elementAt(addr, h) {
+  budget = 5e3;
+  const found = [];
+  dataPointers(addr, h, found);
+  for (const p of found) {
+    const desc = key(p.base);
+    const all = expand(addr, h, (d) => mentions(d.src, desc, h) && h.current(d));
+    const at = key(p);
+    if (all.get(at)?.coef !== 1) continue;
+    all.delete(at);
+    const shape = h.shape(p.base);
+    const r = shape ? fixedIndex(all, shape) : dynamicIndex(all, p.base);
+    if (r) return { arr: p.base, ...r };
+  }
+  return void 0;
+}
+function pointedAt(addr) {
+  budget = 500;
+  const all = expand(addr, { shape: () => void 0, current: () => true, address: () => void 0 }, () => false);
+  const bases = [...all.values()].filter((t2) => t2.coef === 1 && t2.atoms.length === 1 && isModuleVariable(t2.atoms[0][1]));
+  const rest = [...all].filter(([k, t2]) => k && t2 !== bases[0]);
+  if (bases.length !== 1 || rest.length !== 1 || rest[0][1].coef < 1) return void 0;
+  const base = bases[0].atoms[0][1], [, t] = rest[0], c = all.get("")?.coef ?? 0, size = t.coef;
+  const index = /* @__PURE__ */ new Map(), field2 = (c % size + size) % size;
+  put(index, t.atoms, 1);
+  put(index, [], (c - field2) / size);
+  const arr = base.k === "m" && base.off >= 64 ? { ...base, off: base.off - 12 } : base.k === "v" ? { k: "v", n: base.n.replace(/[0-9A-F]+$/, (h) => (parseInt(h, 16) - 12).toString(16).toUpperCase()) } : void 0;
+  return arr && { arr, index: [print2(index)], size, field: field2, sure: false };
+}
+var isModuleVariable = (e) => e.k === "m" ? printE(e.base) === "Me" : e.k === "v" && /^global_[0-9A-F]+$/.test(e.n);
 
 // src/core/decompiler/native.ts
 var REG32 = {
@@ -8704,52 +10146,363 @@ var REG32 = {
   esp: "esp",
   sp: "esp"
 };
+var PART = { add: "+", sub: "-", and: "And", or: "Or", xor: "Xor" };
+var sizeOf = (r) => r[0] === "e" ? 4 : /[lh]$/.test(r) ? 1 : 2;
+var isHigh = (op) => op.t === "r" && /^[abcd]h$/.test(op.r);
+function partOf(mn, v, sz, high, span) {
+  const mask = (sz === 1 ? 255 : 65535) << (high ? 8 : 0), bits2 = v << (high ? 8 : 0) & mask, whole = mn === "and" ? bits2 | ~mask : bits2;
+  return span === 2 ? whole << 16 >> 16 : whole | 0;
+}
 var NOISE_FUNCS = /^(__vbaHresultCheckObj|__vbaHresultCheck|__vbaErrorOverflow|__vbaGenerateBoundsError|__vbaFPException|__vbaFailedFriend)$/;
-var hiddenRetCache = /* @__PURE__ */ new WeakMap();
-function hasHiddenRet(an, f) {
-  let m = hiddenRetCache.get(an);
+var signatureOf = (f) => f.signature;
+var shapeCache = /* @__PURE__ */ new WeakMap();
+var REAL_USE = /^__vba(Fp|FP|VarR|StrR|R8|R4|DateR)/;
+function isImplemented(an, f) {
+  if (f.kind !== "event" || f.obj < 0) return false;
+  const c = an.project.objects[f.obj]?.controls.find((x2) => x2.name === f.ctl);
+  return !!c && c.className !== "Class" && an.project.objects.some((o) => o.kind === "Class" && o.name === c.className);
+}
+function resultShape(an, f) {
+  let m = shapeCache.get(an);
   if (!m) {
     m = /* @__PURE__ */ new Map();
-    hiddenRetCache.set(an, m);
+    shapeCache.set(an, m);
   }
-  const c = m.get(f.va);
-  if (c !== void 0) return c;
-  let res = false;
-  const nargs = f.argBytes / 4 - 1;
+  const known = m.get(f.va);
+  if (known) return known;
+  const none = { sizes: /* @__PURE__ */ new Map(), size: 0 };
+  m.set(f.va, none);
   const obj = f.obj >= 0 ? an.project.objects[f.obj] : void 0;
-  if (nargs >= 1 && obj && obj.kind !== "Module" && f.kind === "method") {
-    const off = 8 + nargs * 4;
-    const fc = disassembleFunction(an, f);
-    let writes = 0, other = false;
+  const member = !!obj && obj.kind !== "Module";
+  if (f.kind === "main" || f.kind === "event" && !isImplemented(an, f)) return none;
+  const fc = disassembleFunction(an, f);
+  const entry = fc.blocks.find((b) => b.start === f.va);
+  if (!entry) return none;
+  const framed = entry.insns.some((i2) => i2.mn === "mov" && i2.ops[0].r === "ebp" && i2.ops[1].r === "esp");
+  const exits = fc.blocks.filter((b) => {
+    const k = b.insns.length - 1;
+    return b.insns[k].mn === "ret" && (!framed || b.insns[k - 1]?.mn === "leave" || b.insns[k - 1]?.mn === "pop" && b.insns[k - 1].ops[0].r === "ebp");
+  });
+  if (!exits.length) return none;
+  const depth = /* @__PURE__ */ new Map();
+  if (!framed) {
+    const work = [[f.va, 0]], at = new Map(fc.blocks.map((b) => [b.start, b]));
+    const seen2 = /* @__PURE__ */ new Set();
+    while (work.length) {
+      const [s, d0] = work.pop();
+      const b = at.get(s);
+      if (!b || seen2.has(s)) continue;
+      seen2.add(s);
+      let d = d0;
+      for (const i2 of b.insns) {
+        depth.set(i2.va, d);
+        if (i2.mn === "push") d += 4;
+        else if (i2.mn === "pop") d -= 4;
+        else if ((i2.mn === "sub" || i2.mn === "add") && i2.ops[0].r === "esp" && i2.ops[1].t === "i") d += i2.mn === "sub" ? i2.ops[1].v : -i2.ops[1].v;
+        else if (i2.mn === "call" && i2.ops[0].t === "m" && !i2.ops[0].base && /^__vba(UI1I[24]|I2I4|FailedFriend|ErrorOverflow|FpI[24]|FpUI1)$/.test(an.iatNames.get(i2.ops[0].disp >>> 0) ?? "")) {
+        } else if (i2.mn === "call") d = NaN;
+      }
+      for (const t of b.succ) work.push([t, d]);
+    }
+  }
+  const arg = (i2, o) => {
+    if (o?.t !== "m" || o.idx) return void 0;
+    const p = framed && o.base === "ebp" ? o.disp ?? 0 : !framed && o.base === "esp" ? (o.disp ?? 0) - (depth.get(i2.va) ?? NaN) + 4 : void 0;
+    return p !== void 0 && p >= 8 ? p : void 0;
+  };
+  const written = (off) => {
+    const sizes = /* @__PURE__ */ new Map();
+    for (const b of exits) {
+      const from = b.insns.reduce((k, i2, j) => i2.mn === "call" && i2.ops[0].t === "m" && i2.ops[0].base && i2.ops[0].disp === 8 ? j : k, -1);
+      let regs = [], hit = false;
+      for (const i2 of b.insns.slice(from + 1)) {
+        const [d, s] = i2.ops;
+        if (d?.t === "m" && d.base && !d.idx && regs.includes(d.base) && /^(mov|fi?stp?)$/.test(i2.mn)) {
+          hit = true;
+          sizes.set(d.disp ?? 0, d.sz);
+          continue;
+        }
+        if (i2.mn === "mov" && d.t === "r" && arg(i2, s) === off) {
+          regs.push(d.r);
+          continue;
+        }
+        if (i2.mn === "mov" && d.t === "r" && s.t === "r" && regs.includes(s.r)) {
+          regs.push(d.r);
+          continue;
+        }
+        if (d?.t === "r" && i2.mn !== "cmp" && i2.mn !== "test" && i2.mn !== "push") regs = regs.filter((r) => r !== REG32[d.r]);
+      }
+      if (!hit) return void 0;
+    }
+    return sizes;
+  };
+  const sig = signatureOf(f);
+  if (sig?.kind === "Sub") return none;
+  if (member) {
+    const off = f.argBytes + 4;
+    if (off < 12) return none;
+    const sizes = written(off);
+    let other = !sizes && !sig?.returns;
     for (let k = 0; k < fc.insns.length && !other; k++) {
       const i2 = fc.insns[k];
-      const src = i2.ops[1];
-      const reads = i2.ops.some((o, j) => o.t === "m" && o.base === "ebp" && !o.idx && o.disp === off && !(j === 0 && i2.mn === "mov"));
-      if (!reads) continue;
-      if (i2.mn !== "mov" || i2.ops[0].t !== "r" || !src || src.t !== "m") {
+      if (!i2.ops.some((o, j) => arg(i2, o) === off && !(j === 0 && i2.mn === "mov"))) continue;
+      if (i2.mn !== "mov" || i2.ops[0].t !== "r") {
         other = true;
         break;
       }
       const r = i2.ops[0].r;
       let ok = false;
-      for (let j = k + 1; j < Math.min(fc.insns.length, k + 6); j++) {
-        const n = fc.insns[j];
-        if (n.mn === "mov" && n.ops[0].t === "m" && n.ops[0].base === r && !n.ops[0].idx) {
+      for (const n of fc.insns.slice(k + 1, k + 8)) {
+        if (/^(mov|fi?stp?)$/.test(n.mn) && n.ops[0].t === "m" && n.ops[0].base === r && !n.ops[0].idx) {
           ok = true;
-          writes++;
-        } else if (n.ops.some((o) => o.t === "r" && o.r === r || o.t === "m" && (o.base === r || o.idx === r))) {
-          if (n.ops[0].t === "r" && n.ops[0].r === r && n.mn === "mov") break;
-          other = true;
+          break;
+        }
+        if (n.ops.some((o) => o.t === "r" && o.r === r || o.t === "m" && (o.base === r || o.idx === r))) {
+          ok = n.mn === "mov" && n.ops[1].t === "r" && n.ops[1].r === r;
           break;
         }
       }
       if (!ok) other = true;
     }
-    res = writes > 0 && !other;
+    if (other) return none;
+    const res2 = { ...none, out: off, sizes: sizes ?? /* @__PURE__ */ new Map() };
+    m.set(f.va, res2);
+    return res2;
   }
+  if (f.argBytes >= 4) {
+    const v = written(8);
+    if (v && [0, 4, 8, 12].every((o) => v.get(o) === 4) && exits.every((b) => b.insns.some((i2) => i2.mn === "mov" && i2.ops[0].r === "eax" && arg(i2, i2.ops[1]) === 8))) {
+      const res2 = { ...none, out: 8, sizes: v };
+      m.set(f.va, res2);
+      return res2;
+    }
+  }
+  const res = { ...none };
+  const reg2 = (o, r) => !!o && (o.t === "r" && REG32[o.r] === r || o.t === "m" && (o.base === r || o.idx === r));
+  for (const x2 of (an.xrefs.get(f.va) ?? []).filter((x3) => x3.kind === "call").slice(0, 24)) {
+    let va = x2.from, eax = true, edx = true, moved2 = false;
+    const o0 = an.img.offsetOf(va);
+    if (o0 < 0) continue;
+    for (let k = 0; k < 14; k++) {
+      const i2 = decode(an.img.bytes, o0 + (va - x2.from), va);
+      va += i2.len;
+      if (!k) continue;
+      if (i2.mn === "call") {
+        const o = i2.ops[0], nm = o.t === "m" && !o.base && !o.idx ? an.iatNames.get(o.disp >>> 0) : void 0;
+        if (nm && REAL_USE.test(nm) && !/^__vbaR[48](Str|Var|Cy)|^__vbaStrR|^__vbaDateR/.test(nm)) res.via ??= "st0";
+        if (moved2 && nm === "__vbaStrMove") {
+          res.text = true;
+          res.via ??= "eax";
+        }
+        break;
+      }
+      if (i2.bad || i2.mn[0] === "j" || i2.mn === "ret") break;
+      if (i2.mn[0] === "f") {
+        if (/^(fst|fadd|fsub|fmul|fdiv|fcom|fucom|fchs|fabs|fxch)/.test(i2.mn)) {
+          res.via ??= "st0";
+          break;
+        }
+        if (/^f(i?ld)/.test(i2.mn)) break;
+        continue;
+      }
+      const same = i2.mn === "xor" && i2.ops[0].r === i2.ops[1]?.r;
+      const read = (r) => !same && i2.ops.some((o, j) => reg2(o, r) && !(j === 0 && o.t === "r" && /^(mov|movzx|movsx|lea|pop)$/.test(i2.mn)));
+      if (i2.mn === "cdq") {
+        if (eax) res.via ??= "eax";
+        edx = false;
+        continue;
+      }
+      if (edx && read("edx")) {
+        if (res.via !== "st0") res.via = "pair";
+        break;
+      }
+      if (eax && read("eax")) {
+        if (i2.mn === "mov" && i2.ops[0].r === "edx" && i2.ops[1].r === "eax") moved2 = true;
+        else {
+          res.via ??= "eax";
+          const o = i2.ops.find((o2) => o2.t === "r" && REG32[o2.r] === "eax");
+          res.size = Math.max(res.size, /^[a-d]l$/.test(o?.r ?? "") ? 1 : o?.r === "ax" ? 2 : 4);
+        }
+      }
+      if (reg2(i2.ops[0], "eax") && i2.ops[0].t === "r" && !/^(push|cmp|test)$/.test(i2.mn)) eax = false;
+      if (reg2(i2.ops[0], "edx") && i2.ops[0].t === "r" && !/^(push|cmp|test)$/.test(i2.mn)) edx = false;
+      if (!eax && !edx) break;
+    }
+  }
+  const back = /* @__PURE__ */ new Map();
+  for (const b of fc.blocks) for (const t of b.succ) {
+    const l = back.get(t);
+    if (l) l.push(b);
+    else back.set(t, [b]);
+  }
+  const seen = /* @__PURE__ */ new Set();
+  let width3 = 0;
+  const moved = (b) => {
+    if (seen.has(b.start)) return true;
+    seen.add(b.start);
+    for (let k = b.insns.length - 1; k >= 0; k--) {
+      const i2 = b.insns[k];
+      if (i2.mn === "call" && !(i2.ops[0].t === "m" && !i2.ops[0].base && an.iatNames.get(i2.ops[0].disp >>> 0) === "__vbaExitProc")) return false;
+      if (!i2.ops.some((o) => reg2(o, "eax"))) {
+        if (/^(cdq|i?div|i?mul|cwde|fnstsw)$/.test(i2.mn) && !(i2.mn === "imul" && i2.ops.length > 1)) return false;
+        continue;
+      }
+      if (!(i2.ops[0].t === "r" && REG32[i2.ops[0].r] === "eax")) return false;
+      if (/^(add|sub|imul|neg|not|and|or|xor|lea|shl|sar|shr|inc|dec)$/.test(i2.mn) && i2.ops[0].r === "eax" && !(i2.ops[1]?.r === "eax") && !(b.insns[k + 1]?.mn[0] === "j" && !/^j(mp|o|no)$/.test(b.insns[k + 1].mn))) {
+        width3 = 4;
+        return true;
+      }
+      const lit = i2.mn === "or" && i2.ops[1].t === "i" && (i2.ops[1].v | 0) === -1;
+      if (!lit && !/^(mov|movsx|movzx)$/.test(i2.mn) && !(i2.mn === "xor" && i2.ops[1].r === i2.ops[0].r)) return false;
+      if (i2.ops[1].t === "m" && !i2.ops[1].base && !i2.ops[1].idx && an.iatNames.has(i2.ops[1].disp >>> 0)) return false;
+      width3 = Math.max(width3, i2.ops[0].r === "al" ? 1 : i2.ops[0].r === "ax" ? 2 : 4);
+      return true;
+    }
+    const ps = back.get(b.start) ?? [];
+    return ps.length > 0 && ps.every(moved);
+  };
+  if (!res.via && exits.every((b) => {
+    const last = b.insns.filter((i2) => i2.mn[0] === "f" && !/^f(nstsw|stsw|wait|nclex)$/.test(i2.mn) || i2.mn === "call").pop();
+    return !!last && /^f(ild|ld|ldz|ld1|add|sub|subr|mul|div|divr|chs|abs|sqrt|addp|subp|subrp|mulp|divp|divrp|iadd|imul|isub|idiv)$/.test(last.mn);
+  })) res.via = "st0";
+  if (exits.every(moved)) {
+    res.via ??= "eax";
+    if (!res.size || width3 < res.size) res.size = width3;
+  }
+  if (res.via === "eax" && res.size === 4 && exits.every((b) => {
+    const from = b.insns.reduce((k, i2, j) => i2.mn === "call" ? j : k, -1);
+    const tail = b.insns.slice(from + 1), at = tail.findIndex((i2) => i2.mn === "mov" && i2.ops[0].r === "edx" && !(i2.ops[1].t === "m" && !i2.ops[1].base && i2.ops[1].seg));
+    return at >= 0 && !tail.slice(at + 1).some((i2) => i2.ops.some((o) => reg2(o, "edx")));
+  })) res.via = "pair";
+  if (sig?.returns && !res.via) res.via = /^(Single|Double|Date)$/.test(sig.returns) ? "st0" : sig.returns === "Currency" ? "pair" : "eax";
   m.set(f.va, res);
   return res;
 }
+var FP_READ = /^f(ld|add|sub|subr|mul|div|divr|com|comp|st|stp)$/;
+var singleResults = /* @__PURE__ */ new WeakMap();
+var text4 = (srcs) => srcs.some((u) => u.k === "s" || u.k === "mc" || u.k === "b" && u.op === "&");
+var fieldCache = /* @__PURE__ */ new WeakMap();
+var paramCache = /* @__PURE__ */ new WeakMap();
+var longCache = /* @__PURE__ */ new WeakMap();
+function longData(an) {
+  let out = longCache.get(an);
+  if (out) return out;
+  const facts = /* @__PURE__ */ new Map();
+  for (const f of an.funcs) for (const b of disassembleFunction(an, f).blocks) b.insns.forEach((i2, k) => i2.ops.forEach((o, n) => {
+    if (o.t !== "m" || o.base || o.idx || o.seg) return;
+    const va = (o.disp ?? 0) >>> 0, fact = accessFact(i2, n, b.insns[k + 1]);
+    if (fact) facts.set(va, (facts.get(va) ?? /* @__PURE__ */ new Set()).add(fact));
+  }));
+  longCache.set(an, out = new Set([...facts].filter(([, s]) => s.has("Long") && [...s].every((x2) => x2 === "Long" || x2 === "Dword")).map(([va]) => va)));
+  return out;
+}
+function realFields(an, obj) {
+  let m = fieldCache.get(an);
+  if (!m) fieldCache.set(an, m = /* @__PURE__ */ new Map());
+  let out = m.get(obj);
+  if (out) return out;
+  m.set(obj, out = /* @__PURE__ */ new Map());
+  if (!an.project.objects[obj] || an.project.objects[obj].kind === "Module") return out;
+  for (const f of an.funcs) {
+    if (f.obj !== obj) continue;
+    const me = /* @__PURE__ */ new Set();
+    let leas = /* @__PURE__ */ new Set(), pushed, called;
+    for (const b of disassembleFunction(an, f).blocks) {
+      for (const r of ["eax", "ecx", "edx"]) me.delete(r);
+      for (const i2 of b.insns) {
+        const [d, s] = i2.ops;
+        if (i2.mn === "lea" && s.base === "ebp" && !s.idx) leas.add(s.disp ?? 0);
+        if (i2.mn === "push") pushed = d.t === "r" ? d.r : void 0;
+        if (called && FP_READ.test(i2.mn) && d?.t === "m" && d.base === "ebp" && d.sz === 4 && called.slots.has(d.disp ?? 0) && !/^fst/.test(i2.mn)) {
+          const l = singleResults.get(an) ?? /* @__PURE__ */ new Set();
+          singleResults.set(an, l.add(called.va));
+        }
+        if (i2.mn === "call") {
+          const m2 = d.t === "m" && d.base && pushed && me.has(pushed) ? an.project.objects[obj].methods.find((m3) => m3.vtableOffset === d.disp) : void 0;
+          called = m2 && { va: m2.targetVA, slots: leas };
+          leas = /* @__PURE__ */ new Set();
+          pushed = void 0;
+        }
+        const x2 = i2.ops.find((o) => o.t === "m");
+        if (x2 && x2.base && !x2.idx && me.has(x2.base) && FP_READ.test(i2.mn) && (x2.sz === 4 || x2.sz === 8)) out.set(x2.disp ?? 0, x2.sz);
+        if (i2.mn === "call") for (const r of ["eax", "ecx", "edx"]) me.delete(r);
+        else if (d?.t === "r" && !/^(push|cmp|test)$/.test(i2.mn) && !(i2.mn === "and" && s.t === "i" && (s.v | 0) === -2)) {
+          const from = i2.mn === "mov" && s && (s.t === "m" && s.base === "ebp" && s.disp === 8 && !s.idx || s.t === "r" && me.has(s.r));
+          if (from) me.add(d.r);
+          else me.delete(REG32[d.r] ?? "");
+        }
+      }
+    }
+  }
+  return out;
+}
+function realParams(an, f) {
+  let m = paramCache.get(an);
+  if (!m) paramCache.set(an, m = /* @__PURE__ */ new Map());
+  let out = m.get(f.va);
+  if (out) return out;
+  m.set(f.va, out = /* @__PURE__ */ new Map());
+  if (!f.argBytes) return out;
+  for (const p of signatureOf(f)?.params ?? []) if (!p.byRef && !p.array && p.offset && /^(Single|Double|Date|Currency)$/.test(p.type)) out.set(p.offset, p.type === "Single" ? 4 : 8);
+  const fc = disassembleFunction(an, f);
+  const framed = fc.blocks.find((b) => b.start === f.va)?.insns.some((i2) => i2.mn === "mov" && i2.ops[0].r === "ebp" && i2.ops[1].r === "esp");
+  const fields = f.obj >= 0 ? realFields(an, f.obj) : /* @__PURE__ */ new Map();
+  const held2 = /* @__PURE__ */ new Map();
+  let depth = 0;
+  for (const i2 of fc.insns) {
+    const off = (o) => {
+      if (o?.t !== "m" || o.idx) return void 0;
+      const p2 = framed && o.base === "ebp" ? o.disp ?? 0 : !framed && o.base === "esp" ? (o.disp ?? 0) - depth + 4 : NaN;
+      return p2 >= 8 && p2 < f.argBytes + 8 ? p2 : void 0;
+    };
+    const p = off(i2.ops.find((o) => o.t === "m")), x2 = i2.ops.find((o) => o.t === "m");
+    if (p !== void 0 && FP_READ.test(i2.mn) && (x2.sz === 4 || x2.sz === 8)) out.set(p, x2.sz);
+    const [d, s] = i2.ops;
+    if (i2.mn === "mov" && d.t === "r") {
+      const q = off(s);
+      if (q !== void 0 && s.sz === 4) held2.set(d.r, q);
+      else held2.delete(d.r);
+    } else if (i2.mn === "mov" && d.t === "m" && s.t === "r" && d.base && !/^e[bs]p$/.test(d.base) && !d.idx && held2.has(s.r) && fields.get(d.disp ?? 0) === 4 && !out.has(held2.get(s.r))) out.set(held2.get(s.r), 4);
+    if (framed) continue;
+    if (i2.mn === "push") depth += 4;
+    else if (i2.mn === "pop") depth -= 4;
+    else if ((i2.mn === "sub" || i2.mn === "add") && d.r === "esp" && s.t === "i") depth += i2.mn === "sub" ? s.v : -s.v;
+    else if (i2.mn === "call" || i2.mn === "ret") depth = NaN;
+  }
+  return out;
+}
+function hasHiddenRet(an, f) {
+  return resultShape(an, f).out !== void 0;
+}
+var HOSTED = {
+  0: "Name",
+  3: "Left",
+  4: "Top",
+  5: "Width",
+  6: "Height",
+  7: "Visible",
+  8: "Parent",
+  9: "DragMode",
+  11: "Tag",
+  15: "TabIndex",
+  28: "Object",
+  50: "HelpContextID",
+  70: "WhatsThisHelpID",
+  71: "Container",
+  72: "CausesValidation",
+  74: "ToolTipText",
+  4096: "SetFocus",
+  4097: "ZOrder",
+  4098: "Move",
+  4099: "Drag",
+  4100: "ShowWhatsThis"
+};
+var BOOLEAN_GETS = /* @__PURE__ */ new WeakSet();
+var MISSING = 2147614724 | 0;
+var QUIET = /^(C(Str|Int|Lng|Dbl|Sng|Cur|Date|Bool|Byte|Var|Dec|VErr)|LenB?|(Mid|Left|Right|L?Trim|RTrim|UCase|LCase|ChrW?|Hex|Oct|Str|Space|String|Format)\$?|InStr(Rev)?|StrComp|StrReverse|StrConv|Replace|Split|Join|Filter|AscW?|Val|Abs|Sgn|Int|Fix|Sqr|Sin|Cos|Tan|Atn|Exp|Log|Round|TypeName|VarType|Is[A-Z]\w+|[UL]Bound|Year|Month|Day|Hour|Minute|Second|Weekday|Date(Add|Diff|Part|Serial|Value)|Time(Serial|Value)|RGB|QBColor|Array|Format[A-Z]\w+|(Month|Weekday)Name)$/;
+var VT_NAMES2 = { 2: "Integer", 3: "Long", 4: "Single", 5: "Double", 6: "Currency", 7: "Date", 8: "String", 11: "Boolean", 12: "Variant", 17: "Byte" };
+var PASSED = /^(Integer|Long|Single|Double|Currency|Date|String|Boolean|Variant|Byte)$/;
+var STATUS = RAW("@status");
 var ZERO_INIT = C(0);
 var NativeDecompiler = class {
   an;
@@ -8758,9 +10511,11 @@ var NativeDecompiler = class {
   env;
   obj;
   isObjMethod;
+  shape;
   stmts = [];
   blockStmts = /* @__PURE__ */ new Map();
   blockCond = /* @__PURE__ */ new Map();
+  // then: where a compound condition falls through
   succ = /* @__PURE__ */ new Map();
   blocks = /* @__PURE__ */ new Map();
   errors = [];
@@ -8788,6 +10543,7 @@ var NativeDecompiler = class {
     this.fc = disassembleFunction(an, f);
     this.obj = f.obj >= 0 ? an.project.objects[f.obj] : void 0;
     this.isObjMethod = !!this.obj && this.obj.kind !== "Module" && (f.kind === "event" || f.kind === "method");
+    this.shape = resultShape(an, f);
     for (const b of this.fc.blocks) this.blocks.set(b.start, b);
     let argOff = this.isObjMethod ? 12 : 8;
     if (f.eventParams) for (const p of f.eventParams) {
@@ -8811,6 +10567,7 @@ var NativeDecompiler = class {
   }
   // --- naming ------------------------------------------------------------------
   slotName(o) {
+    o = this.copies.get(o) ?? o;
     if (o === 4 && this.isObjMethod) return "Me";
     if (o >= 4) return this.argNames.get(o) ?? `arg_${hex(o + 4)}`;
     return `var_${hex(-(o + 4))}`;
@@ -8818,10 +10575,86 @@ var NativeDecompiler = class {
   slotE(o) {
     return V(this.slotName(o), "slot:" + o);
   }
-  globalName(a) {
-    return symbolName(this.an, a) ?? `global_${hex(a)}`;
+  /** The variable at an address. Constant data that no rule could read is not a variable. */
+  globalAt(a) {
+    const name = symbolName(this.an, a);
+    if (name) return V(name);
+    const s = this.an.img.sections.find((s2) => a >= s2.va && a < s2.va + s2.vsize);
+    return s && !(s.characteristics & 2147483648) ? RAW("?") : V(`global_${hex(a)}`);
   }
   // --- pre-analysis ----------------------------------------------------------------
+  /** Local copies the prologue makes of ByVal String, Variant and object parameters: they are the parameter. */
+  copies = /* @__PURE__ */ new Map();
+  byValue = /* @__PURE__ */ new Set();
+  // Variant parameters passed as four dwords
+  /** The compiler puts its temporaries below the variables of the source; the record names the ones it frees. */
+  firstTemp = -Infinity;
+  scanFrame() {
+    if (!this.ebpFrame) return;
+    const at = (o, base) => o?.t === "m" && o.base === base && !o.idx ? o.disp ?? 0 : void 0;
+    const regs = /* @__PURE__ */ new Map(), pushed = [];
+    const found = /* @__PURE__ */ new Map();
+    for (const i2 of this.blocks.get(this.f.va)?.insns ?? []) {
+      const [d, s] = i2.ops;
+      if (i2.mn === "push") {
+        pushed.push(d.t === "r" && regs.get(d.r) || { val: at(d, "ebp") });
+        continue;
+      }
+      if (i2.mn !== "call") {
+        if (d?.t !== "r" || /^(cmp|test)$/.test(i2.mn)) continue;
+        const disp = at(s, "ebp"), imp = s?.t === "m" && !s.base && !s.idx ? this.an.iatNames.get((s.disp ?? 0) >>> 0) : void 0;
+        if (i2.mn === "lea" && disp !== void 0) regs.set(d.r, { lea: disp });
+        else if (i2.mn === "mov" && (disp !== void 0 || imp)) regs.set(d.r, { val: disp, imp });
+        else if (i2.mn === "mov" && s.t === "r" && regs.has(s.r)) regs.set(d.r, regs.get(s.r));
+        else regs.delete(d.r);
+        continue;
+      }
+      if (d.t === "m" && d.base && d.disp === 4) {
+        pushed.length = 0;
+        continue;
+      }
+      const name = d.t === "r" ? regs.get(d.r)?.imp : d.t === "j" ? this.an.thunks.get(d.v) : d.t === "m" && !d.base ? this.an.iatNames.get((d.disp ?? 0) >>> 0) : void 0;
+      let to, from;
+      if (name === "__vbaStrCopy") {
+        to = regs.get("ecx")?.lea;
+        from = regs.get("edx")?.val;
+      } else if (name === "__vbaVarDup" || name === "__vbaVarCopy") {
+        to = regs.get("ecx")?.lea;
+        from = regs.get("edx")?.lea;
+      } else if (name === "__vbaObjSetAddref") {
+        to = pushed[pushed.length - 1]?.lea;
+        from = pushed[pushed.length - 2]?.val;
+      } else if (name !== "__vbaAryConstruct2" && name !== "__vbaChkstk") break;
+      if (name && !/^__vba(AryConstruct2|Chkstk)$/.test(name)) {
+        if (to === void 0 || from === void 0 || to >= 0 || from < (this.isObjMethod ? 12 : 8)) break;
+        found.set(to - 4, from - 4);
+        if (name !== "__vbaStrCopy" && name !== "__vbaObjSetAddref") this.byValue.add(from - 4);
+      }
+      pushed.length = 0;
+      for (const r of ["eax", "ecx", "edx"]) regs.delete(r);
+    }
+    const reads = /* @__PURE__ */ new Map();
+    if (found.size) for (const i2 of this.fc.insns) for (const o of i2.ops) {
+      const p = at(o, "ebp");
+      if (p !== void 0 && p >= 8) reads.set(p - 4, (reads.get(p - 4) ?? 0) + 1);
+    }
+    for (const [to, from] of found) if (reads.get(from) === 1) this.copies.set(to, from);
+    const rec = this.fc.record;
+    if (!rec || !(rec.flags & 12) || rec.cleanup.length !== [1, 2, 12].filter((b) => rec.flags & b).length) return;
+    let skip = 0;
+    for (let va = rec.cleanup[rec.cleanup.length - 1], n = 0; n < 200; n++) {
+      const i2 = this.fc.byVA.get(va);
+      if (!i2 || i2.mn === "ret") break;
+      va += i2.len;
+      if (i2.mn === "je" && i2.ops[0].t === "j") skip = i2.ops[0].v;
+      if (i2.mn === "lea" && i2.va >= skip) this.firstTemp = Math.max(this.firstTemp, (at(i2.ops[1], "ebp") ?? 0) - 4);
+    }
+  }
+  /** Is this frame slot a variable of the source, as far as the frame tells? */
+  isUser(e) {
+    const o = e.k === "v" && e.slot?.startsWith("slot:") ? Number(e.slot.slice(5)) : NaN;
+    return o > this.firstTemp + (this.variants.has(this.firstTemp) ? 12 : 0) && this.firstTemp > -Infinity && o < this.frameTop;
+  }
   scanIIDs() {
     const ins = this.fc.insns;
     const img = this.an.img;
@@ -8889,6 +10722,9 @@ var NativeDecompiler = class {
     }
     return this._regImports;
   }
+  /** Locals addressed through esp: the stack pointer has to be followed from block to block. */
+  espFrame = false;
+  ebpFrame = true;
   /** Remove error-check edges and cleanup funclets from the CFG. */
   simplifyCFG() {
     const noiseBlock = /* @__PURE__ */ new Set();
@@ -8922,6 +10758,7 @@ var NativeDecompiler = class {
       if (calls) return true;
       const last = b.insns[b.insns.length - 1];
       if (last.mn === "jmp" && last.ops[0].t === "j") {
+        if (NOISE_FUNCS.test(this.an.thunks.get(last.ops[0].v) ?? "")) return true;
         const t = this.blocks.get(last.ops[0].v);
         return !!t && t !== b && isNoiseNoRec(t);
       }
@@ -8945,9 +10782,39 @@ var NativeDecompiler = class {
       }
       this.succ.set(b.start, s);
     }
+    for (const b of this.fc.blocks) {
+      const last = b.insns[b.insns.length - 1], s = this.succ.get(b.start) ?? [];
+      if (last.mn !== "jne" || s.length !== 2 || b.insns[b.insns.length - 2]?.mn !== "cmp") continue;
+      const fall = this.blocks.get(last.va + last.len), alt = this.blocks.get(last.ops[0].v);
+      if (!fall || !alt || !/^fi?div/.test(fall.insns[0].mn) || fall.insns.length > 2) continue;
+      if (!alt.insns.some((i2) => i2.mn === "call" && /^_adj_fdiv/.test(this.callName(i2, this.initialState()) ?? ""))) continue;
+      const j1 = this.succ.get(fall.start) ?? [], j2 = this.succ.get(alt.start) ?? [];
+      if (j1.length !== 1 || j2.length !== 1 || j1[0] !== j2[0]) continue;
+      this.succ.set(b.start, [fall.start]);
+      noiseBlock.add(alt.start);
+    }
     this.noise = noiseBlock;
+    const from = /* @__PURE__ */ new Map();
+    for (const b of this.fc.blocks) if (!noiseBlock.has(b.start)) for (const t of this.succ.get(b.start) ?? []) {
+      const l = from.get(t);
+      if (l) l.push(b.start);
+      else from.set(t, [b.start]);
+    }
+    for (const b of this.fc.blocks) {
+      if (noiseBlock.has(b.start) || !isTableJump(b)) continue;
+      const t = readTable(img, b, this.blocks, from.get(b.start) ?? []);
+      if (t) {
+        this.tables.set(b.start, t);
+        this.succ.set(b.start, [...new Set(t.targets)].filter((x2) => !noiseBlock.has(x2)));
+      } else this.unread.add(b.start);
+    }
   }
   noise = /* @__PURE__ */ new Set();
+  tables = /* @__PURE__ */ new Map();
+  // block that jumps through a table
+  unread = /* @__PURE__ */ new Set();
+  // the same, when the table or its bounds are not known
+  switches = /* @__PURE__ */ new Map();
   // --- symbolic execution -------------------------------------------------------------
   initialState() {
     return { regs: {}, esp: 0, slots: /* @__PURE__ */ new Map(), fpu: [], flags: { k: "none" }, pushes: [] };
@@ -8977,14 +10844,17 @@ var NativeDecompiler = class {
         const full = REG32[r];
         if (!full) return RAW(r);
         if (full === "esp") return { k: "sp", o: st.esp };
-        if (full === "ebp") return { k: "sp", o: -4 };
+        if (full === "ebp" && this.ebpFrame) return { k: "sp", o: -4 };
         const v = st.regs[full];
         if (!v) return { k: "reg", r: full };
-        if (r === "ah" || r === "bh" || r === "ch" || r === "dh") return { k: "b", op: "\\", l: v, r: C(256) };
+        const w = held(st, full);
+        if (isHigh(op) && w?.hi) return w.hi;
+        if (isHigh(op)) return { k: "b", op: "\\", l: { k: "b", op: "And", l: v, r: C(65280) }, r: C(256) };
+        if (r[0] === "e" && w?.under) return this.unsure({ k: "b", op: "And", l: w.under, r: C(-256) });
         return v;
       }
       case "m":
-        return this.load(this.addrOf(op, st), op.sz || 4, st);
+        return this.byteIn(op, st) ?? this.load(this.addrOf(op, st), op.sz || 4, st);
       case "j":
         return C(op.v);
       case "f":
@@ -8999,9 +10869,11 @@ var NativeDecompiler = class {
     let base;
     if (op.base) {
       const full = REG32[op.base];
-      if (full === "ebp") base = { k: "sp", o: -4 };
+      if (full === "ebp" && this.ebpFrame) base = { k: "sp", o: -4 };
       else if (full === "esp") base = { k: "sp", o: st.esp };
       else base = st.regs[full] ?? { k: "reg", r: full };
+      const p = unref(base);
+      if (p.k === "v") this.addressed.add(p.n);
     }
     if (op.idx) {
       const ix = st.regs[REG32[op.idx]] ?? { k: "reg", r: REG32[op.idx] };
@@ -9022,8 +10894,11 @@ var NativeDecompiler = class {
   load(addr, sz, st) {
     const a = unref(addr);
     if (a.k === "sp") {
+      if (this.fixedArrays.has(a.o - 12)) return { k: "m", base: this.slotE(a.o - 12), off: 12, sz: 4 };
+      if (sz === 8) this.wide8.add(a.o);
       const v = st.slots.get(a.o);
       if (v) return v;
+      if (sz === 4 && (this.wide8.has(a.o - 4) || realParams(this.an, this.f).get(a.o) === 8) && !this.wide8.has(a.o)) return HIGH;
       return this.slotE(a.o);
     }
     if (a.k === "a") return a.e;
@@ -9034,10 +10909,10 @@ var NativeDecompiler = class {
       if (s) return S(s.text);
       const imp = this.an.iatNames.get(va);
       if (imp) return RAW("@import:" + imp);
-      return V(this.globalName(va));
+      return this.globalAt(va);
     }
     const el = this.element(addr);
-    if (el) return el;
+    if (el) return this.upperHalf(el) ? HIGH : el;
     if (a.k === "b" && a.op === "+" && unref(a.r).k === "c") {
       const base = a.l;
       const off = unref(a.r).v;
@@ -9046,23 +10921,323 @@ var NativeDecompiler = class {
     return { k: "m", base: addr, off: 0, sz };
   }
   /** SAFEARRAY element access -> arr(index)[.field_X] */
-  element(addr) {
+  element(addr, value = false) {
     const u = unref(addr);
-    if (u.k !== "b") return void 0;
-    const el = arrayElement(addr);
+    if (u.k !== "b" && !(u.k === "m" && u.off === 12)) return void 0;
+    const found = elementAt(addr, this.arrays), rough = found || value ? void 0 : arrayElement(addr);
+    const el = found ?? (rough && { ...rough, index: [rough.index], size: rough.elemSize, sure: false }) ?? (value ? void 0 : pointedAt(addr));
     if (!el) return void 0;
     let arr = el.arr;
-    const ua = unref(arr);
+    const ua = unref(arr), shape = this.arrays.shape(arr);
     if (ua.k === "m" && ua.off === 0 && unref(ua.base).k !== "b") arr = this.lvOfPointer(ua.base);
-    const e = { k: "call", f: printE(arr), args: [el.index] };
-    if (el.field) return { k: "v", n: `${printE(e)}.field_${hex(el.field)}` };
-    return e;
+    const e = { k: "mc", o: arr, n: "", args: el.index, kind: "get" };
+    const part = el.field || shape && !shape.vt && !elementType(shape) ? { k: "mc", o: e, n: `field_${hex(el.field)}`, args: [], kind: "get" } : e;
+    this.elements.set(part, { addr, arr: el.arr, index: el.index, field: el.field, size: el.size, sure: el.sure && !this.argArrays.get(ua)?.folded });
+    return part;
+  }
+  /** Arrays with fixed bounds: frame offset of the descriptor -> its template. */
+  fixedArrays = /* @__PURE__ */ new Map();
+  /** Element types that ReDim names. */
+  redimTypes = /* @__PURE__ */ new Map();
+  elements = /* @__PURE__ */ new Map();
+  /** Temporary arrays that may hold the arguments of Array, Choose or Switch. */
+  argArrays = /* @__PURE__ */ new Map();
+  unproven = /* @__PURE__ */ new Set();
+  // addresses of statements that are only partly understood
+  arrays = {
+    shape: (d) => {
+      const u = unref(d);
+      return u.k === "v" && u.slot ? this.fixedArrays.get(Number(u.slot.slice(5))) : void 0;
+    },
+    address: (e) => this.elements.get(e)?.addr ?? (e.k === "m" ? { k: "b", op: "+", l: e.base, r: C(e.off) } : void 0),
+    current: (d) => {
+      const from = d.idx ?? -1;
+      if (this.stmts[from] !== d || this.stmts.length - from > 300) return false;
+      const reads = /* @__PURE__ */ new Set();
+      walkE(d.src, (x2) => {
+        if (x2.k === "v" || x2.k === "m") reads.add(printE(x2));
+        else if (x2.k === "ref" && !x2.def.temp) reads.add(printE(x2.def.dst));
+      });
+      return !this.stmts.slice(from + 1).some((s) => s.k === "assign" && !s.temp && reads.has(printE(s.dst)));
+    }
+  };
+  arrayType(arr) {
+    const s = this.arrays.shape(arr);
+    return s ? elementType(s) : this.redimTypes.get(printE(arr));
+  }
+  /** The second dword of a Double, Date or Currency element. */
+  upperHalf(e) {
+    const el = this.elements.get(e);
+    return !!el && el.size === 8 && el.field === 4 && /^(Double|Date|Currency)$/.test(this.arrayType(el.arr) ?? "");
+  }
+  /** A constant written to such an element in two halves becomes one value. */
+  joinHalves(addr, value) {
+    if (unref(value).k !== "c") return false;
+    const e = this.element(addr), el = e && this.elements.get(e);
+    if (!e || !el || !this.upperHalf(e) || e.k !== "mc") return false;
+    const whole = printE(e.o);
+    for (const s of this.stmts.slice(-6).reverse()) {
+      if (s.k !== "assign" || printE(s.dst) !== whole) continue;
+      const low = unref(s.src);
+      if (low.k !== "c") return false;
+      s.src = this.pair(low, value, this.arrayType(el.arr) === "Currency");
+      return true;
+    }
+    return false;
+  }
+  /** With list(i): the frame keeps the address of the element. Later blocks read it by name; they
+   *  get the element back when nothing on the way can change the index. */
+  pointers = /* @__PURE__ */ new Map();
+  namePointers() {
+    if (!this.pointers.size) return;
+    const home = /* @__PURE__ */ new Map(), writes = /* @__PURE__ */ new Map();
+    for (const [b, l] of this.blockStmts) for (const s of l) home.set(s, b);
+    for (const s of this.stmts) if (s.k === "assign" && s.dst.k === "v") writes.set(s.dst.n, (writes.get(s.dst.n) ?? 0) + 1);
+    const exprs = (s) => s.k === "assign" ? [s.src, s.dst] : s.k === "expr" ? [s.e] : [];
+    for (const [s, e] of [...this.pointers].slice(0, 64)) {
+      const start = home.get(s), name = printE(s.dst), el = this.elements.get(e);
+      if (s.inline || s.dst.k !== "v" || start === void 0 || !el || writes.get(name) !== 1) continue;
+      const index = /* @__PURE__ */ new Set();
+      for (const x2 of el.index) walkE(x2, (y) => {
+        if (y.k === "v" || y.k === "m") index.add(printE(y));
+        else if (y.k === "ref") index.add(printE(y.def.dst));
+      });
+      const uses = (list) => {
+        const out = [];
+        for (const x2 of list) walkE(x2, (y) => {
+          if (y.k === "v" && y.n === name) out.push(y);
+        });
+        return out;
+      };
+      const changes = (t) => {
+        if (t.k === "text") return [...index].some((n) => t.t.includes(n));
+        if (t.k === "assign" && index.has(printE(t.dst))) return true;
+        let hit = false;
+        for (const x2 of exprs(t)) walkE(x2, (y) => {
+          if ((y.k === "call" || y.k === "mc") && y.args.some((a) => index.has(printE(a))) && !this.elements.has(y)) hit = true;
+        });
+        return hit;
+      };
+      const seen = /* @__PURE__ */ new Set(), work = [[start, this.blockStmts.get(start).indexOf(s) + 1, false]];
+      let ok = true;
+      while (work.length && ok) {
+        const [b, from, was] = work.pop();
+        let changed = was, back = false;
+        for (const t of (this.blockStmts.get(b) ?? []).slice(from)) {
+          if (t === s) {
+            back = true;
+            break;
+          }
+          if (changed && uses(exprs(t)).length) {
+            ok = false;
+            break;
+          }
+          if (index.size && !changed) changed = changes(t);
+        }
+        if (back || !ok) continue;
+        const c = this.blockCond.get(b);
+        if (changed && c && uses([c.cond]).length) ok = false;
+        for (const n of this.succ.get(b) ?? []) {
+          const k = n + "|" + changed;
+          if (!seen.has(k)) {
+            seen.add(k);
+            work.push([n, 0, changed]);
+          }
+        }
+      }
+      if (!ok) continue;
+      const all = [...this.stmts.filter((t) => t !== s).flatMap(exprs), ...[...this.blockCond.values()].flatMap((c) => c ? [c.cond] : [])];
+      const whole = e.k === "mc" && e.n ? e.o : e;
+      const put2 = (y, off) => {
+        const field2 = el.field + off;
+        Object.assign(y, { base: void 0, op: void 0, l: void 0, r: void 0 }, field2 ? { k: "mc", o: { ...whole }, n: `field_${hex(field2)}`, args: [], kind: "get" } : { ...whole });
+        this.elements.set(y, { ...el, field: field2 });
+      };
+      for (const x2 of all) walkE(x2, (y) => {
+        if (y.k === "m" && y.base.k === "v" && y.base.n === name) put2(y, y.off);
+        else if (y.k === "b" && y.op === "+" && y.l.k === "v" && y.l.n === name && y.r.k === "c") put2(y, y.r.v);
+        else if (y.k === "call" || y.k === "mc") y.args.forEach((a, k) => {
+          if (a.k === "v" && a.n === name) put2(y.args[k] = { ...a }, 0);
+        });
+      });
+      if (!uses(all).length) s.inline = true;
+    }
+  }
+  /** One name for every access to a field, and a note of the statements whose indexes are a guess. */
+  nameElements() {
+    this.namePointers();
+    const records = /* @__PURE__ */ new Set();
+    for (const [e, el] of this.elements) if (el.field && !this.upperHalf(e)) records.add(printE(el.arr));
+    for (const [e, el] of this.elements) {
+      if (el.field || e.k !== "mc" || e.n !== "" || !records.has(printE(el.arr)) || this.arrayType(el.arr)) continue;
+      Object.assign(e, { o: { ...e }, n: "field_0", args: [] });
+    }
+    const known = /* @__PURE__ */ new Map();
+    const guess = (e, depth = 0) => {
+      let hit = false;
+      walkE(e, (x2) => {
+        if (hit) return;
+        if (x2.k !== "ref") {
+          hit = this.elements.get(x2)?.sure === false || "partial" in x2;
+          return;
+        }
+        const d = x2.def;
+        if (!d.inline || depth > 200) return;
+        if (!known.has(d)) {
+          known.set(d, false);
+          known.set(d, guess(d.src, depth + 1));
+        }
+        hit = known.get(d);
+      });
+      return hit;
+    };
+    for (const b of this.argArrays.values()) if (b.folded && !b.released) this.unproven.add(b.folded);
+    for (const s of this.stmts) if (s.k === "assign" ? !s.inline && (guess(s.src) || guess(s.dst)) : s.k === "expr" && guess(s.e)) this.unproven.add(s.va);
+    for (const [b, c] of this.blockCond) if (c && guess(c.cond)) this.unproven.add(this.lastVA(b));
+  }
+  /** Runtime calls that create, size, fill, lock or release arrays. */
+  arrayCall(name, st, va) {
+    const held2 = (p) => {
+      const u = unref(p), v = u.k === "sp" ? st.slots.get(u.o) : void 0;
+      return v && this.argArrays.get(v);
+    };
+    switch (name) {
+      case "__vbaAryConstruct2": {
+        const [desc, from, vt] = this.popArgs(st, 3).map(unref);
+        const shape = from.k === "c" ? readShape(this.an.img, from.v >>> 0, vt.k === "c" ? vt.v : 0) : void 0;
+        if (desc.k === "sp" && shape) this.fixedArrays.set(desc.o, shape);
+        return true;
+      }
+      case "__vbaRedim":
+      case "__vbaRedimPreserve": {
+        const count = unref(this.popArgs(st, 5, false)[4]), n = count.k === "c" && count.v > 0 && count.v <= 60 ? count.v : 0;
+        const [features, , to, vt, , ...bounds] = this.popArgs(st, 5 + 2 * n, false);
+        const dims = [];
+        for (let k = n - 1; k >= 0; k--) dims.push({ k: "b", op: "To", l: bounds[2 * k + 1], r: bounds[2 * k] });
+        const target = this.lv(to), f = unref(features), t = unref(vt), p = unref(to);
+        const s = { k: "expr", va, e: { k: "call", f: name === "__vbaRedim" ? "ReDim" : "ReDim Preserve", noParens: true, args: [{ k: "mc", o: target, n: "", args: dims }] } };
+        const at = this.stmts.length;
+        this.emit(s);
+        if (!n || bounds.some((b) => unref(b).k === "raw" && printE(b) === "?")) this.unproven.add(va);
+        if (f.k === "c") this.redimTypes.set(printE(target), elementType({ features: f.v, vt: t.k === "c" ? t.v : 0 }));
+        if (p.k !== "sp") return true;
+        const array = this.slotE(p.o), low = n === 1 && unref(bounds[1]), high = n === 1 && unref(bounds[0]);
+        st.slots.set(p.o, array);
+        if (f.k === "c" && f.v & 2048 && low && high && low.k === "c" && !low.v && high.k === "c") this.argArrays.set(array, { redim: s, at, count: high.v + 1 });
+        return true;
+      }
+      case "__vbaErase": {
+        const [, to] = this.popArgs(st, 2), u = unref(to), b = held2(to);
+        if (u.k === "sp") st.slots.delete(u.o);
+        if (b?.folded) return b.released = true;
+        if (b?.failed) this.unproven.add(va);
+        this.emit({ k: "text", va, t: `Erase ${printE(this.lv(to))}` });
+        return true;
+      }
+      case "rtcArray":
+      case "rtcSwitch":
+      case "rtcChoose": {
+        const args = this.popArgs(st, name === "rtcChoose" ? 3 : 2), dst = args[0], from = args[args.length - 1];
+        const list = args.slice(1, -1), b = held2(from);
+        const items = b && this.collected(b, st.slots.get(unref(from).o), va);
+        if (items) list.push(...items);
+        else {
+          list.push(this.lv(from));
+          this.unproven.add(va);
+        }
+        this.store(dst, { k: "call", f: name.slice(3), args: list }, st, va, { vt: "Variant" });
+        st.regs.eax = dst;
+        st.regs.ecx = st.regs.edx = void 0;
+        return true;
+      }
+      case "__vbaVarZero": {
+        const dst = st.regs.ecx, src = st.regs.edx, u = src && unref(src);
+        if (!dst || !u || u.k !== "sp") return false;
+        this.store(dst, this.variantAt(src, st), st, va, { vt: "Variant" });
+        st.slots.set(u.o, C(0));
+        st.regs.eax = dst;
+        st.regs.ecx = st.regs.edx = void 0;
+        return true;
+      }
+      case "__vbaAryLock": {
+        const [to, from] = this.popArgs(st, 2), u = unref(to);
+        if (u.k === "sp") st.slots.set(u.o, from);
+        return true;
+      }
+      case "__vbaUbound":
+      case "__vbaLbound": {
+        const [dim, from] = this.popArgs(st, 2), d = unref(dim), u = unref(from);
+        const arr = u.k === "sp" ? this.slotE(u.o) : u.k === "a" ? u.e : u.k === "m" && u.off === 0 && unref(u.base).k !== "b" ? this.lvOfPointer(u.base) : from;
+        this.callResult(st, { k: "call", f: name === "__vbaUbound" ? "UBound" : "LBound", args: d.k === "c" && d.v === 1 ? [arr] : [arr, dim] }, va);
+        return true;
+      }
+    }
+    return false;
+  }
+  /** The values stored in a temporary argument array, when each element was written once and nothing
+   *  else used the array. The statements that built it disappear. */
+  collected(b, array, va) {
+    const name = printE(array), items = /* @__PURE__ */ new Map();
+    let ok = b.count > 0;
+    for (const s of this.stmts.slice(b.at + 1)) {
+      const el = s.k === "assign" ? this.elements.get(s.dst) : void 0;
+      const at = el && unref(el.arr) === array && el.index.length === 1 ? unref(el.index[0]) : void 0;
+      if (at && at.k === "c" && !el.field && !items.has(at.v)) {
+        items.set(at.v, s);
+        continue;
+      }
+      const seen = (e) => {
+        let n = 0;
+        walkE(e, (x2) => {
+          if (x2.k === "v" && x2.n === name) n++;
+          else if (x2.k === "m" && x2.off >= 12 && x2.base.k === "v" && x2.base.n === name) n--;
+        });
+        return n > 0;
+      };
+      if (s.k === "assign" ? seen(s.dst) || seen(s.src) : s.k === "expr" && seen(s.e)) ok = false;
+    }
+    for (let k = 0; k < b.count && ok; k++) if (!items.has(k)) ok = false;
+    if (!ok || items.size !== b.count) {
+      b.failed = true;
+      this.unproven.add(b.redim.va);
+      for (const s of items.values()) this.unproven.add(s.va);
+      return void 0;
+    }
+    b.folded = va;
+    const out = Array.from({ length: b.count }, (_, k) => items.get(k).src);
+    for (const s of [b.redim, ...items.values()]) Object.assign(s, { k: "assign", dst: V("__array"), src: C(0), e: void 0, inline: true, vt: void 0 });
+    return out;
+  }
+  /** Declared bounds, one name per field, and flags for lines that still show address arithmetic. */
+  finishArrays(lines) {
+    const flag = (l) => {
+      l.issues = [.../* @__PURE__ */ new Set([...l.issues ?? [], "unproven-line"])];
+    };
+    const dims = new Map([...this.fixedArrays].map(([o, s]) => [this.slotName(o), s]));
+    const read = new Set([...this.elements.values()].map((el) => printE(el.arr)));
+    for (const l of lines) {
+      const d = l.kind === "decl" && /^Dim (\w+)(?:\(\))? As /.exec(l.text), s = d && dims.get(d[1]);
+      if (s) {
+        const t = elementType(s);
+        l.text = `Dim ${d[1]}(${s.dims.map((q) => `${q.low} To ${q.low + q.count - 1}`).join(", ")}) As ${t ?? "Variant"}${t ? "" : `  ' records of ${s.size} bytes`}`;
+        if (!t) flag(l);
+      } else if (d && this.redimTypes.get(d[1])) l.text = `Dim ${d[1]}() As ${this.redimTypes.get(d[1])}`;
+      else if (d && read.has(d[1])) l.text = l.text.replace(/^Dim (\w+)(?:\(\))? As /, "Dim $1() As ");
+      if (l.kind === "decl" || l.kind === "comment" || l.kind === "label") continue;
+      const text = l.text.replace(/"(?:[^"]|"")*"/g, '""');
+      if (l.va !== void 0 && this.unproven.has(l.va) || /\b(?:var|m|global)_[0-9A-F]+\.field_|\bVarPtr\(/.test(text) || [...text.matchAll(/&H([0-9A-F]{6,8})&/g)].some((m) => this.unreadText(parseInt(m[1], 16))) || /\)\.(?:Value|field_)/.test(text) && /(?:^|[^\w)])\((?:[^()]|\([^()]*\))*[-+*](?:[^()]|\([^()]*\))*\)\.(?:Value|field_)/.test(text)) flag(l);
+    }
+  }
+  /** An address with the layout of a text (length, characters, zero) that holds no readable one. */
+  unreadText(a) {
+    const img = this.an.img, s = img.sections.find((s2) => a >= s2.va + 4 && a < s2.va + s2.vsize), n = s ? img.u32(a - 4) : 0;
+    return !!s && !(s.characteristics & 2147483648) && n > 0 && n < 131072 && !(n & 1) && img.isMapped(a + n) && img.u16(a + n) === 0;
   }
   lvOfPointer(p) {
     const u = unref(p);
     if (u.k === "sp") return this.slotE(u.o);
     if (u.k === "a") return u.e;
-    if (u.k === "c") return V(this.globalName(u.v >>> 0));
+    if (u.k === "c") return this.globalAt(u.v >>> 0);
     return { k: "m", base: p, off: 0, sz: 4 };
   }
   /** Lvalue expression for an address (for printing assignments). */
@@ -9072,13 +11247,23 @@ var NativeDecompiler = class {
     if (a.k === "sp") return this.slotE(a.o);
     if (a.k === "a") return a.e;
     if (a.k === "v" && a.slot && a.n !== "Me" && Number(a.slot.slice(5)) >= 4) return a;
-    if (a.k === "c") return V(this.globalName(a.v >>> 0));
+    if (a.k === "c") return this.globalAt(a.v >>> 0);
     const el = this.element(addr);
     if (el) return el;
     if (a.k === "b" && a.op === "+" && unref(a.r).k === "c") return { k: "m", base: a.l, off: unref(a.r).v, sz };
     return { k: "m", base: addr, off: 0, sz };
   }
+  /** The statement the compiler numbered last (procedures with Resume, line numbers or On Error Resume Next). */
+  stmtNo = 0;
+  at = 0;
+  // block being executed
+  now = 0;
+  // instruction being executed
+  resumeTo = /* @__PURE__ */ new Map();
+  blockSn = /* @__PURE__ */ new Map();
+  numbered = false;
   emit(st) {
+    if (st.k === "assign") st.sn = this.stmtNo;
     st;
     st.idx = this.stmts.length;
     this.stmts.push(st);
@@ -9090,6 +11275,43 @@ var NativeDecompiler = class {
     const a = unref(addr);
     if (a.k === "sp") {
       const o = a.o;
+      let pair = opts.sz !== 4;
+      if (this.copies.has(o) && ownCopies(this.an, this.f).at.get(va) === o + 4) {
+        const e = this.slotE(o);
+        st.slots.set(o, e);
+        return e;
+      }
+      if (opts.sz === 8) {
+        this.wide8.add(o);
+        st.slots.set(o + 4, HIGH);
+      } else if (this.wide8.has(o - 4) && !this.wide8.has(o) && value !== HIGH && o - 4 >= this.localsBottom) {
+        const low = st.slots.get(o - 4), d = low?.k === "ref" ? low.def : void 0;
+        const v = low && unref(low).k === "c" ? this.wide(low, value) : void 0;
+        if (v && d) {
+          d.src = v;
+          this.doubles.add(d);
+          st.slots.set(o, HIGH);
+          return value;
+        }
+        if (v) {
+          this.store({ k: "sp", o: o - 4 }, v, st, va);
+          st.slots.set(o, HIGH);
+          return value;
+        }
+      } else if (this.wide8.has(o) && unref(value).k === "c") {
+        const up = st.slots.get(o + 4), d = up?.k === "ref" ? up.def : void 0;
+        const v = d && unref(up).k === "c" ? this.wide(value, up) : void 0;
+        if (v) {
+          d.inline = true;
+          value = v;
+          pair = true;
+          st.slots.set(o + 4, HIGH);
+        }
+      }
+      if (value === HIGH) {
+        st.slots.set(o, value);
+        return value;
+      }
       if (o < this.localsBottom || opts.silent) {
         st.slots.set(o, value);
         return value;
@@ -9104,23 +11326,90 @@ var NativeDecompiler = class {
         st.slots.set(o, value);
         return value;
       }
-      if (this.inPrologue && uv.k === "c" && uv.v === 0) {
+      if (this.inPrologue && o < 0 && uv.k === "c" && uv.v === 0) {
         st.slots.set(o, ZERO_INIT);
         return value;
       }
       const dst2 = this.slotE(o);
+      if (opts.vt === "Variant") this.variants.add(o);
+      const whole = opts.sz === void 0 && this.variants.has(o);
+      if (whole) {
+        opts = { ...opts, vt: "Variant" };
+        for (const d of [4, 8, 12]) st.slots.delete(o + d);
+      }
+      if (uv.k === "c" && opts.sz === 4 && this.singles.has(printE(dst2)) && Math.abs(single(uv.v).v) > 1e-9 && Math.abs(single(uv.v).v) < 1e12) value = single(uv.v);
       const s2 = { k: "assign", va, dst: dst2, src: value, set: opts.set, vt: opts.vt };
+      if (pair) this.doubles.add(s2);
+      const ref2 = { k: "ref", def: s2 };
+      this.overwrite(st, dst2, value, ref2, va, o, whole || !isAtom(uv) || ![0, 4, 8, 12].some((d) => this.variants.has(o - d)));
       this.emit(s2);
-      const ref = { k: "ref", def: s2 };
-      st.slots.set(o, ref);
-      for (const r of Object.keys(st.regs)) if (st.regs[r] === value) st.regs[r] = ref;
-      return ref;
+      if (!whole && uv.k === "c" && this.variants.has(o)) this.tags.set(s2, o);
+      st.slots.set(o, ref2);
+      if (uv.k === "b") {
+        const e = this.element(value, true);
+        if (e) this.pointers.set(s2, e);
+      }
+      return ref2;
+    }
+    if (value === HIGH) return value;
+    if (this.f.obj >= 0 && opts.sz === 4 && unref(value).k === "c" && unref(value).v) {
+      const t = this.lv(addr, 4);
+      if (t.k === "m" && printE(t.base) === "Me" && realFields(this.an, this.f.obj).get(t.off) === 4) value = single(unref(value).v);
     }
     if (a.k === "raw" && a.t.startsWith("fs:")) return value;
+    if (this.joinHalves(addr, value)) return value;
     const dst = this.lv(addr, opts.sz ?? 4);
     const s = { k: "assign", va, dst, src: value, set: opts.set, vt: opts.vt };
+    const ref = { k: "ref", def: s };
+    this.overwrite(st, dst, value, ref, va);
     this.emit(s);
-    return { k: "ref", def: s };
+    return ref;
+  }
+  /** Before a variable changes: registers that hold the new value follow it, values that were
+   *  computed from its old content are kept in a temporary (dropped later when nothing reads it). */
+  overwrite(st, dst, value, ref, va, slot, follow = true) {
+    const name = printE(dst);
+    const stale = (e) => {
+      let hit = false;
+      walkE(e, (x2) => {
+        if (hit) return;
+        if (x2.k === "ref") {
+          const d = x2.def;
+          hit = d.temp ? !d.snap && stale(d.src) : printE(d.dst) === name;
+        } else if (x2.k === "v" || x2.k === "m") hit = printE(x2) === name;
+      });
+      return hit;
+    };
+    const kept = /* @__PURE__ */ new Map();
+    const pointer = (e) => slot === void 0 && e.k === "v" && !!e.slot;
+    const atom2 = isAtom(unref(value));
+    const next = (e) => {
+      if (e === value && !follow) return e;
+      if (e === value && !atom2) return ref;
+      if (e === value && slot !== void 0) return isTypeTag(value) ? e : ref;
+      if (e.k === "sp" || e.k === "c" || pointer(e) || !stale(e)) return e;
+      let t = kept.get(e);
+      if (!t) {
+        const s = { k: "assign", va, dst: V("__tmp"), src: e, temp: true, snap: true };
+        this.emit(s);
+        kept.set(e, t = { k: "ref", def: s });
+      }
+      return t;
+    };
+    for (const r of Object.keys(st.regs)) {
+      const v = st.regs[r], w = held(st, r);
+      if (v) st.regs[r] = next(v);
+      if (w) st.at[r] = { ...w, now: st.regs[r], hi: w.hi && next(w.hi), under: w.under && next(w.under) };
+    }
+    st.fpu = st.fpu.map((v) => v && next(v));
+    for (const f of /* @__PURE__ */ new Set([st.flags, st.fcmp])) if (f) {
+      if (f.a) f.a = next(f.a);
+      if (f.b) f.b = next(f.b);
+    }
+    for (const [o, v] of st.slots) if (o < this.localsBottom && v !== ZERO_INIT) {
+      const t = stale(v) ? next(v) : v;
+      if (t !== v) st.slots.set(o, t);
+    }
   }
   /** Interface (typelib) for an object expression, from the HRESULT check IID or context. */
   ifaceFor(callVA, objE) {
@@ -9138,8 +11427,27 @@ var NativeDecompiler = class {
       if (g !== void 0) return { projObj: this.an.project.objects[g] };
       const gi = this.globalIfaceByName.get(o.n);
       if (gi && INTERFACES_BY_GUID[gi]) return { iface: INTERFACES_BY_GUID[gi] };
+      if (o.slot) return this.holds.get(o.n) ?? {};
     }
     return {};
+  }
+  /** Locals that hold instances of one known class only, from the assignments of the pass before (With blocks, Set x = Form1). */
+  holds = /* @__PURE__ */ new Map();
+  casts = /* @__PURE__ */ new WeakSet();
+  // results of __vbaCastObj: another interface of the object
+  noteObjects() {
+    const seen = /* @__PURE__ */ new Map();
+    for (const s of this.stmts) {
+      if (s.k !== "assign" || s.dst.k !== "v" || !s.dst.slot) continue;
+      const u = unref(s.src), n = s.dst.n, had = seen.get(n);
+      if (had === null || s.set && (u.k === "c" && !u.v || u.k === "v" && u.n === "Nothing")) continue;
+      const own = s.set && u.k === "new" ? this.an.project.objects.find((o) => o.name === u.cls) : void 0;
+      const c = !s.set || this.casts.has(s.src) ? {} : own ? { projObj: own } : this.ifaceFor(0, s.src);
+      const known = c.projObj || c.iface;
+      seen.set(n, known && (!had || had.projObj === c.projObj && had.iface === c.iface) ? c : null);
+    }
+    this.holds.clear();
+    for (const [n, c] of seen) if (c) this.holds.set(n, c);
   }
   _gibn;
   get globalIfaceByName() {
@@ -9180,6 +11488,16 @@ var NativeDecompiler = class {
     }
     return g;
   }
+  /** pop eax ; add dword ptr [esp], X ; push sinks ; push IID ; push eax ; mov ecx, thunk: a WithEvents variable at Me + X. */
+  eventVar(o, off) {
+    const img = this.an.img, k = (off - o.vtableBase) / 4, at = o.methodTableVA + 4 * k;
+    if (k < 0 || k >= o.methodTableCount || !Number.isInteger(k) || !img.isMapped(at) || !img.isMapped(at + 3)) return void 0;
+    const st = img.u32(at);
+    if (!img.isMapped(st) || !img.isMapped(st + 23) || img.u32(st) !== 604275032 || img.u8(st + 8) !== 104 || img.u8(st + 13) !== 104 || img.u8(st + 18) !== 80 || img.u8(st + 19) !== 185) return void 0;
+    const m = /^(Get|Put|Set)MemEvent$/.exec(this.an.thunks.get(img.u32(st + 20)) ?? ""), field2 = img.u32(st + 4);
+    if (!m) return void 0;
+    return { name: o.controls.find((c) => c.fieldOffset === field2 + 4 && c.className !== "Class")?.name ?? `m_${hex(field2)}`, kind: m[1] === "Get" ? "get" : m[1] === "Put" ? "let" : "set", params: 1 };
+  }
   /** Resolve a vtable call: returns member name/kind and argument shape. */
   resolveVCall(callVA, objE, off) {
     {
@@ -9198,12 +11516,14 @@ var NativeDecompiler = class {
       const base = projObj.vtableBase;
       const acc = projObj.accessors.find((a) => a.vtableOffset === off);
       if (acc) return { name: `m_${hex(acc.field)}`, kind: acc.kind, params: 1 };
+      const sink = this.eventVar(projObj, off);
+      if (sink) return sink;
       if (off >= base) {
         const m = projObj.methods.find((m2) => m2.vtableOffset === off);
         if (m) {
           const f = this.an.funcByVA.get(m.targetVA);
           const nm = f ? f.name : m.name ?? `Method_${hex(off)}`;
-          return { name: nm, kind: "method", params: f ? Math.max(0, f.argBytes / 4 - 1) : void 0, target: m.targetVA };
+          return { name: nm, kind: accessorKind(f) ?? "method", params: f ? Math.max(0, f.argBytes / 4 - 1) : void 0, target: m.targetVA };
         }
         return { name: `Method_${hex(off)}`, kind: "method" };
       }
@@ -9243,6 +11563,18 @@ var NativeDecompiler = class {
     if (off === 8) return { name: "Release", kind: "method", params: 0 };
     return { name: `Method_${hex(off)}`, kind: "method" };
   }
+  /** Is the result of a call kept as an object at once (push eax ; __vbaObjSet)? Of all vtable calls only the getter of a control returns one in eax. */
+  givesObject(va, st) {
+    let i2 = this.fc.byVA.get(va), pushed = false;
+    for (let n = 0; i2 && n < 6; n++) {
+      i2 = this.fc.byVA.get(i2.va + i2.len);
+      if (!i2 || i2.mn === "call") break;
+      const [d, s] = i2.ops;
+      if (i2.mn === "push" && d.t === "r" && d.r === "eax") pushed = true;
+      else if (i2.mn !== "push" && !(i2.mn === "lea" && d.r !== "eax") && !(i2.mn === "mov" && d.t === "r" && d.r !== "eax" && s.t === "m")) return false;
+    }
+    return pushed && i2?.mn === "call" && /^__vbaObjSet(Addref)?$/.test(this.callName(i2, st) ?? "");
+  }
   /** Pop n stack arguments (arg0 = top of stack). */
   popArgs(st, n, pop = true) {
     const out = [];
@@ -9256,7 +11588,7 @@ var NativeDecompiler = class {
   }
   pendingArgCount(st) {
     let n = 0;
-    while (st.slots.has(st.esp + n * 4) && st.esp + n * 4 < this.localsBottom && n < 32) n++;
+    while (st.slots.has(st.esp + n * 4) && st.esp + n * 4 < this.localsBottom && n < 32 && st.slots.get(st.esp + n * 4).k !== "reg") n++;
     return n;
   }
   /** Reconstruct a Variant argument passed by address (temp built in the frame). */
@@ -9267,45 +11599,116 @@ var NativeDecompiler = class {
       if (a.k === "a") return a.e;
       if (a.k === "c") return this.an.img.isMapped(a.v >>> 0) && a.v >>> 0 > this.an.img.imageBase ? this.lv(addr) : a;
       if (a.k === "m") return this.lv(addr);
+      if (a.k === "b") return this.element(addr, true) ?? addr;
       return addr;
     }
     const o = a.o;
+    if (o >= this.localsBottom && o < 0) this.variants.add(o);
     const vtE = st.slots.get(o);
+    if (vtE && isWhole(vtE)) return vtE;
     const vt = vtE ? unref(vtE) : void 0;
-    const valE = st.slots.get(o + 8);
+    const valE = this.current(st.slots.get(o + 8));
     if (vtE && vt && vt.k === "c") {
-      if (vtE.k === "ref") this.consumed.add(vtE.def);
-      const t = vt.v & 65535;
-      if (t === 10) return { k: "missing" };
-      if (t === 0) return RAW("Empty");
-      if (t === 1) return RAW("Null");
-      if (t & 16384) {
-        if (valE) return this.lv(valE);
+      const v = this.tagged(vt.v & 65535, valE, st.slots.get(o + 12));
+      if (v) {
+        if (vtE.k === "ref") this.consumed.add(vtE.def);
+        return v;
       }
-      if (t === 11 && valE) {
-        const v = unref(valE);
-        if (v.k === "c") return C(v.v ? -1 : 0, "bool");
-      }
-      if (valE) {
-        if (t === 5 || t === 7) {
-          const hi = st.slots.get(o + 12);
-          const lo = unref(valE), h = hi ? unref(hi) : void 0;
-          if (lo.k === "c" && h && h.k === "c") {
-            const dv = new DataView(new ArrayBuffer(8));
-            dv.setInt32(0, lo.v, true);
-            dv.setInt32(4, h.v, true);
-            return { k: "f", v: dv.getFloat64(0, true) };
-          }
-        }
-        return valE;
-      }
-    }
-    if (vtE && unref(vtE).k === "ref") {
-      return vtE;
     }
     if (vtE && vt && vt.k === "raw" && vt.t.startsWith("@variant:")) return vtE;
     return this.slotE(o);
   }
+  /** The value written to a field, instead of the field, when it is still what the field holds. */
+  current(e) {
+    for (let g = 0; g < 8 && e?.k === "ref"; g++) {
+      const d = e.def;
+      if (d.temp || this.isUser(d.dst) || !isPure(d.src) || !this.unchanged(d, this.stmts.length)) break;
+      e = d.src;
+    }
+    return e;
+  }
+  shown(e, depth = 0) {
+    if (depth > 24) return e;
+    const x2 = this.current(e) ?? e, f = (y) => this.shown(y, depth + 1);
+    return x2.k === "b" ? { ...x2, l: f(x2.l), r: f(x2.r) } : x2.k === "u" ? { ...x2, e: f(x2.e) } : x2.k === "call" ? { ...x2, args: x2.args.map(f) } : x2;
+  }
+  /** Does the value of an assignment read only what no statement up to `end` changes? */
+  unchanged(d, end) {
+    const from = d.idx ?? -1;
+    if (from < 0 || end - from > 400) return false;
+    const reads = /* @__PURE__ */ new Set();
+    let far = false;
+    walkE(d.src, (x2) => {
+      if (x2.k === "v") reads.add(x2.n);
+      else if (x2.k === "m") {
+        reads.add(printE(x2));
+        far = true;
+      } else if (x2.k === "ref") reads.add(printE(x2.def.dst));
+    });
+    if (!reads.size) return true;
+    for (let k = from + 1; k < end; k++) {
+      const t = this.stmts[k];
+      if (!t) return false;
+      if (t.k === "assign" && !t.temp && reads.has(printE(t.dst))) return false;
+      if (t.k === "text" && [...reads].some((n) => t.t.includes(n))) return false;
+      if (far && (t.k === "expr" || t.k === "assign" && t.dst.k !== "v")) return false;
+    }
+    return true;
+  }
+  /** Frame offsets whose address the runtime takes as a Variant, and the statements that write only their tag. */
+  variants = /* @__PURE__ */ new Set();
+  tags = /* @__PURE__ */ new Map();
+  /** Does the frame hold a Variant here? The runtime says so, or a tag that no plain variable has. */
+  isVariant(o, st) {
+    if (this.variants.has(o)) return true;
+    const tag = st.slots.get(o), val = st.slots.get(o + 8), t = tag && unref(tag), v = val && unref(val);
+    if (!t || !v || t.k !== "c") return false;
+    return t.v === 10 ? v.k === "c" && (v.v | 0) === MISSING : t.v >>> 14 === 1 && (t.v & 16383) <= 17 && v.k !== "c";
+  }
+  /** The value of a Variant from its tag and data, both as they are when it is read. */
+  tagged(t, valE, hiE) {
+    if ((t & 4095) === 10) return !valE || unref(valE).k !== "c" || (unref(valE).v | 0) === MISSING ? { k: "missing" } : void 0;
+    if (t === 0) return RAW("Empty");
+    if (t === 1) return RAW("Null");
+    if (!valE) return void 0;
+    if (t & 16384) {
+      const v2 = this.lv(valE);
+      if (!(t & 8192)) this.notePassed(v2, VT_NAMES2[t & 4095]);
+      return v2;
+    }
+    if (t & 8192) return valE;
+    const v = unref(valE), hi = hiE && unref(hiE);
+    if (v.k === "c") switch (t & 4095) {
+      case 2:
+        return C(v.v << 16 >> 16);
+      // a Variant keeps the type of the constant: 7 is an Integer, 7& a Long
+      case 3:
+        return C(v.v, v.t === "hex" ? "hex" : "long");
+      case 17:
+        return CALL("CByte", C(v.v & 255));
+      case 4: {
+        const n = single(v.v);
+        return n.k === "f" ? { ...n, t: "single" } : n;
+      }
+      case 5:
+        return hi?.k === "c" ? { k: "f", v: double(v.v, hi.v) } : void 0;
+      case 6:
+        return hi?.k === "c" ? this.pair(valE, hiE, true) : void 0;
+      case 7:
+        return hi?.k === "c" ? CALL("CDate", { k: "f", v: double(v.v, hi.v) }) : void 0;
+      case 11:
+        return C(v.v ? -1 : 0, "bool");
+      case 9:
+      case 13:
+        return v.v ? void 0 : V("Nothing");
+    }
+    return v.k === "s" ? v : valE;
+  }
+  /** A result that a test reads directly; it stays a statement when something else reads it too. */
+  consume(d) {
+    if (d.k === "assign") this.tested.add(d);
+  }
+  tested = /* @__PURE__ */ new Set();
   setFlagsRes(st, e) {
     st.flags = { k: "res", a: e };
   }
@@ -9314,6 +11717,7 @@ var NativeDecompiler = class {
     for (let k = 0; k < b.insns.length; k++) {
       const i2 = b.insns[k];
       this.nextInsn = b.insns[k + 1];
+      this.now = i2.va;
       try {
         this.execInsn(i2, st, b);
       } catch (e) {
@@ -9322,15 +11726,250 @@ var NativeDecompiler = class {
     }
     void img;
   }
-  writeReg(st, r, v) {
+  writeReg(st, r, v, sz, under) {
     const full = REG32[r];
     if (!full) return;
-    if (full === "esp" || full === "ebp") return;
+    if (full === "esp" || full === "ebp" && this.ebpFrame) return;
     st.regs[full] = v;
+    (st.at ??= {})[full] = { v, va: this.now, sn: this.stmtNo, sz: sz ?? sizeOf(r), under };
   }
-  execInsn(i2, st, b) {
+  /** An expression that holds a part of a value whose size nothing shows. The note stays with every copy of it. */
+  unsure(e) {
+    return Object.assign(e, { partial: true });
+  }
+  /** The sign that cdq leaves in edx: what it is the sign of, its bits after an And, and whether it was added to the value. */
+  signs = /* @__PURE__ */ new WeakMap();
+  /** The high half of x * M, with x added again when M does not fit in a Long, and the sign of such a quotient. */
+  high = /* @__PURE__ */ new WeakMap();
+  carry = /* @__PURE__ */ new WeakMap();
+  /** One step of a division by a constant: cdq; and edx, 3; add eax, edx; sar eax, 2 divides by 4. */
+  signStep(mn, l, r) {
+    const of = this.signs.get(unref(l)), by = this.signs.get(unref(r)), n = unref(r), u = unref(l), top = this.high.get(u);
+    const over = (h, s) => ({ k: "b", op: "\\", l: h.x, r: C(Math.round(2 ** (32 + s) / h.m)) });
+    const plain = (e) => e.k === "b" && e.op === "mulhi";
+    if (mn === "add" && top && top.m > 2 ** 31 && plain(u) && n === unref(top.x)) {
+      const e = { k: "b", op: "+", l, r };
+      this.high.set(e, top);
+      return e;
+    }
+    if (mn === "sar" && top && n.k === "c" && plain(u) === top.m < 2 ** 31) return over(top, n.v);
+    if (mn === "shr" && n.k === "c" && n.v === 31 && (top || u.k === "b" && u.op === "\\")) {
+      const e = { k: "b", op: "\\", l, r: C(2 ** 31 | 0) };
+      this.carry.set(e, u);
+      return this.unsure(e);
+    }
+    if (mn === "add") {
+      for (const [q, c] of [[u, n], [n, u]]) if (this.carry.get(c) === q) {
+        const h = this.high.get(q);
+        if (!h || plain(q) === h.m < 2 ** 31) return h ? over(h, 0) : q;
+      }
+    }
+    if (mn === "and" && of && !of.sum && of.bits === -1 && n.k === "c") {
+      const e = RAW("edx");
+      this.signs.set(e, { of: of.of, bits: n.v });
+      return e;
+    }
+    if (by && !by.sum && (mn === "sub" ? by.bits === -1 : mn === "add" && by.bits > 0) && unref(by.of) === unref(l)) {
+      const e = { k: "b", op: mn === "sub" ? "-" : "+", l, r };
+      this.signs.set(e, { of: l, bits: mn === "sub" ? 1 : by.bits, sum: true });
+      return e;
+    }
+    return mn === "sar" && of?.sum && n.k === "c" && 2 ** n.v === of.bits + 1 ? { k: "b", op: "\\", l: of.of, r: C(2 ** n.v) } : void 0;
+  }
+  /** Can the value not be negative? Then a shift to the right is a division. */
+  noSign(e, op, st) {
+    const u = unref(e);
+    return op.t === "r" && !!held(st, REG32[op.r])?.zx || this.isByte(e) || resultType(this.an, e) === "Byte" || u.k === "b" && u.op === "And" && [u.l, u.r].some((x2) => {
+      const c = unref(x2);
+      return c.k === "c" && c.v >= 0;
+    });
+  }
+  /** How many bytes the value has that an operand is, or is a part of. */
+  span(op, st) {
+    if (op.t === "r") {
+      const full = REG32[op.r], w = held(st, full), e = st.regs[full];
+      if (w) return w.sz;
+      return e && (this.isByte(e) || resultType(this.an, e) === "Byte") ? 1 : void 0;
+    }
+    if (op.t !== "m") return void 0;
+    const a = unref(this.addrOf(op, st));
+    if (a.k !== "sp") return void 0;
+    if (a.o < 0) return this.widths.get(a.o);
+    const t = signatureOf(this.f)?.params?.find((p) => p.offset === a.o + 4 && !p.byRef)?.type;
+    return t === "Byte" ? 1 : t === "Integer" || t === "Boolean" ? 2 : t === "Long" ? 4 : void 0;
+  }
+  /** The size of the value that a move brings into a register. A dword may be read where a Byte is stored. */
+  moved(mn, to, from, st) {
+    if (mn !== "mov") return from.sz;
+    if (from.t === "i") return void 0;
+    if (from.t === "r") return isHigh(from) ? 1 : Math.min(sizeOf(from.r), this.span(from, st) ?? 0) || void 0;
+    const a = unref(this.addrOf(from, st));
+    return a.k === "sp" && from.sz === 4 ? this.span(from, st) ?? 0 : from.sz;
+  }
+  /** The slot of the frame that a byte is a part of, and where in it. */
+  inSlot(o, st) {
+    const size = (q) => st.filled?.get(q) ?? (this.widths.get(q) === this.narrow.get(q) ? this.widths.get(q) : void 0) ?? 0;
+    for (let by = 0; by < 4; by++) {
+      const n = size(o - by);
+      if (n > by && (n === 2 || n === 4)) return { by, size: n };
+      if (n) return void 0;
+    }
+    return void 0;
+  }
+  /** An And, Or, Xor or test on one byte of a wider variable in the frame, as the instruction on the whole variable. */
+  longForm(i2, st) {
+    const [to, from] = i2.ops;
+    if (!/^(and|or|xor|test)$/.test(i2.mn) || to?.t !== "m" || to.sz !== 1 || from?.t !== "i") return i2;
+    const a = unref(this.addrOf(to, st)), part = a.k === "sp" && a.o < 0 ? this.inSlot(a.o, st) : void 0;
+    if (!part) return i2;
+    const bits2 = (from.v & 255) << 8 * part.by, v = i2.mn === "and" ? bits2 | ~(255 << 8 * part.by) : bits2;
+    return { ...i2, ops: [{ ...to, disp: (to.disp ?? 0) - part.by, sz: part.size }, { ...from, v: part.size === 2 ? v & 65535 : v >>> 0, sz: part.size }] };
+  }
+  /** One byte that is read from a wider variable in the frame. */
+  byteIn(op, st) {
+    const a = op.sz < 4 && op.t === "m" ? unref(this.addrOf(op, st)) : void 0, part = a?.k === "sp" && a.o < 0 ? this.inSlot(a.o, st) : void 0;
+    if (!part || part.size <= op.sz) return void 0;
+    const whole = this.load({ k: "sp", o: a.o - part.by }, part.size, st), u = unref(whole);
+    if (u.k === "c" || this.isBoolean(whole) || /^(Byte|Integer|Boolean)$/.test(resultType(this.an, whole) ?? "")) return void 0;
+    if (op.sz === 2) return this.unsure({ ...whole });
+    if (!part.by) return { k: "b", op: "And", l: whole, r: C(255) };
+    const e = { k: "b", op: "\\", l: { k: "b", op: "And", l: whole, r: C(255 << 8 * part.by | 0) }, r: C(2 ** (8 * part.by)) };
+    return part.by === 3 ? this.unsure(e) : e;
+  }
+  /** One operation on a part of a value, written for the whole value. */
+  partly(mn, op, whole, b, st) {
+    const sz = op.sz ?? 4, high = isHigh(op), u = unref(b), span = this.span(op, st), same = !high && span === sz;
+    if (sz > 2 || sz === 2 && span !== 4 || this.isBoolean(whole) || unref(whole).k === "c" || printE(whole) === "Me") return void 0;
+    const sum = mn === "add" || mn === "sub";
+    if (u.k !== "c" || sum && (high || (span ?? 1) > 1)) return span && span > sz ? this.unsure({ k: "b", op: PART[mn], l: high ? { k: "b", op: "And", l: whole, r: C(65280) } : whole, r: b }) : void 0;
+    const v = u.v & (sz === 1 ? 255 : 65535);
+    if (sum) return v ? { k: "b", op: PART[mn], l: whole, r: C(v) } : whole;
+    if (high && span === 1) return mn === "and" ? whole : held(st, REG32[op.r])?.zx && v < 128 ? { k: "b", op: PART[mn], l: whole, r: C(v << 8) } : this.unsure({ k: "b", op: PART[mn], l: whole, r: C(v << 8) });
+    const long = partOf(mn, v, sz, high, 4);
+    if (span === 2 && op.t === "r" && held(st, REG32[op.r])?.sx && partOf(mn, v, sz, high, 2) !== long) return this.unsure({ k: "b", op: PART[mn], l: whole, r: C(long) });
+    const c = same ? v : span ? partOf(mn, v, sz, high, span) : mn === "and" && !high && v < 128 ? v : partOf(mn, v, sz, high, 4);
+    if (same && (mn === "and" ? !v : mn === "or" && v === 255)) return C(v);
+    if (mn === "and" ? c === -1 || same && v === 255 : !c) return whole;
+    const e = { k: "b", op: PART[mn], l: whole, r: C(c) };
+    return span || !high && (mn !== "and" || v >= 128) || high && mn !== "and" && v < 128 ? e : this.unsure(e);
+  }
+  notes = /* @__PURE__ */ new Map();
+  // types that instructions give the parameters
+  varNotes = /* @__PURE__ */ new Map();
+  // and what they show about local and module variables
+  varUses = [];
+  // locals: which instruction showed it
+  /** The variable at an address in the frame, in the object or in the data of a module. */
+  variableAt(base, d = 0) {
+    const u = base && unref(base);
+    if (!u) return void 0;
+    if (u.k === "sp") {
+      const o = u.o + d;
+      return o < this.frameTop && o >= this.localsBottom ? this.slotName(o) : void 0;
+    }
+    if (u.k === "c") {
+      const va = u.v + d >>> 0, g = this.an.img.inImage(va) ? this.an.globals.get(va) ?? this.globalAt(va) : void 0;
+      return typeof g === "string" ? g : g?.k === "v" && g.n.startsWith("global_") ? g.n : void 0;
+    }
+    if (u.k === "a") {
+      const e = unref(u.e);
+      return !d && (e.k === "v" || e.k === "m" && printE(e.base) === "Me") ? printE(e) : void 0;
+    }
+    if (u.k === "v" && u.n === "Me") return d > 0 ? `m_${hex(d)}` : void 0;
+    if (u.k === "b" && u.op === "+" && printE(u.l) === "Me" && unref(u.r).k === "c") return `m_${hex(unref(u.r).v + d)}`;
+    return void 0;
+  }
+  noteVariables(i2, st) {
+    if (i2.mn === "call") {
+      for (const [at, fact] of HELPER_FACTS[this.callName(i2, st) ?? ""] ?? []) {
+        const n = this.variableAt(typeof at === "number" ? st.slots.get(st.esp + 4 * at) : st.regs[at]);
+        if (n) noteVar(this.varNotes, n, fact);
+      }
+      return;
+    }
+    i2.ops.forEach((o, k) => {
+      if (o.t !== "m" || o.idx || o.seg) return;
+      const full = o.base && REG32[o.base], fact = accessFact(i2, k, this.nextInsn);
+      const early = fact === "Dword" && this.inPrologue;
+      if (!fact) return;
+      const n = !full ? this.variableAt(C((o.disp ?? 0) >>> 0)) : this.variableAt(full === "ebp" && this.ebpFrame ? { k: "sp", o: -4 } : full === "esp" ? { k: "sp", o: st.esp } : st.regs[full], o.disp ?? 0);
+      if (!n) return;
+      if (!/^var_/.test(n)) {
+        if (!early) noteVar(this.varNotes, n, fact);
+        return;
+      }
+      const at = full === "ebp" && this.ebpFrame ? -4 + (o.disp ?? 0) : full === "esp" ? st.esp + (o.disp ?? 0) : void 0;
+      const held2 = at === void 0 ? void 0 : st.slots.get(at), change = k === 0 && /^(add|adc|sub|sbb|and|or|xor|inc|dec|neg|not|sh[lr]|sa[lr])$/.test(i2.mn), store = change || k === 0 && /^(mov|fi?stp?)$/.test(i2.mn);
+      if (change && held2?.k === "ref") this.varUses.push({ name: n, fact, from: held2.def.va, early });
+      this.varUses.push({ name: n, fact, from: store ? i2.va : held2?.k === "ref" ? held2.def.va : void 0, store, early });
+    });
+  }
+  /** What is known about the locals that the text shows. A temporary that was written into the
+   *  statement that uses it leaves no variable, and its slot may hold another type afterwards. */
+  localNotes() {
+    const gone = /* @__PURE__ */ new Set(), notes = new Map([...this.varNotes].filter(([n]) => /^var_/.test(n)).map(([n, s]) => [n, new Set(s)]));
+    for (const s of this.stmts) if (s.k === "assign" && s.inline && s.dst.k === "v") gone.add(s.dst.n + "@" + s.va);
+    for (const u of this.varUses) if (!u.early && !gone.has(u.name + "@" + u.from)) noteVar(notes, u.name, u.fact);
+    return notes;
+  }
+  /** All that shows the type of a local: its instructions, every value that a statement stores there, the
+   *  arguments that take its address and the loops that count with it. */
+  slotEvidence(lines, types) {
+    const facts = this.localNotes(), counters = this.counterTypes(lines), params = /* @__PURE__ */ new Map(), stored = /* @__PURE__ */ new Map();
+    const slots = new Map([...types.keys(), ...facts.keys(), ...this.passed.keys(), ...counters.keys()].map((n) => [n, { facts: facts.get(n), text: types.get(n), values: /* @__PURE__ */ new Set(), passed: this.passed.get(n), counter: counters.get(n) }]));
+    for (let o = 4; o < 4 + this.f.argBytes; o += 4) {
+      const p = paramType(this.an, this.f, o + 4, this.notes);
+      if (p.type) params.set(this.slotName(o), p.type);
+    }
+    for (const p of signatureOf(this.f)?.params ?? []) if (p.type && !p.array && p.offset !== void 0) params.set(this.slotName(p.offset - 4), p.type);
+    const known = (n) => {
+      const f = facts.get(n) ?? this.varNotes.get(n), t = f && decideType(f, types.get(n)?.type);
+      return params.get(n) ?? (f && sharedBy(f).length ? void 0 : t ? t.sure ? t.type : void 0 : types.get(n)?.unknown ? void 0 : types.get(n)?.type);
+    };
+    for (const u of this.varUses) {
+      const key2 = u.name + "@" + u.from, v = stored.get(key2) ?? { reads: /* @__PURE__ */ new Set() };
+      if (u.store) v.store = u.fact;
+      else v.reads.add(u.fact);
+      stored.set(key2, v);
+    }
+    const longs = new Set([...longData(this.an)].map((va) => this.variableAt(C(va))));
+    for (const s of this.stmts) {
+      const slot = s.k === "assign" && !s.inline && !s.temp && s.dst.k === "v" ? slots.get(s.dst.n) : void 0;
+      if (!slot || s.k !== "assign") continue;
+      const at = stored.get(printE(s.dst) + "@" + s.va), src = unref(s.src);
+      const type = s.vt ?? (s.set || src.k === "new" ? "Object" : this.isBoolean(s.src) ? "Boolean" : resultType(this.an, s.src) ?? (src.k === "m" ? known(printE(src)) : exprType(s.src, known)));
+      const four = at?.store === "Dword" && !this.doubles.has(s), open = !type || type === "Integer" || type === "Byte";
+      const whole = four && src.k === "f" ? "Single" : four && open && !this.pointers.has(s) && (integerMade(src) || longs.has(printE(src))) ? "Long" : void 0;
+      const kind = valueKind(at?.store, at?.reads ?? /* @__PURE__ */ new Set(), whole ?? type, src.k === "c" && src.t !== "bool" ? src.v | 0 : void 0);
+      if (kind) slot.values.add(kind);
+    }
+    return slots;
+  }
+  /** Classes that a Set statement shows for its target. */
+  noteClasses() {
+    for (const s of this.stmts) {
+      if (s.k !== "assign" || !s.set || !(s.dst.k === "v" || s.dst.k === "m")) continue;
+      const src = unref(s.src), cls = src.k === "new" ? src.cls : this.controlClassOf(s.src)?.name;
+      if (cls && src.k !== "c") noteVar(this.varNotes, printE(s.dst), "class " + cls);
+    }
+  }
+  fieldUses() {
+    return [...this.varNotes].filter(([n]) => /^m_[0-9A-F]+$|^global_|_var_/.test(n)).map(([name, facts]) => {
+      const t = decideType(facts), element = this.redimTypes.get(name), array = this.redimTypes.has(name);
+      return array ? { name, type: element ?? "", sure: !!element, array } : { name, type: t?.type ?? "", sure: !!t?.sure, array: false, other: t?.other };
+    });
+  }
+  execInsn(at, st, b) {
+    const [to, from] = at.ops, fill = from?.t === "i" && to.t === "m" && to.sz > 1 && (at.mn === "and" ? !from.v : at.mn === "or" && (to.sz === 2 ? (from.v & 65535) === 65535 : (from.v | 0) === -1));
+    const i2 = fill ? { ...at, mn: "mov" } : this.longForm(at, st);
+    this.noteVariables(i2, st);
+    if (this.f.argBytes) noteParams(this.notes, this.f.argBytes, this.ebpFrame, i2, st, this.nextInsn, i2.mn === "call" ? this.callName(i2, st) : void 0);
     const ops = i2.ops;
     const mn = i2.mn;
+    if (/^i?mul$/.test(mn) && ops.length === 1 && ops[0].sz === 1) {
+      this.writeReg(st, "ax", { k: "b", op: "*", l: st.regs.eax ?? RAW("eax"), r: byteOf(this.val(ops[0], st)) });
+      return;
+    }
     switch (mn) {
       case "push": {
         const v = this.val(ops[0], st, 4);
@@ -9349,17 +11988,39 @@ var NativeDecompiler = class {
       case "mov":
       case "movzx":
       case "movsx": {
-        const v = this.val(ops[1], st);
+        let v = this.val(ops[1], st);
+        if ((mn === "movzx" ? ops[1] : ops[0]).sz === 1 && (mn === "movzx" || ops[0].t === "m")) v = byteOf(v);
+        const from2 = ops[1].t === "r" && !isHigh(ops[1]) ? held(st, REG32[ops[1].r]) : void 0, cuts = !!from2 && ops[1].sz < (from2.sz ?? 0);
+        if (ops[0].t === "r" && !isHigh(ops[0]) && (cuts || from2?.sz === 2 && mn === "movzx") && unref(v).k !== "c" && !this.isBoolean(v))
+          v = mn === "movsx" && ops[1].sz === 2 || mn === "mov" && ops[1].sz === 2 ? this.unsure({ ...v }) : { k: "b", op: "And", l: v, r: C(ops[1].sz === 1 ? 255 : 65535) };
+        if (mn === "movsx" && ops[1].sz === 1 && unref(v).k !== "c" && !this.isBoolean(v)) v = this.unsure({ ...v });
+        if (ops[0].t === "m" && (cuts || from2?.rest && ops[0].sz === 4)) v = cuts ? { ...v } : this.unsure({ ...v });
         if (ops[0].t === "r") {
           if (REG32[ops[0].r] === "esp") {
             const s = unref(v);
             if (s.k === "sp") st.esp = s.o;
             return;
           }
-          if (REG32[ops[0].r] === "ebp") return;
-          this.writeReg(st, ops[0].r, v);
+          if (REG32[ops[0].r] === "ebp" && this.ebpFrame) return;
+          const old = st.regs[REG32[ops[0].r]];
+          if (isHigh(ops[0])) this.writeReg(st, ops[0].r, this.unsure(old ? { k: "b", op: "Or", l: old, r: { k: "b", op: "*", l: v, r: C(256) } } : { k: "b", op: "*", l: v, r: C(256) }), 2);
+          else {
+            const size = this.moved(mn, ops[0], ops[1], st), rest = ops[0].sz === 1 && !!old && unref(old).k !== "c";
+            this.writeReg(st, ops[0].r, v, size);
+            Object.assign(st.at[REG32[ops[0].r]] ?? {}, { rest: rest || mn === "mov" && ops[0].sz === 4 && from2?.rest, sx: mn === "movsx" && ops[1].sz === 2 || mn === "mov" && from2?.sx, zx: ops[1].sz === 1 && (mn === "movzx" || !!old && !rest && !unref(old).v) });
+          }
         } else if (ops[0].t === "m") {
-          this.store(this.addrOf(ops[0], st), v, st, i2.va, { sz: ops[0].sz });
+          if (this.numbered && ops[0].base === "ebp" && !ops[0].idx && ops[0].disp === -4 && ops[1].t === "i") {
+            this.stmtNo = ops[1].v;
+            return;
+          }
+          const at2 = this.addrOf(ops[0], st), slot = unref(at2);
+          if (slot.k === "sp") {
+            this.widths.set(slot.o, Math.max(this.widths.get(slot.o) ?? 0, ops[0].sz));
+            this.narrow.set(slot.o, Math.min(this.narrow.get(slot.o) ?? 8, ops[0].sz));
+            (st.filled ??= /* @__PURE__ */ new Map()).set(slot.o, ops[0].sz);
+          }
+          this.store(at2, v, st, i2.va, { sz: ops[0].sz, vt: ops[0].sz === 1 ? "Byte" : void 0 });
         }
         return;
       }
@@ -9370,6 +12031,7 @@ var NativeDecompiler = class {
           if (u.k === "sp") st.esp = u.o;
           return;
         }
+        if (u.k === "sp" && u.o >= 4) this.addressed.add(this.slotName(u.o));
         let v = a;
         if (u.k === "b" && u.op === "+" && unref(u.r).k === "c" && !(unref(u.l).k === "sp")) v = { k: "a", e: this.lv(a) };
         this.writeReg(st, ops[0].r, v);
@@ -9388,7 +12050,14 @@ var NativeDecompiler = class {
           return;
         }
         if (ops[0].t === "r" && ops[1]?.t === "r" && ops[0].r === ops[1].r) {
-          this.writeReg(st, ops[0].r, C(0));
+          const whole = st.regs[REG32[ops[0].r]], span = this.span(ops[0], st);
+          if (isHigh(ops[0]) && whole && unref(whole).k !== "c") {
+            const v = this.partly("and", ops[0], whole, C(0), st) ?? whole;
+            this.writeReg(st, ops[0].r, v, span ?? 4);
+            st.flags = { k: "res", a: v };
+            return;
+          }
+          this.writeReg(st, ops[0].r, C(0), void 0, ops[0].sz === 1 && (span ?? 0) > 1 ? whole : void 0);
           st.flags = { k: "res", a: C(0) };
           return;
         }
@@ -9408,32 +12077,54 @@ var NativeDecompiler = class {
             if (mn === "add") {
               for (let o = st.esp; o < st.esp + k.v; o += 4) st.slots.delete(o);
               st.esp += k.v;
-            } else if (mn === "sub") st.esp -= k.v;
+            } else if (mn === "sub") {
+              st.pushes = st.pushes.filter((o) => o >= st.esp);
+              st.esp -= k.v;
+            }
           }
           return;
         }
         if (mn === "imul" && ops.length === 1) {
           const x2 = this.val(ops[0], st);
           const m = unref(st.regs.eax ?? C(0));
-          st.regs.edx = m.k === "c" ? { k: "b", op: "mulhi", l: x2, r: m } : { k: "b", op: "*", l: x2, r: st.regs.eax ?? RAW("eax") };
-          st.regs.eax = { k: "b", op: "*", l: x2, r: st.regs.eax ?? RAW("eax") };
+          const by = unref(x2), a2 = st.regs.eax ?? RAW("eax");
+          const part = m.k === "c" ? { k: "b", op: "mulhi", l: x2, r: m } : by.k === "c" ? { k: "b", op: "mulhi", l: a2, r: by } : RAW("edx");
+          if (part.k === "b") this.high.set(part, { x: part.l, m: unref(part.r).v >>> 0 });
+          this.writeReg(st, "edx", part);
+          this.writeReg(st, "eax", { k: "b", op: "*", l: x2, r: a2 });
           return;
         }
         const a = this.val(ops[0], st);
         const bv = ops.length > 2 ? this.val(ops[2], st) : this.val(ops[1], st);
         const left = ops.length > 2 ? this.val(ops[1], st) : a;
         let res;
-        const ua = unref(left), ub = unref(bv);
-        if (mn === "sar" && ua.k === "b" && ua.op === "mulhi" && ub.k === "c") {
-          const M = unref(ua.r).k === "c" ? unref(ua.r).v >>> 0 : 1;
-          const d = Math.round(2 ** (32 + ub.v) / M);
-          res = { k: "b", op: "\\", l: ua.l, r: C(d) };
-        } else if (mn === "shr" && ub.k === "c" && ub.v === 31 && ua.k === "b" && ua.op === "\\") {
-          res = C(0);
-        } else if ((mn === "add" || mn === "sub" || mn === "or") && ub.k === "c" && ub.v === 0) {
+        const ua = unref(left), ub = unref(bv), was = ops[0].t === "r" ? held(st, REG32[ops[0].r]) : void 0;
+        const step = ops.length === 2 && ops[0].t === "r" && !isHigh(ops[0]) ? this.signStep(mn, left, bv) : void 0;
+        if (step) {
+          this.writeReg(st, ops[0].r, step);
+          st.flags = { k: "res", a: step };
+          return;
+        }
+        const whole = ops.length === 2 && ops[0].sz < 4 && PART[mn] ? this.partly(mn, ops[0], ops[0].t === "r" ? st.regs[REG32[ops[0].r]] ?? left : left, bv, st) : void 0;
+        if (whole) {
+          if (ops[0].t === "r") {
+            const { sx, zx, rest } = was ?? {};
+            this.writeReg(st, ops[0].r, whole, this.span(ops[0], st) ?? (isHigh(ops[0]) ? 4 : ops[0].sz));
+            Object.assign(st.at[REG32[ops[0].r]] ?? {}, { sx, zx, rest: rest || (mn === "add" || mn === "sub") && (sx || zx) });
+          } else this.store(this.addrOf(ops[0], st), whole, st, i2.va, { sz: ops[0].sz });
+          st.flags = mn === "sub" ? { k: "cmp", a: left, b: byteOf(bv) } : { k: "res", a: whole };
+          return;
+        }
+        if ((mn === "add" || mn === "sub" || mn === "or") && ub.k === "c" && ub.v === 0) {
+          res = left;
+        } else if (mn === "and" && ub.k === "c" && ub.v === 255 && this.isByte(left)) {
           res = left;
         } else if ((mn === "and" || mn === "or") && ua.k === "v" && ua.n === "Me") {
           res = ub.k === "c" && (ub.v === -2 || ub.v === 254 || ub.v === 4294967294) ? left : C(0);
+        } else if (mn === "or" && ub.k === "c" && ub.v === -1) {
+          res = C(-1);
+        } else if (mn === "and" && ub.k === "c" && ub.v === 255 && resultType(this.an, left) === "Byte") {
+          res = left;
         } else if (ua.k === "sp" && ub.k === "c" && (mn === "add" || mn === "sub")) {
           res = { k: "sp", o: ua.o + (mn === "add" ? ub.v : -ub.v) };
         } else if (ua.k === "c" && ub.k === "c") {
@@ -9448,8 +12139,13 @@ var NativeDecompiler = class {
           if (mn === "sub" && ub.k === "c" && ub.v < 0) res = { k: "b", op: "+", l: left, r: C(-ub.v) };
           if (mn === "add" && ub.k === "c" && ub.v < 0) res = { k: "b", op: "-", l: left, r: C(-ub.v) };
         }
-        if (ops[0].t === "r") this.writeReg(st, ops[0].r, res);
-        else if (ops[0].t === "m") this.store(this.addrOf(ops[0], st), res, st, i2.va, { sz: ops[0].sz });
+        if (/^s[ah][lr]$/.test(mn) && ops[0].t === "r" && unref(res).k !== "c" && (isHigh(ops[0]) || (this.span(ops[0], st) ?? 0) > ops[0].sz)) res = this.unsure({ ...res });
+        else if (/^s[ah]r$/.test(mn) && res.k === "b" && !(mn === "shr" && ops[0].sz === 1) && !this.noSign(left, ops[0], st)) res = this.unsure({ ...res });
+        if (ops[0].t === "r") {
+          this.writeReg(st, ops[0].r, res);
+          const more2 = ops[1]?.t === "r" && ops[1].sz === 4 ? held(st, REG32[ops[1].r]) : void 0;
+          if (unref(res).k !== "c" && !this.isBoolean(res) && (was?.rest || more2?.rest || ops[0].sz < 4 && (was?.sx || was?.zx && mn !== "and"))) Object.assign(st.at[REG32[ops[0].r]] ?? {}, { rest: true });
+        } else if (ops[0].t === "m") this.store(this.addrOf(ops[0], st), res, st, i2.va, { sz: ops[0].sz });
         st.flags = mn === "sub" ? { k: "cmp", a: left, b: bv } : { k: "res", a: res };
         return;
       }
@@ -9462,29 +12158,67 @@ var NativeDecompiler = class {
         let res;
         if (ua.k === "c") res = C(mn === "inc" ? ua.v + 1 : mn === "dec" ? ua.v - 1 : mn === "neg" ? -ua.v : ~ua.v);
         else res = mn === "inc" ? { k: "b", op: "+", l: a, r: C(1) } : mn === "dec" ? { k: "b", op: "-", l: a, r: C(1) } : mn === "neg" ? { k: "u", op: "-", e: a } : { k: "u", op: "Not", e: a };
-        if ((mn === "neg" || mn === "inc" || mn === "dec" || mn === "not") && isBoolE(a)) res = mn === "inc" || mn === "not" ? negate(a) : a;
-        if (ops[0].t === "r") this.writeReg(st, ops[0].r, res);
-        else this.store(this.addrOf(ops[0], st), res, st, i2.va, { sz: ops[0].sz });
+        if ((mn === "neg" || mn === "inc" || mn === "dec" || mn === "not") && isBoolE(a)) res = mn === "neg" ? a : negate(a);
+        if (ops[0].t === "r") {
+          const was = held(st, REG32[ops[0].r]), more2 = was?.rest || ops[0].sz < 4 && (was?.sx || was?.zx);
+          this.writeReg(st, ops[0].r, res);
+          if (more2 && unref(res).k !== "c" && !this.isBoolean(res)) Object.assign(st.at[REG32[ops[0].r]] ?? {}, { rest: true });
+        } else this.store(this.addrOf(ops[0], st), res, st, i2.va, { sz: ops[0].sz });
         st.flags = mn === "neg" ? { k: "neg", a } : { k: "res", a: res };
         return;
       }
-      case "cmp":
-        st.flags = { k: "cmp", a: this.val(ops[0], st), b: this.val(ops[1], st) };
+      case "cmp": {
+        const a = this.val(ops[0], st), c = this.val(ops[1], st), byte = ops[0].sz === 1 && !this.isBoolean(a) && !this.isBoolean(c);
+        const low = byte && ops[0].t === "r" && !isHigh(ops[0]) && unref(a).k !== "c" && (this.span(ops[0], st) ?? 1) > 1;
+        const half = ops[0].sz === 2 && ops[0].t === "r" && unref(a).k !== "c" && this.span(ops[0], st) === 4 && !this.isBoolean(a);
+        st.flags = { k: "cmp", a: low ? { k: "b", op: "And", l: a, r: C(255) } : byte ? byteOf(a) : half ? this.unsure({ ...a }) : a, b: byte ? byteOf(c) : c, sz: byte ? 1 : void 0 };
         return;
+      }
       case "test":
+        if (unref(st.regs.eax ?? C(0)) === STATUS && ops[0].t === "r" && REG32[ops[0].r] === "eax" && ops[1].t === "i") {
+          st.flags = ops[0].r === "ah" && st.fcmp ? { ...st.fcmp, fmask: ops[1].v } : { k: "none" };
+          return;
+        }
+        if (ops[0].sz === 1 && !this.isBoolean(this.val(ops[0], st))) {
+          const whole = ops[0].t === "r" ? st.regs[REG32[ops[0].r]] : this.val(ops[0], st), high = isHigh(ops[0]), wide = (this.span(ops[0], st) ?? 1) > 1;
+          const bits2 = ops[1].t === "i" ? (ops[1].v & 255) << (high ? 8 : 0) : ops[0].r === ops[1].r && wide ? 255 << (high ? 8 : 0) : 0;
+          if (bits2 && whole && unref(whole).k !== "c") {
+            st.flags = { k: "test", a: whole, b: C(bits2), sz: 1 };
+            return;
+          }
+        }
+        if (ops[0].sz === 2 && ops[0].t === "r" && this.span(ops[0], st) === 4) {
+          const a = this.val(ops[0], st);
+          if (unref(a).k !== "c" && !this.isBoolean(a)) {
+            st.flags = ops[1].t === "i" ? { k: "test", a, b: C(ops[1].v & 65535), sz: 4 } : { k: "test", a: this.unsure({ ...a }), b: this.val(ops[1], st), sz: 2 };
+            return;
+          }
+        }
         st.flags = { k: "test", a: this.val(ops[0], st), b: this.val(ops[1], st), sz: ops[0].sz };
         return;
       case "xchg": {
         const a = this.val(ops[0], st), c = this.val(ops[1], st);
         if (ops[0].t === "r") this.writeReg(st, ops[0].r, c);
         if (ops[1].t === "r") this.writeReg(st, ops[1].r, a);
+        for (const [o, v] of [[ops[0], c], [ops[1], a]]) if (o.t === "m") this.store(this.addrOf(o, st), v, st, i2.va, { sz: o.sz });
+        return;
+      }
+      case "cwde": {
+        const w = held(st, "eax");
+        if (w?.sz === 2) st.at.eax = { ...w, sx: true, rest: false };
         return;
       }
       case "cdq":
-      case "cwde":
-      case "cbw":
-      case "cwd":
+      case "cwd": {
+        const e = RAW("edx");
+        this.signs.set(e, { of: st.regs.eax ?? RAW("eax"), bits: -1 });
+        this.writeReg(st, "edx", e);
         return;
+      }
+      case "cbw":
+        if (st.regs.eax && unref(st.regs.eax).k !== "c") this.writeReg(st, "ax", this.unsure({ ...st.regs.eax }));
+        return;
+      // a Byte has no sign
       case "setne":
       case "sete":
       case "setg":
@@ -9497,6 +12231,7 @@ var NativeDecompiler = class {
       case "setbe": {
         const cond = this.condition(mn.slice(3), st);
         if (ops[0].t === "r") this.writeReg(st, ops[0].r, cond);
+        else this.store(this.addrOf(ops[0], st), cond, st, i2.va, { sz: 1 });
         return;
       }
       case "call":
@@ -9504,7 +12239,14 @@ var NativeDecompiler = class {
       case "ret": {
         const k = b.insns.indexOf(i2);
         const p = k > 0 ? b.insns[k - 1] : void 0;
-        if (p && (p.mn === "pop" && p.ops[0].r === "ebp" || p.mn === "leave")) this.retVals.push({ eax: st.regs.eax, va: i2.va, fpu: st.fpu?.length ? st.fpu[st.fpu.length - 1] : void 0 });
+        if (this.ebpFrame && !(p && (p.mn === "pop" && p.ops[0].r === "ebp" || p.mn === "leave"))) return;
+        const fpu = st.fpu.length ? st.fpu[0] : void 0, eax = st.regs.eax;
+        this.retVals.push({ eax, va: i2.va, fpu });
+        const via = this.shape.via;
+        if (!via) return;
+        const v = via === "st0" ? fpu : eax;
+        if (v && unref(v) !== STATUS) this.emit({ k: "assign", va: i2.va, dst: V(this.f.name, "result"), src: v });
+        else this.emit({ k: "comment", va: i2.va, t: `asm: the result is in ${via === "st0" ? "st(0)" : "eax"}` });
         return;
       }
       case "jmp":
@@ -9515,16 +12257,23 @@ var NativeDecompiler = class {
       case "int3":
         return;
       case "sahf":
-        st.flags = { ...st.flags, sahf: true };
+        st.flags = st.fcmp && unref(st.regs.eax ?? C(0)) === STATUS ? { ...st.fcmp, sahf: true } : { ...st.flags, sahf: true };
         return;
       case "stosd":
       case "stosb":
       case "stosw":
+        if (!this.inPrologue) this.emit({ k: "comment", va: i2.va, t: "asm: " + asmText(i2) });
         return;
       case "idiv":
       case "div": {
         const d = this.val(ops[0], st);
         const a = st.regs.eax ?? { k: "reg", r: "eax" };
+        if (ops[0].sz === 1) {
+          const by = byteOf(d);
+          this.writeReg(st, "al", { k: "b", op: "\\", l: a, r: by });
+          st.at.eax.hi = { k: "b", op: "Mod", l: a, r: by };
+          return;
+        }
         st.regs.edx = { k: "b", op: "Mod", l: a, r: d };
         st.regs.eax = { k: "b", op: "\\", l: a, r: d };
         return;
@@ -9533,7 +12282,8 @@ var NativeDecompiler = class {
         if (mn[0] === "f") return this.execFPU(i2, st);
         if (mn[0] === "j" || mn.startsWith("loop")) return;
         if (ops[0]?.t === "r") this.writeReg(st, ops[0].r, RAW(`${mn}(...)`));
-        this.cur.push({ k: "comment", va: i2.va, t: `asm: ${mn}` });
+        if (/^(mul|lods[bwd]|xlatb|cpuid|rdtsc|cmpxchg\w*)$/.test(mn)) for (const r of ["eax", "edx"]) this.writeReg(st, r, RAW(r));
+        this.emit({ k: "comment", va: i2.va, t: "asm: " + asmText(i2) });
     }
     void b;
   }
@@ -9550,7 +12300,10 @@ var NativeDecompiler = class {
       }
       if (op.t === "m" && op.sz === 4 && !int) {
         const a = unref(this.addrOf(op, st));
-        if (a.k === "c" && this.an.img.isMapped(a.v) && !this.an.globals.has(a.v)) return { k: "f", v: this.an.img.f32(a.v) };
+        if (a.k === "c" && this.an.img.isMapped(a.v) && !this.an.globals.has(a.v)) return single(this.an.img.u32(a.v));
+        if (a.k === "sp") this.singles.add(this.slotName(a.o));
+        const v = this.val(op, st), u = unref(v);
+        return u.k === "c" && u.v ? single(u.v) : v;
       }
       return this.val(op, st);
     };
@@ -9560,20 +12313,24 @@ var NativeDecompiler = class {
         a = st.fpu[1] ?? RAW("st1");
         b = top();
         st.fpu.shift();
-        st.fpu[0] = rev2 ? { k: "b", op, l: b, r: a } : { k: "b", op, l: a, r: b };
+        st.fpu[0] = rev2 ? { k: "b", op, l: b, r: a, by: "fpu" } : { k: "b", op, l: a, r: b, by: "fpu" };
         return;
       }
       if (ops.length === 1 && ops[0].t === "m") {
         a = top();
         b = mem(ops[0], mn.startsWith("fi"));
-        st.fpu[0] = rev2 ? { k: "b", op, l: b, r: a } : { k: "b", op, l: a, r: b };
+        st.fpu[0] = rev2 ? { k: "b", op, l: b, r: a, by: "fpu" } : { k: "b", op, l: a, r: b, by: "fpu" };
         return;
       }
       const di = ops[0].t === "r" ? Number(ops[0].r[3]) : 0;
       const si = ops[1] ? Number(ops[1].r[3]) : 0;
       a = st.fpu[di] ?? RAW(`st${di}`);
       b = st.fpu[si] ?? RAW(`st${si}`);
-      st.fpu[di] = rev2 ? { k: "b", op, l: b, r: a } : { k: "b", op, l: a, r: b };
+      if (op === "+" && di === si) {
+        op = "*";
+        b = C(2);
+      }
+      st.fpu[di] = rev2 ? { k: "b", op, l: b, r: a, by: "fpu" } : { k: "b", op, l: a, r: b, by: "fpu" };
       if (pop) st.fpu.shift();
     };
     switch (mn) {
@@ -9597,8 +12354,16 @@ var NativeDecompiler = class {
       case "fist":
       case "fistp": {
         const v = top();
+        if (mn[1] === "s" && ops[0].t === "m" && ops[0].sz === 4) this.singles.add(printE(this.lv(this.addrOf(ops[0], st))));
         if (ops[0].t === "m") this.store(this.addrOf(ops[0], st), v, st, i2.va, { sz: ops[0].sz, vt: i2.mn.startsWith("fi") ? ops[0].sz === 2 ? "Integer" : ops[0].sz === 8 ? "Currency" : "Long" : ops[0].sz === 8 ? "Double" : ops[0].sz === 4 ? "Single" : void 0 });
-        else if (ops[0].t === "r") st.fpu[Number(ops[0].r[3])] = v;
+        else if (ops[0].t === "r") {
+          st.fpu[Number(ops[0].r[3])] = v;
+          let calls = false;
+          if (mn === "fstp" && ops[0].r === "st(0)" && (v.k === "b" || v.k === "u" || v.k === "call")) walkE(v, (x2) => {
+            if (x2.k === "ref" && !isPure(x2)) calls = true;
+          });
+          if (calls) this.emit({ k: "assign", va: i2.va, dst: V(`tmp${++this.tmpCounter}`), src: v });
+        }
         if (mn.endsWith("p")) st.fpu.shift();
         return;
       }
@@ -9660,6 +12425,7 @@ var NativeDecompiler = class {
         const a = top();
         const b = ops.length && ops[ops.length - 1].t === "m" ? mem(ops[ops.length - 1], mn.startsWith("fi")) : st.fpu[ops.length ? Number(ops[ops.length - 1].r[3]) : 1] ?? RAW("st1");
         st.flags = { k: "fcmp", a, b, sahf: mn.endsWith("i") || mn.endsWith("ip") };
+        st.fcmp = { k: "fcmp", a, b };
         if (mn.endsWith("pp")) {
           st.fpu.shift();
           st.fpu.shift();
@@ -9667,12 +12433,12 @@ var NativeDecompiler = class {
         return;
       }
       case "ftst":
-        st.flags = { k: "fcmp", a: top(), b: { k: "f", v: 0 } };
+        st.flags = st.fcmp = { k: "fcmp", a: top(), b: { k: "f", v: 0 } };
         return;
       case "fnstsw":
       case "fstsw":
+        if (ops[0]?.t !== "m") st.regs.eax = STATUS;
         return;
-      // status word -> ax: flags stay in fcmp form
       case "fnstcw":
       case "fldcw":
       case "fwait":
@@ -9682,6 +12448,7 @@ var NativeDecompiler = class {
         return;
       default:
         st.fpu[0] = RAW(`${mn}(...)`);
+        this.emit({ k: "comment", va: i2.va, t: "asm: " + asmText(i2) });
     }
   }
   /** Build the condition (as a VB boolean expression) for a jcc suffix. */
@@ -9689,15 +12456,25 @@ var NativeDecompiler = class {
     const f = st.flags;
     const B = (op, a, b) => this.simplifyCmp(op, a, b);
     const ops = { e: "=", z: "=", ne: "<>", nz: "<>", l: "<", b: "<", le: "<=", be: "<=", g: ">", a: ">", ge: ">=", ae: ">=", nl: ">=", nb: ">=", ng: "<=", na: "<=", nle: ">", nbe: ">", nge: "<", nae: "<", c: "<", nc: ">=" };
+    const signed = f.sz === 1 && /^(s|ns|l|ge|nl|nge|le|g|ng|nle)$/.test(cc), sign = (e, bit) => /^(s|l|nge)$/.test(cc) ? B("<>", { k: "b", op: "And", l: e, r: C(bit) }, C(0)) : B("=", { k: "b", op: "And", l: e, r: C(bit) }, C(0));
+    if (f.k === "cmp" && signed) {
+      const a = unref(f.a), zero = unref(f.b), whole = a.k === "b" && a.op === "And" && unref(a.r).k === "c" && unref(a.r).v === 255 ? a.l : f.a;
+      return zero.k === "c" && !zero.v && /^(s|ns|l|ge|nl|nge)$/.test(cc) ? sign(whole, 128) : B(ops[cc] ?? (cc === "s" ? "<" : ">="), this.unsure({ ...f.a }), f.b);
+    }
     if (f.k === "cmp" && ops[cc]) return B(ops[cc], f.a, f.b);
     if (f.k === "test") {
       const a = f.a, b = f.b;
       const same = printE(a) === printE(b);
+      if (signed) {
+        const m = unref(b), bit = m.k === "c" && !(m.v & 255) ? 32768 : 128, e = same || m.k === "c" ? a : { k: "b", op: "And", l: a, r: b };
+        if (/^(s|ns|l|ge|nl|nge)$/.test(cc) && (m.k !== "c" || m.v & bit)) return sign(e, bit);
+        return B(ops[cc] ?? (cc === "s" ? "<" : ">="), this.unsure({ k: "b", op: "And", l: a, r: b }), C(0));
+      }
       if (same && f.sz === 2 && (cc === "e" || cc === "z" || cc === "ne" || cc === "nz")) {
         const u = unref(a);
         if (u.k === "call" || u.k === "mc" || u.k === "v") {
-          if (a.k === "ref") this.consumed.add(a.def);
-          return cc === "ne" || cc === "nz" ? a : negate(a);
+          if (a.k === "ref") this.consume(a.def);
+          return B(cc === "ne" || cc === "nz" ? "<>" : "=", a, C(0));
         }
       }
       const base = same ? a : { k: "b", op: "And", l: a, r: b };
@@ -9718,7 +12495,13 @@ var NativeDecompiler = class {
         if (m === 65) return B(z ? ">" : "<=", f.a, f.b);
         if (m === 64) return B(z ? "<>" : "=", f.a, f.b);
         if (m === 1 || m === 5) return B(z ? ">=" : "<", f.a, f.b);
-        if (m === 68) return B(z ? "=" : "<>", f.a, f.b);
+        const p = cc === "p" || cc === "pe", np = cc === "np" || cc === "po";
+        if (p || np) {
+          if (m === 65) return B(p ? ">" : "<=", f.a, f.b);
+          if (m === 68) return B(p ? "<>" : "=", f.a, f.b);
+          if (m === 5) return B(p ? ">=" : "<", f.a, f.b);
+        }
+        if (m === 68) return B(z ? "<>" : "=", f.a, f.b);
       }
     }
     if (f.k === "res" && f.a) {
@@ -9735,21 +12518,93 @@ var NativeDecompiler = class {
   /** Comparisons against 0 of comparator/boolean results become direct relations. */
   simplifyCmp(op, a, b) {
     const ua = unref(a), ub = unref(b);
-    if (a.k === "ref" && (ua.k === "call" && (ua.cmp0 || ua.bool) || ua.k === "b" && ["=", "<>", "<", ">", "<=", ">=", "Is", "Like"].includes(ua.op)) && ub.k === "c" && ub.v === 0) this.consumed.add(a.def);
+    if (a.k === "ref" && (ua.k === "call" && (ua.cmp0 || ua.bool) || ua.k === "b" && ["=", "<>", "<", ">", "<=", ">=", "Is", "Like"].includes(ua.op)) && ub.k === "c" && ub.v === 0) this.consume(a.def);
     if (ub.k === "c" && ub.v === 0 && ua.k === "call") {
-      if (ua.cmp0 && (op === "=" || op === "<>")) {
-        const [l, r] = ua.args;
-        const rel = ua.cmp0;
-        const rr = { k: "b", op: rel, l, r };
-        return op === "=" ? rr : negate(rr);
-      }
+      if (ua.cmp0 && ["=", "<>", "<", ">", "<=", ">="].includes(op)) return { k: "b", op, l: ua.args[0], r: ua.args[1] };
       if (ua.bool && (op === "=" || op === "<>")) return op === "<>" ? a : negate(a);
     }
-    if (ub.k === "c" && ub.v === 0 && ua.k === "b" && ["=", "<>", "<", ">", "<=", ">=", "And", "Or", "Like", "Is"].includes(ua.op) && (op === "=" || op === "<>")) {
-      return op === "<>" ? a : negate(a);
+    if (ub.k === "c" && ub.v === 0 && (op === "=" || op === "<>") && ua.k !== "c" && (this.isBoolean(ua) || resultType(this.an, a) === "Boolean")) return op === "<>" ? a : negate(a);
+    if (ub.k === "c" && ua.k === "u" && ua.op === "Not") {
+      const flip = { "<": ">", "<=": ">=", ">": "<", ">=": "<=", "=": "=", "<>": "<>" };
+      return { k: "b", op: flip[op] ?? op, l: ua.e, r: C(~ub.v) };
     }
-    if (ub.k === "c" && ub.v === 0 && ua.k === "u" && ua.op === "Not" && (op === "=" || op === "<>")) return op === "<>" ? a : negate(a);
     return { k: "b", op, l: a, r: b };
+  }
+  /** Variables whose address goes out as a declared type: in a Variant that points at them, or to a ByRef
+   *  parameter. VB takes only a variable of exactly this type there. */
+  passed = /* @__PURE__ */ new Map();
+  notePassed(e, type) {
+    const v = e.k === "ref" ? e.def.dst : e;
+    if (!type || v.k !== "v" || !/^var_[0-9A-F]+$/.test(v.n)) return;
+    noteVar(this.passed, v.n, type);
+  }
+  /** The variables that all uses pass as one type. */
+  passedAs() {
+    return new Map([...this.passed].filter(([, s]) => s.size === 1).map(([n, s]) => [n, [...s][0]]));
+  }
+  noteByRef(x2) {
+    const f = (x2.k === "call" || x2.k === "mc") && x2.target !== void 0 ? this.an.funcByVA.get(x2.target) : void 0;
+    const params = f && signatureOf(f)?.params;
+    if (params && (x2.k === "call" || x2.k === "mc") && params.length >= x2.args.length) x2.args.forEach((a, k) => {
+      const p = params[k];
+      if (p.byRef && !p.array && PASSED.test(p.type)) this.notePassed(a, p.type);
+    });
+  }
+  /** Names that hold a Boolean: declared, assigned from a comparison or combined with one. */
+  booleans = /* @__PURE__ */ new Set();
+  isBoolean(e, depth = 0) {
+    const u = unref(e);
+    if (isBoolE(u)) return true;
+    if (depth > 200) return false;
+    if (u.k === "c") return u.t === "bool";
+    if (u.k === "b") return /^(And|Or|Xor|Eqv|Imp)$/.test(u.op) && this.isBoolean(u.l, depth + 1) && this.isBoolean(u.r, depth + 1);
+    if (u.k === "u") return u.op === "Not" && this.isBoolean(u.e, depth + 1);
+    if (u.k === "v") return this.booleans.has(u.n);
+    if (u.k !== "call" && u.k !== "mc") return false;
+    const f = u.target !== void 0 ? this.an.funcByVA.get(u.target) : void 0;
+    return BOOLEAN_GETS.has(u) || !!f && signatureOf(f)?.returns === "Boolean";
+  }
+  noteBooleans() {
+    const yes = /* @__PURE__ */ new Set(), no = /* @__PURE__ */ new Set();
+    const sig = this.f.signature;
+    for (const p of sig?.params ?? []) if (p.offset !== void 0) (p.type === "Boolean" ? yes : no).add(this.slotName(p.offset - 4));
+    for (const p of this.f.eventParams ?? []) {
+      const m = /^(\w+) As (\w+)/.exec(p.replace(/^By(Val|Ref) /, ""));
+      if (m) (m[2] === "Boolean" ? yes : no).add(m[1]);
+    }
+    const other = (e) => {
+      const u = unref(e);
+      if (u.k === "v") yes.add(u.n);
+    };
+    const visit = (e) => walkE(e, (x2) => {
+      if (x2.k !== "b") {
+        this.noteByRef(x2);
+        return;
+      }
+      const l = unref(x2.l), r = unref(x2.r);
+      if (/^(And|Or|Xor|Eqv|Imp)$/.test(x2.op)) {
+        if (isBoolE(l)) other(r);
+        if (isBoolE(r)) other(l);
+      } else if (/^[-+*\/\\]$|^Mod$/.test(x2.op)) {
+        for (const u of [l, r]) if (u.k === "v") no.add(u.n);
+      }
+      if (/^[<>=]/.test(x2.op) && r.k === "c" && r.v && r.v !== -1 && l.k === "v") no.add(l.n);
+    });
+    for (const s of this.stmts) {
+      if (s.k === "expr") visit(s.e);
+      if (s.k !== "assign") continue;
+      visit(s.src);
+      const u = unref(s.src);
+      if (s.dst.k !== "v" || s.temp) continue;
+      if (isBoolE(u)) yes.add(s.dst.n);
+      else if (u.k === "f" || u.k === "s" || u.k === "c" && u.v && u.v !== -1) no.add(s.dst.n);
+    }
+    for (const [, c] of this.blockCond) if (c) visit(c.cond);
+    for (const [n, t] of this.passedAs()) if (t === "Boolean") {
+      yes.add(n);
+      no.delete(n);
+    } else no.add(n);
+    this.booleans = new Set([...yes].filter((n) => !no.has(n)));
   }
   execCall(i2, st) {
     const o = i2.ops[0];
@@ -9758,10 +12613,12 @@ var NativeDecompiler = class {
     const va = i2.va;
     st.flags = { k: "none" };
     if (rtName) {
+      if (this.arrayCall(rtName, st, va)) return;
       const ctx = this.rtCtx(st, va);
+      this.pairResult = void 0;
       runtimeCall(rtName, ctx);
       st.regs.ecx = st.regs.ecx && this.isStable(st.regs.ecx) ? st.regs.ecx : void 0;
-      st.regs.edx = void 0;
+      st.regs.edx = this.pairResult ? HIGH : void 0;
       return;
     }
     if (o.t === "j") {
@@ -9777,26 +12634,49 @@ var NativeDecompiler = class {
       if (f) {
         let n3 = f.argBytes / 4;
         if (!f.argBytes) n3 = this.pendingArgCount(st);
-        const rawArgs = this.groupVariants(this.popArgs(st, n3), st);
+        const rawArgs = this.takeArgs(st, n3, f);
         const args3 = rawArgs.map((a) => this.byRefArg(a, st));
         let callArgs = args3;
         let name = f.name;
+        let instance;
+        const shape = resultShape(this.an, f);
         if (f.obj >= 0 && f.obj !== this.f.obj) name = this.an.project.objects[f.obj].name + "." + f.name;
         if ((f.kind === "method" || f.kind === "event") && f.obj >= 0 && this.an.project.objects[f.obj].kind !== "Module") {
           const me = args3[0];
           callArgs = args3.slice(1);
           if (me && printE(me) === "Me") name = f.name;
+          else if (me && (this.names(me) || unref(me).k === "mc")) instance = me;
+          const accessor = accessorKind(f);
+          if (me && callArgs.length && (accessor === "let" || accessor === "set")) {
+            callArgs = typedArgs(callArgs, f);
+            const src = callArgs.pop();
+            this.emit({ k: "assign", va, dst: { k: "mc", o: me, n: f.name, args: callArgs, kind: "get" }, src, set: accessor === "set" });
+            st.regs.eax = C(0);
+            return;
+          }
           if (callArgs.length && hasHiddenRet(this.an, f)) {
             const outAddr = rawArgs[rawArgs.length - 1];
-            callArgs = callArgs.slice(0, -1);
+            callArgs = typedArgs(callArgs.slice(0, -1), f);
             if (outAddr) {
-              this.store(outAddr, { k: "call", f: name, args: callArgs, target: t }, st, va);
+              this.store(outAddr, instance ? { k: "mc", o: instance, n: f.name, args: callArgs, kind: accessor ?? "method", target: t } : { k: "call", f: name, args: callArgs, target: t }, st, va);
               st.regs.eax = C(0);
               return;
             }
           }
+        } else if (shape.out === 8 && rawArgs.length) {
+          const out = rawArgs[0];
+          this.store(out, { k: "call", f: name, args: typedArgs(args3.slice(1), f), target: t }, st, va, { vt: "Variant" });
+          st.regs.eax = out;
+          st.regs.ecx = st.regs.edx = void 0;
+          return;
         }
-        this.callResult(st, { k: "call", f: name, args: callArgs, target: t }, va);
+        callArgs = typedArgs(callArgs, f);
+        this.callResult(st, instance ? { k: "mc", o: instance, n: f.name, args: callArgs, kind: accessorKind(f) ?? "method", target: t } : { k: "call", f: name, args: callArgs, target: t }, va);
+        if (shape.via === "st0") {
+          st.fpu.unshift(st.regs.eax);
+          st.regs.eax = void 0;
+        }
+        if (shape.via === "pair") st.regs.edx = HIGH;
         return;
       }
       const n2 = this.pendingArgCount(st);
@@ -9811,26 +12691,38 @@ var NativeDecompiler = class {
       let objE = thisArg;
       if (vt.k === "m" && vt.off === 0) objE = vt.base;
       const r = this.resolveVCall(va, objE, off);
+      if (!r.ctl && r.params === void 0 && r.target === void 0 && off >= 760 && this.givesObject(va, st)) {
+        r.ctl = true;
+        r.params = 0;
+      }
+      {
+        const o2 = slotNumber(objE), own = o2 !== void 0 ? ownCopies(this.an, this.f).slots.get(o2 + 4) : void 0;
+        const cls = own && this.ifaceFor(va, objE).projObj;
+        if (own && cls) note(this.notes, own.param - 4, "class " + cls.name);
+      }
       let n2;
       if (r.params !== void 0) n2 = 1 + r.params;
       else n2 = Math.max(1, this.pendingArgCount(st));
-      const args2 = this.popArgs(st, n2);
-      const rest = args2.slice(1);
       const target = r.target;
+      const callee = target !== void 0 ? this.an.funcByVA.get(target) : void 0;
+      const args2 = this.takeArgs(st, n2, callee);
+      const rest = args2.slice(1), named = (a) => typedArgs(a.map((x2) => this.byRefArg(x2, st)), callee);
       if (r.ctl) {
         st.regs.eax = { k: "mc", o: objE, n: r.name, args: [], kind: "get" };
         return;
       }
       if (r.kind === "get") {
         const out = rest.pop();
-        const e2 = { k: "mc", o: objE, n: r.name, args: rest.map((a) => this.byRefArg(a, st)), kind: "get", target };
+        const e2 = { k: "mc", o: objE, n: r.name, args: named(rest), kind: "get", target };
+        if (/Boolean/.test(r.types?.[r.types.length - 1] ?? "")) BOOLEAN_GETS.add(e2);
         if (out) this.store(out, e2, st, va);
         st.regs.eax = C(0);
         return;
       }
       if (r.kind === "let" || r.kind === "set") {
-        const valArg = rest.pop();
-        let v = valArg ? this.byRefArg(valArg, st) : RAW("?");
+        const values = named(rest);
+        rest.pop();
+        let v = values[values.length - 1] ?? RAW("?");
         const ty = r.types?.[r.types.length - 1] ?? "";
         const uv = unref(v);
         if (/Boolean/.test(ty) && uv.k === "c") v = C(uv.v ? -1 : 0, "bool");
@@ -9846,21 +12738,21 @@ var NativeDecompiler = class {
       const tf = target !== void 0 ? this.an.funcByVA.get(target) : void 0;
       if (tf && rest.length && hasHiddenRet(this.an, tf)) {
         const out = rest.pop();
-        const e2 = { k: "mc", o: objE, n: r.name, args: rest.map((a) => this.byRefArg(a, st)), kind: "method", target };
+        const e2 = { k: "mc", o: objE, n: r.name, args: named(rest), kind: "method", target };
         this.store(out, e2, st, va);
         st.regs.eax = C(0);
         return;
       }
       if (/^Method_/.test(r.name) && rest.length) {
         const last = unref(rest[rest.length - 1]);
-        if (last.k === "sp" && this.freedSlots.has(last.o) && last.o >= this.localsBottom) {
+        if (last.k === "sp" && this.freedSlots.has(last.o) && last.o >= this.localsBottom && !this.filled(last.o, st)) {
           const out = rest.pop();
           this.store(out, { k: "mc", o: objE, n: r.name, args: rest.map((a) => this.byRefArg(a, st)), kind: rest.length ? "method" : "get", target }, st, va);
           st.regs.eax = C(0);
           return;
         }
       }
-      const e = { k: "mc", o: objE, n: r.name, args: rest.map((a) => this.byRefArg(a, st)), kind: "method", target };
+      const e = { k: "mc", o: objE, n: r.name, args: named(rest), kind: "method", target };
       this.emit({ k: "expr", va, e });
       st.regs.eax = C(0);
       return;
@@ -9869,42 +12761,71 @@ var NativeDecompiler = class {
     const args = this.popArgs(st, n);
     this.callResult(st, { k: "call", f: `CallPtr_${printE(this.val(o, st)).replace(/\W+/g, "_")}`, args }, va);
   }
-  /** Collapse 16-byte by-value Variants (4 stack dwords) into a single argument. */
-  groupVariants(args, st) {
+  /** Is this a variable or a member of one, so that a method can be called on it? */
+  names(e) {
+    const v = e.k === "ref" ? e.def.dst : e;
+    return v.k === "v" && /^(?!__tmp|Nothing$|Empty$|Null$)[A-Za-z_][\w.]*$/.test(v.n) || v.k === "m" && !/[?]/.test(printE(v));
+  }
+  /** A Variant that has a tag and data before the call is an argument, not the place of the result. */
+  filled(o, st) {
+    const tag = st.slots.get(o), t = tag && unref(tag);
+    return !!t && t.k === "c" && t.v !== 0 && st.slots.has(o + 8) && this.isVariant(o, st);
+  }
+  /** Real constants and 8-byte values passed as dwords; reals: what the callee does with them, money: which are Currency. */
+  realArgs(args, reals, from, money) {
     const out = [];
-    const VT = /* @__PURE__ */ new Set([2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 17, 16392, 16387, 16396, 16386, 16395, 8200, 8204]);
     for (let k = 0; k < args.length; k++) {
+      const a = args[k], u = unref(a), size = reals.get(from + k * 4), up = args[k + 1];
+      if (a === HIGH) continue;
+      if (size === 4 && u.k === "c" && realBits(u.v)) {
+        out.push(single(u.v));
+        continue;
+      }
+      if (size === 8 && up) {
+        out.push(this.pair(a, up, money?.has(from + k * 4)));
+        k++;
+        continue;
+      }
+      out.push(a);
+    }
+    return out;
+  }
+  /** The arguments of a call: a by-value Variant (four dwords written, not pushed) and an 8-byte real are one value each. */
+  takeArgs(st, n, callee) {
+    const reals = new Map(callee ? realParams(this.an, callee) : []);
+    const sig = callee && callee.signature;
+    for (const p of sig?.params ?? []) if (!p.byRef && p.offset !== void 0) {
+      const size = { Single: 4, Double: 8, Date: 8 }[p.type];
+      if (size) reals.set(p.offset, size);
+    }
+    const base = st.esp, pushed = new Set(st.pushes), money = callee && currencyParams(this.an, callee);
+    for (const p of money ?? []) reals.set(p, 8);
+    return this.realArgs(this.groupVariants(this.popArgs(st, n), base, pushed, callee && variantParams(this.an, callee)), reals, 8, money);
+  }
+  /** Collapse 16-byte by-value Variants (4 stack dwords) into the first of the four; the others become HIGH. */
+  groupVariants(args, base, pushed, known) {
+    const out = [...args];
+    for (let k = 0; k + 3 < args.length; k++) {
+      if (pushed.has(base + 4 * k) && !known?.has(8 + 4 * k)) continue;
       const a = unref(args[k]);
-      if (k + 3 < args.length) {
-        if (a.k === "c" && VT.has(a.v & 65535)) {
-          const t = a.v & 65535;
-          for (let j = 0; j < 4; j++) {
-            const x2 = args[k + j];
-            if (x2.k === "ref" && j !== 2) this.consumed.add(x2.def);
-          }
-          const v = args[k + 2];
-          if (t === 10) out.push({ k: "missing" });
-          else if (t === 11) {
-            const u = unref(v);
-            out.push(u.k === "c" ? C(u.v ? -1 : 0, "bool") : v);
-          } else if (t & 16384) out.push(this.lv(v));
-          else out.push(v);
-          k += 3;
-          continue;
-        }
-        const names = [0, 1, 2, 3].map((j) => {
-          const x2 = unref(args[k + j]);
-          return x2.k === "v" ? x2.slot : void 0;
-        });
-        if (names[0] && names.every((n, j) => n && Number(n.slice(5)) === Number(names[0].slice(5)) + 4 * j)) {
-          out.push(this.slotE(Number(names[0].slice(5))));
-          k += 3;
-          continue;
+      const at = [0, 1, 2, 3].map((j) => {
+        const x2 = args[k + j], d = x2.k === "ref" ? x2.def.dst : x2;
+        return d.k === "v" && d.slot?.startsWith("slot:") ? Number(d.slot.slice(5)) : NaN;
+      });
+      let v;
+      if (at.every((n, j) => n === at[0] + 4 * j) && (isWhole(args[k]) || a.k !== "c")) v = isWhole(args[k]) ? args[k] : this.slotE(at[0]);
+      else if (a.k === "c" && a.v >= 0 && (a.v & 4095) <= 17) {
+        v = this.tagged(a.v & 65535, args[k + 2], args[k + 3]);
+        if (v) for (const j of [0, 1, 3]) {
+          const x2 = args[k + j];
+          if (x2.k === "ref") this.consumed.add(x2.def);
         }
       }
-      out.push(args[k]);
+      if (!v) continue;
+      out[k] = v;
+      out[k + 1] = out[k + 2] = out[k + 3] = HIGH;
+      k += 3;
     }
-    void st;
     return out;
   }
   isStable(e) {
@@ -9915,13 +12836,14 @@ var NativeDecompiler = class {
   byRefArg(a, st) {
     if (!a) return RAW("?");
     const u = unref(a);
-    if (u.k === "sp" && u.o < this.localsBottom) return this.variantAt(a, st);
+    if (u.k === "sp" && (u.o < this.localsBottom || this.isVariant(u.o, st))) return this.variantAt(a, st);
     if (u.k === "sp") {
       const v = st.slots.get(u.o);
       if (v && v !== ZERO_INIT && unref(v).k !== "sp") return v;
       return this.slotE(u.o);
     }
     if (u.k === "a") return u.e;
+    if (u.k === "b") return this.element(a, true) ?? a;
     return a;
   }
   callResult(st, call2, va) {
@@ -9930,6 +12852,31 @@ var NativeDecompiler = class {
     st.regs.eax = { k: "ref", def: s };
     st.regs.ecx = void 0;
     st.regs.edx = void 0;
+  }
+  pairResult;
+  /** Frame offsets of variables that take 8 bytes: their upper half is never shown. */
+  wide8 = /* @__PURE__ */ new Set();
+  doubles = /* @__PURE__ */ new Set();
+  gosubs = /* @__PURE__ */ new Map();
+  gosubLabels = /* @__PURE__ */ new Map();
+  slotOf(e) {
+    const d = e.k === "ref" ? e.def.dst : e;
+    return d.k === "v" && d.slot && /^slot:/.test(d.slot) ? Number(d.slot.slice(5)) : void 0;
+  }
+  pair(lo, hi, currency = false) {
+    const l = unref(lo), h = unref(hi);
+    if (currency) {
+      const p = slotNumber(lo);
+      if (p !== void 0 && p >= 4 && slotNumber(hi) === p + 4) note(this.notes, p, "Currency");
+    }
+    if (l.k === "c" && h.k === "c") {
+      if (!l.v && !h.v) return C(0);
+      if (!currency) return { k: "f", v: double(l.v, h.v) };
+      return RAW(Number(BigInt(h.v | 0) << 32n | BigInt(l.v >>> 0)) / 1e4 + "@");
+    }
+    const o = this.slotOf(lo);
+    if (o !== void 0 && o >= this.localsBottom && (h === HIGH || this.slotOf(hi) === o + 4)) this.wide8.add(o);
+    return lo;
   }
   rtCtx(st, va) {
     const self = this;
@@ -9955,10 +12902,44 @@ var NativeDecompiler = class {
       result: (e) => self.callResult(st, e, va),
       onError: () => {
         self.onErrorSeen = true;
+        const kept = /* @__PURE__ */ new Map();
+        for (const r of ["eax", "ebx", "esi", "edi"]) {
+          const v = st.regs[r];
+          if (!v || v.k === "ref") continue;
+          let divides = false;
+          walkE(v, (x2) => {
+            if (x2.k === "b" && (x2.op === "\\" || x2.op === "Mod")) divides = true;
+          });
+          if (!divides) continue;
+          let t = kept.get(v);
+          if (!t) {
+            const s = { k: "assign", va, dst: V(`tmp${++self.tmpCounter}`), src: v };
+            self.emit(s);
+            kept.set(v, t = { k: "ref", def: s });
+          }
+          st.regs[r] = t;
+        }
+      },
+      next: () => {
+        const t = self.succ.get(self.at)?.[0];
+        if (t === void 0) return "label";
+        self.usedLabels.add(t);
+        self.resumeTo.set(self.at, t);
+        return self.labelNames.get(t) ?? `Label_${hex(t)}`;
       },
       className: (clsPtr) => self.classNameFromPtr(clsPtr),
       dispName: (obj, id) => self.dispName(obj, id),
-      byRef: (a) => self.byRefArg(a, st),
+      byRef: (a, vt) => {
+        const v = self.byRefArg(a, st);
+        if (vt && !(vt & 8192)) self.notePassed(v, VT_NAMES2[vt & 4095]);
+        return v;
+      },
+      value: (e) => self.shown(e),
+      settle: () => {
+        const regs = self.needed.get(self.at) ?? /* @__PURE__ */ new Set(), was = { ...st.regs };
+        self.materialise(regs, st, va, self.at);
+        for (const r of regs) if (was[r] && was[r] !== st.regs[r]) self.settled.set(r, was[r]);
+      },
       alloc: (n) => {
         st.esp -= n;
       },
@@ -9976,9 +12957,38 @@ var NativeDecompiler = class {
         if (u.k === "sp") st.slots.set(u.o, v);
       },
       peek: (n) => this.popArgs(st, n, false),
-      freed: (addr) => {
+      take: (n) => {
+        const out = this.popArgs(st, n, false);
+        for (let k = 0; k < n; k++) st.slots.delete(st.esp + k * 4);
+        st.pushes = st.pushes.filter((o) => o >= st.esp + n * 4);
+        return out;
+      },
+      copied: (d) => {
+        const v = this.groupVariants(d, 0, /* @__PURE__ */ new Set())[0];
+        return v === d[0] ? void 0 : v;
+      },
+      pair: (lo, hi, currency) => self.pair(lo, hi, currency),
+      setPair: (v) => {
+        self.callResult(st, v, va);
+        if (isPure(v)) {
+          const s = self.cur[self.cur.length - 1];
+          if (s.k === "assign") s.inline = true;
+        }
+        self.pairResult = v;
+      },
+      cast: (e) => {
+        const c = { ...e };
+        self.casts.add(c);
+        return c;
+      },
+      freed: (addr, variant) => {
         const u = unref(addr);
-        if (u.k === "sp") this.freedSlots.add(u.o);
+        if (u.k !== "sp") return;
+        this.freedSlots.add(u.o);
+        if (variant) {
+          this.variants.add(u.o);
+          for (const d of [0, 8, 12]) st.slots.delete(u.o + d);
+        }
       }
     };
   }
@@ -9996,10 +13006,8 @@ var NativeDecompiler = class {
     return VB_CLASSES_BY_NAME[cn] ?? VB_CLASSES_BY_NAME[cn.split(".").pop()];
   }
   dispName(obj, id) {
-    const cls = this.controlClassOf(obj);
-    if (!cls) return void 0;
-    const d = cls.dispids[String(id)] ?? cls.dispids[String(id >>> 0)];
-    return d?.name;
+    const cls = this.controlClassOf(obj), d = cls?.dispids[String(id)] ?? cls?.dispids[String(id >>> 0)];
+    return d?.name ?? HOSTED[(id >>> 0) - 2147549184];
   }
   classNameFromPtr(p) {
     const u = unref(p);
@@ -10007,8 +13015,9 @@ var NativeDecompiler = class {
       const va = u.k === "c" ? u.v >>> 0 : 0;
       const img = this.an.img;
       for (const o of this.an.project.objects) if (o.infoVA === va || o.descVA === va) return o.name;
-      if (img.isMapped(va) && img.u32(va) >= 1 && img.u32(va) <= 3 && img.isMapped(img.u32(va + 4))) {
+      if (img.isMapped(va) && img.u32(va) <= 3 && img.isMapped(img.u32(va + 4)) && (img.u32(va) || img.isMapped(img.u32(va + 8)))) {
         const clsid = img.guid(img.u32(va + 4));
+        if (clsid === "{A4C4671C-499F-101B-BB78-00AA00383CBB}") return "Collection";
         if (clsid === "{FCFB3D23-A0FA-1068-A738-08002B3371B5}") return "Global";
         for (const k of Object.values(VB_CLASSES_BY_NAME)) if (k.clsid === clsid) return k.name;
         const comp = this.an.project.components.find((c) => c.guid === clsid);
@@ -10033,6 +13042,7 @@ var NativeDecompiler = class {
     this.scanIIDs();
     this.simplifyCFG();
     this.computeLocalsBottom();
+    this.scanFrame();
     const order = this.reversePostOrder();
     const rpo = /* @__PURE__ */ new Map();
     order.forEach((b, k) => rpo.set(b, k));
@@ -10040,30 +13050,61 @@ var NativeDecompiler = class {
     const liveIn = this.liveness(order);
     let exitRegs = /* @__PURE__ */ new Map();
     const regVarNeeded = /* @__PURE__ */ new Map();
-    for (let pass = 0; pass < 4; pass++) {
-      const final = pass === 3;
+    this.needed = regVarNeeded;
+    let shape = "", stable = false, warm = false;
+    this.numbered = !!this.fc.record && (this.fc.record.flags & 96) !== 0;
+    for (let pass = 0, final = false; !final; pass++) {
+      final = pass >= 3 && (stable || pass >= 12);
       this.stmts = [];
       this.retVals = [];
+      this.lost.clear();
+      this.tmpCounter = 0;
       this.blockStmts.clear();
       this.blockCond.clear();
       this.consumed.clear();
+      this.tested.clear();
+      this.tags.clear();
+      this.switches.clear();
       const newExit = /* @__PURE__ */ new Map();
+      this.elements.clear();
+      this.argArrays.clear();
+      this.unproven.clear();
+      this.pointers.clear();
+      this.stmtNo = 0;
+      const raw2 = /* @__PURE__ */ new Map();
       const exitFull = /* @__PURE__ */ new Map();
       for (const start of order) {
         const b = this.blocks.get(start);
         if (this.noise.has(start)) continue;
         let st = this.initialState();
-        st.esp = start === this.f.va ? 0 : this.localsBottom;
         const preds = this.predsOf(start);
-        const chainPred = preds.length === 1 && (this.succ.get(preds[0]) ?? []).length === 1 && exitFull.has(preds[0]) ? preds[0] : void 0;
+        const known = this.espFrame ? preds.find((p) => exitFull.has(p)) : void 0;
+        st.esp = start === this.f.va ? 0 : known !== void 0 ? exitFull.get(known).esp : this.localsBottom;
+        const chainPred = preds.length === 1 && ((this.succ.get(preds[0]) ?? []).length === 1 || this.tables.has(start)) && exitFull.has(preds[0]) ? preds[0] : void 0;
         if (chainPred !== void 0) {
           const ps = exitFull.get(chainPred);
-          st = { regs: { ...ps.regs }, esp: ps.esp, slots: new Map(ps.slots), fpu: [...ps.fpu], flags: { ...ps.flags }, pushes: [...ps.pushes] };
+          st = { regs: { ...ps.regs }, at: { ...ps.at }, filled: ps.filled && new Map(ps.filled), fcmp: ps.fcmp, esp: ps.esp, slots: new Map(ps.slots), fpu: [...ps.fpu], flags: { ...ps.flags }, pushes: [...ps.pushes] };
         } else {
-          const lookup = new Map([...exitRegs, ...newExit]);
-          st.regs = this.entryRegs(start, lookup, liveIn, final, regVarNeeded);
+          const lookup = { has: (b3) => newExit.has(b3) || exitRegs.has(b3), get: (b3) => newExit.get(b3) ?? exitRegs.get(b3) };
+          st.regs = this.entryRegs(start, lookup, liveIn, pass > 0, regVarNeeded);
+          const from = preds.length === 1 ? exitFull.get(preds[0]) : void 0;
+          if (from && b.insns.length === 1 && b.insns[0].mn[0] === "j") {
+            st.flags = { ...from.flags };
+            st.fcmp = from.fcmp;
+          }
+          const ways = preds.map((p) => exitFull.get(p)?.slots);
+          const global = (v) => {
+            const u = v && unref(v);
+            return u?.k === "a" && u.e.k === "v" && !u.e.slot ? u.e.n : u?.k === "c" && this.an.img.isMapped(u.v >>> 0) ? u.v : void 0;
+          };
+          if (ways.length && ways.every(Boolean)) for (const [o, v] of ways[0]) {
+            const n = o < 0 ? global(v) : void 0;
+            if (n !== void 0 && ways.every((w) => global(w.get(o)) === n)) st.slots.set(o, unref(v));
+          }
         }
         this.cur = [];
+        this.at = start;
+        this.settled.clear();
         this.inPrologue = start === this.f.va;
         this.execBlock(b, st);
         const last = b.insns[b.insns.length - 1];
@@ -10084,59 +13125,297 @@ var NativeDecompiler = class {
           } else if (fallNoise && !takenNoise) {
             this.succ.set(start, [taken]);
             this.predCache = void 0;
+          } else if (succ.length === 2 && this.gosubCall(st)) {
+            const first = cc === "e" || cc === "z" ? taken : fall, cont = first === taken ? fall : taken;
+            let zero = first;
+            for (let g = 0; g < 8; g++) {
+              const q = this.blocks.get(zero), to = this.succ.get(zero) ?? [];
+              if (!q || q.insns.length !== 1 || q.insns[0].mn !== "jmp" || to.length !== 1) break;
+              zero = to[0];
+            }
+            if (!this.gosubLabels.has(zero)) this.gosubLabels.set(zero, first);
+            zero = this.gosubLabels.get(zero);
+            this.gosubs.set(start, zero);
+            this.succ.set(start, [cont]);
+            this.predCache = void 0;
           } else if (succ.length === 2) {
             cond = this.condition(cc, st);
             this.blockCond.set(start, { cond, taken, fall });
           }
         }
-        if (final) {
-          for (const r of regVarNeeded.get(start) ?? []) {
-            const v = st.regs[r];
-            if (!v) continue;
-            const u = unref(v);
-            if (u.k === "v" && u.n === `reg_${r}`) continue;
-            this.cur.push({ k: "assign", va: last?.va ?? start, dst: V(`reg_${r}`), src: v, idx: this.stmts.length });
-            this.stmts.push(this.cur[this.cur.length - 1]);
-          }
+        const table = this.tables.get(start), test = table && exitFull.get(table.guard)?.flags;
+        const sw = table && tableSwitch(table, st.regs[REG32[last.ops[0].idx]], test?.k === "cmp" ? test : void 0, last.va);
+        if (sw) {
+          this.switches.set(start, sw);
+          this.blockCond.set(start, { cond: sw.value, taken: start, fall: start });
+        }
+        const sub = this.gosubs.get(start);
+        if (sub !== void 0) {
+          const c = this.gosubCall(st);
+          if (c) c.inline = true;
+          this.usedLabels.add(sub);
+          this.emit({ k: "text", va: last.va, t: `GoSub ${this.labelNames.get(sub) ?? "Label_" + hex(sub)}` });
+        }
+        raw2.set(start, { ...st.regs, ...Object.fromEntries([...this.settled].filter(([r]) => {
+          const v = st.regs[r];
+          return v?.k === "v" && v.n === `reg_${r}`;
+        })) });
+        this.materialise(regVarNeeded.get(start) ?? /* @__PURE__ */ new Set(), st, last?.va ?? start, start);
+        if (this.cur.some((s) => s.k === "text" && /^(Resume( Next)?|Return)$/.test(s.t))) {
+          this.succ.set(start, []);
+          this.predCache = void 0;
         }
         this.blockStmts.set(start, this.cur);
+        this.blockSn.set(start, this.stmtNo);
         newExit.set(start, { ...st.regs });
         exitFull.set(start, st);
         this.exitSlots.set(start, st.slots);
       }
+      this.wideTests(false);
+      this.noteBooleans();
+      this.noteObjects();
+      if (!pass && !warm && this.variants.size) {
+        warm = true;
+        pass = -1;
+        exitRegs = /* @__PURE__ */ new Map();
+        continue;
+      }
       if (!final) {
+        const now = [...newExit].map(([b, regs2]) => b + ":" + Object.keys(regs2).map((r) => {
+          const v = regs2[r];
+          const p = v && this.propagatable(v);
+          return p ? r + "=" + printE(p) : "";
+        }).join(",")).join(";");
         exitRegs = newExit;
         regVarNeeded.clear();
         for (const blk of order) {
           const live = liveIn.get(blk);
           if (!live) continue;
           const preds = this.predsOf(blk);
-          if (preds.length === 1 && (this.succ.get(preds[0]) ?? []).length === 1) continue;
-          const merged = this.entryRegs(blk, exitRegs, liveIn, false, /* @__PURE__ */ new Map());
+          if (preds.length === 1 && ((this.succ.get(preds[0]) ?? []).length === 1 || this.tables.has(blk))) continue;
+          const merged = this.entryRegs(blk, raw2, liveIn, false, /* @__PURE__ */ new Map());
           for (const r of live) {
-            const vals = preds.map((p) => exitRegs.get(p)?.[r]);
+            const vals = preds.map((p) => raw2.get(p)?.[r]);
             const same = merged[r] !== void 0;
-            if (!same && vals.some((v) => v)) for (const p of preds) {
+            if (!same && vals.some((v) => v && v !== STATUS)) for (const p of preds) {
               const set = regVarNeeded.get(p) ?? /* @__PURE__ */ new Set();
               set.add(r);
               regVarNeeded.set(p, set);
             }
           }
         }
+        for (const [b, regs2] of newExit) {
+          const was = raw2.get(b), need = regVarNeeded.get(b);
+          if (was) {
+            for (const r of Object.keys(was)) if (!need?.has(r)) regs2[r] = was[r];
+          }
+        }
+        const full = now + "|" + [...regVarNeeded].map(([p, set]) => p + ":" + [...set].sort().join()).sort().join(";");
+        stable = full === shape;
+        shape = full;
       }
     }
+    for (const [b, list] of this.blockStmts) {
+      const r = list.filter((s) => s.k === "text" && /^Resume Label_/.test(s.t));
+      if (!r.length) continue;
+      this.blockStmts.set(b, [...list.filter((s) => !r.includes(s)), ...r]);
+      this.succ.set(b, []);
+      this.predCache = void 0;
+    }
+    this.foldSwitches();
+    if (mergeTruthValues(this)) this.predCache = void 0;
     this.detectReturn();
+    typedStores(this.f, this.stmts, (p) => this.slotName(p.offset - 4), this.retType, this.passedAs());
+    orderOperands(this.stmts, [...this.blockCond.values()].filter((c) => !!c).map((c) => c.cond));
     this.postProcess();
+    this.nameElements();
+    const regs = this.nameRegisters(order);
     this.restructureCFG(order);
     let lines = this.structure(order.filter((b) => !this.noise.has(b)));
     const types = inferLocalTypes(this.stmts, [...this.blockCond.values()].filter((c) => !!c).map((c) => c.cond), (n) => /^var_[0-9A-F]+$/.test(n), (e) => this.controlClassOf(e)?.name);
+    this.noteClasses();
+    for (const [n, e] of this.slotEvidence(lines, types)) {
+      const t = decideSlot(e);
+      if (t) types.set(n, t);
+    }
     lines = declareLocals(lines, types, /^var_[0-9A-F]+$/);
+    lines = declareRegisters(lines, regs, types);
+    const decl = lines.filter((l) => l.kind === "decl");
+    if (decl.length) {
+      lines = lines.filter((l) => l.kind !== "decl");
+      if (!lines[0]?.text) lines.shift();
+      lines.unshift(...decl, { text: "", indent: 1 });
+    }
+    this.finishArrays(lines);
     return {
       lines,
       header: this.signature(),
       errors: this.errors,
-      stats: { blocks: this.fc.blocks.length, statements: this.stmts.length, gotos: this.gotoCount }
+      stats: { blocks: this.fc.blocks.length, statements: this.stmts.length, gotos: this.gotoCount },
+      fields: this.fieldUses()
     };
+  }
+  /** One owner for each jump through a table (its range test) and for the tests after On ... GoTo. */
+  foldSwitches() {
+    const drop = (b) => {
+      this.noise.add(b);
+      this.succ.delete(b);
+      this.blockCond.delete(b);
+      this.predCache = void 0;
+    };
+    const list = (b, targets) => {
+      const names2 = [...new Set(targets)].map((t) => {
+        this.usedLabels.add(t);
+        return this.labelNames.get(t) ?? "Label_" + hex(t);
+      });
+      const s = { k: "comment", va: this.lastVA(b), t: `jump through a table that could not be read${names2.length ? ": " + names2.join(", ") : ""}`, issues: ["unproven-line"] };
+      this.stmts.push(s);
+      this.blockStmts.set(b, [...this.blockStmts.get(b) ?? [], s]);
+      this.succ.set(b, []);
+      this.predCache = void 0;
+    };
+    for (const b of this.unread) {
+      const m = this.blocks.get(b).insns[this.blocks.get(b).insns.length - 1].ops[0], targets = [];
+      for (let k = 0; m.idx && !m.base && k < 1024; k++) {
+        const t = this.an.img.u32(((m.disp ?? 0) >>> 0) + 4 * k);
+        if (!this.blocks.has(t)) break;
+        targets.push(t);
+      }
+      list(b, targets);
+    }
+    for (const [b, t] of this.tables) {
+      if (this.noise.has(b)) continue;
+      const sw = this.switches.get(b), c = this.blockCond.get(b);
+      if (!sw || !c) {
+        list(b, t.targets);
+        continue;
+      }
+      const u = unref(offsetOf(sw.value).x);
+      if (u.k === "u" && u.op === "@on" && Math.min(...sw.cases.keys()) > 0) sw.on = true;
+      if (this.visible(b).length) {
+        if (!t.targets.includes(t.other)) sw.other = void 0;
+        continue;
+      }
+      this.switches.delete(b);
+      this.switches.set(t.guard, sw);
+      drop(b);
+      this.blockCond.set(t.guard, { ...c, taken: t.guard, fall: t.guard });
+      this.succ.set(t.guard, [.../* @__PURE__ */ new Set([...sw.cases.values(), t.other])]);
+    }
+    for (const a of [...this.blockCond.keys()]) if (!this.switches.has(a) && !this.noise.has(a)) this.foldOn(a, drop);
+    for (const [a, sw] of this.switches) if (sw.on) this.foldOnGosub(a, sw, drop);
+    const own = new Set([...this.switches.values()].flatMap((sw) => sw.through ?? []));
+    if (!own.size) return;
+    const read = /* @__PURE__ */ new Set();
+    const look = (e) => walkE(e, (x2) => {
+      if (x2.k === "v") read.add(x2.n);
+      else if (x2.k === "ref" && !own.has(x2.def)) read.add(printE(x2.def.dst));
+      else if (x2.k === "ref" && !x2.def.temp) seen.add(x2.def);
+    });
+    const seen = /* @__PURE__ */ new Set();
+    for (const [b, l] of this.blockStmts) if (!this.noise.has(b)) {
+      for (const s of l) if (s.k === "assign" && !own.has(s)) {
+        look(s.src);
+        if (s.dst.k !== "v") look(s.dst);
+      } else if (s.k === "expr") look(s.e);
+    }
+    for (const [, c] of this.blockCond) if (c) look(c.cond);
+    for (const s of own) if (s.k === "assign" && !seen.has(s) && s.dst.k === "v" && /^(var|reg)_/.test(s.dst.n) && !read.has(s.dst.n)) s.inline = true;
+  }
+  visible(b) {
+    return (this.blockStmts.get(b) ?? []).filter((s) => !(s.k === "assign" && s.inline));
+  }
+  /** The tests that compare the value of On ... GoTo with 1, 2, 3 ... */
+  foldOn(a, drop) {
+    let mark;
+    const held2 = /* @__PURE__ */ new Map();
+    const value = (e) => {
+      const { x: x2, n } = offsetOf(e), u = unref(x2);
+      if (u.k === "u" && u.op === "@on") {
+        if (mark && mark !== u) held2.clear();
+        mark = u;
+        return n;
+      }
+      const h = x2.k === "v" ? held2.get(x2.n) : void 0;
+      return h === void 0 ? void 0 : h + n;
+    };
+    const test = (b) => {
+      for (const s of this.blockStmts.get(b) ?? []) {
+        const n2 = s.k === "assign" ? value(s.src) : void 0, d = s.k === "assign" && s.dst.k === "v" ? s.dst.n : "";
+        if (n2 !== void 0 && d) held2.set(d, n2);
+        else if (b === a) held2.delete(d);
+        else if (!(s.k === "assign" && s.inline)) return void 0;
+      }
+      const c = this.blockCond.get(b), u = c && unref(c.cond), r = u?.k === "b" ? unref(u.r) : void 0;
+      if (!c || u?.k !== "b" || u.op !== "=" && u.op !== "<>" || r?.k !== "c") return void 0;
+      const n = value(u.l);
+      return n === void 0 ? void 0 : { n: r.v - n, hit: u.op === "=" ? c.taken : c.fall, miss: u.op === "=" ? c.fall : c.taken };
+    };
+    const cases = /* @__PURE__ */ new Map(), chain = [];
+    let other = a;
+    for (; ; ) {
+      if (chain.length && (chain.includes(other) || this.switches.has(other) || this.predsOf(other).length !== 1)) break;
+      const t = test(other);
+      if (!t) break;
+      chain.push(other);
+      if (!cases.has(t.n)) cases.set(t.n, t.hit);
+      other = t.miss;
+    }
+    const m = mark, keys = [...cases.keys()];
+    if (!m || m.k !== "u" || !keys.length || Math.min(...keys) < 1 || Math.max(...keys) > 255) return;
+    const inside = new Set(chain), regs = [...held2.keys()].filter((n) => n.startsWith("reg_"));
+    let read = false;
+    const look = (e) => walkE(e, (x2) => {
+      if (x2.k === "v" && regs.includes(x2.n)) read = true;
+    });
+    if (regs.length) {
+      for (const [b, l] of this.blockStmts) if (!inside.has(b) && !this.noise.has(b)) {
+        for (const s of l) if (s.k === "assign") {
+          look(s.src);
+          if (s.dst.k !== "v") look(s.dst);
+        } else if (s.k === "expr") look(s.e);
+      }
+      for (const [b, c] of this.blockCond) if (!inside.has(b) && c) look(c.cond);
+    }
+    if (read) return;
+    this.blockStmts.set(a, (this.blockStmts.get(a) ?? []).filter((s) => !(s.k === "assign" && s.dst.k === "v" && regs.includes(s.dst.n) && value(s.src) !== void 0)));
+    chain.slice(1).forEach(drop);
+    this.switches.set(a, { value: m.e, cases, other, on: true, va: this.lastVA(a) });
+    this.blockCond.set(a, { cond: m.e, taken: a, fall: a });
+    this.succ.set(a, [.../* @__PURE__ */ new Set([...cases.values(), other])]);
+    this.predCache = void 0;
+  }
+  /** Every destination runs one GoSub and all of them go on at the same place: On ... GoSub. */
+  foldOnGosub(a, sw, drop) {
+    const path = /* @__PURE__ */ new Set();
+    const skip = (b, keep) => {
+      for (let g = 0; g < 16; g++) {
+        const s = this.succ.get(b) ?? [];
+        if (this.visible(b).length || this.blockCond.has(b) || s.length !== 1) break;
+        keep?.add(b);
+        b = s[0];
+      }
+      return b;
+    };
+    const end = sw.other === void 0 ? void 0 : skip(sw.other), labels = [];
+    for (let k = 1; k <= sw.cases.size; k++) {
+      const t = sw.cases.get(k), q = t === void 0 ? void 0 : skip(t, path);
+      const l = q === void 0 ? [] : this.visible(q), only = l[0];
+      if (q === void 0 || l.length !== 1 || only.k !== "text" || !/^GoSub /.test(only.t) || skip((this.succ.get(q) ?? [-1])[0]) !== end) return;
+      path.add(q);
+      labels.push(only.t.slice(6));
+    }
+    if (!labels.length) return;
+    sw.labels = labels;
+    this.succ.set(a, [sw.other]);
+    for (const b of path) if (b !== sw.other && this.predsOf(b).every((p) => p === a || path.has(p))) drop(b);
+    this.predCache = void 0;
+  }
+  /** The test after __vbaGosub. */
+  gosubCall(st) {
+    const e = st.flags.a ?? st.regs.eax;
+    const u = e && unref(e);
+    return e && e.k === "ref" && u && u.k === "call" && u.f === "GoSub" ? e.def : void 0;
   }
   predCache;
   predsOf(b) {
@@ -10153,32 +13432,211 @@ var NativeDecompiler = class {
     }
     return this.predCache.get(b) ?? [];
   }
+  /** Assign the registers later blocks read. All of them change at once, so a value is
+   *  written before the register it was computed from. */
+  materialise(regs, st, va, start) {
+    const name = (r) => `reg_${r}`;
+    const todo = /* @__PURE__ */ new Map();
+    for (const r of regs) {
+      const v = st.regs[r], u = v && unref(v);
+      if (!v || !u || u === STATUS || u === HIGH) this.lost.add(`${start}:${name(r)}`);
+      if (!v || !u || u === STATUS || u === HIGH || u.k === "v" && u.n === name(r) && !(v.k === "ref" && v.def.snap)) continue;
+      todo.set(r, v);
+    }
+    const put2 = (dst, src, w) => {
+      const s = { k: "assign", va: w?.va ?? va, dst, src, idx: this.stmts.length, sn: w?.sn ?? this.stmtNo };
+      this.stmts.push(s);
+      this.cur.push(s);
+    };
+    const reads = (e, n) => {
+      let hit = false;
+      walkE(e, (x2) => {
+        if (x2.k === "v" && x2.n === n) hit = true;
+        else if (x2.k === "ref" && !hit) {
+          const d = x2.def;
+          if (d.dst.k === "v" && d.dst.n === n) hit = true;
+          else if (d.temp && !d.snap) hit = reads(d.src, n);
+        }
+      });
+      return hit;
+    };
+    const swap = (e, f) => {
+      const h = f(e);
+      if (h) return h;
+      switch (e.k) {
+        case "a":
+          return { ...e, e: swap(e.e, f) };
+        case "u":
+          return { ...e, e: swap(e.e, f) };
+        case "m":
+          return { ...e, base: swap(e.base, f) };
+        case "b":
+          return { ...e, l: swap(e.l, f), r: swap(e.r, f) };
+        case "call":
+          return { ...e, args: e.args.map((a) => swap(a, f)) };
+        case "mc":
+          return { ...e, o: swap(e.o, f), args: e.args.map((a) => swap(a, f)) };
+      }
+      return e;
+    };
+    let c = this.blockCond.get(start);
+    const cmp = c?.cond, left = /* @__PURE__ */ new Set();
+    if (c && cmp?.k === "b" && /^[<>=]+$/.test(cmp.op)) for (const [r, v] of todo) {
+      const u = unref(v);
+      if (u.k === "b" && u.op === "-" && u.l === cmp.l && printE(u.r) === printE(cmp.r)) {
+        const l = V(name(r));
+        left.add(l);
+        c = { ...c, cond: { k: "b", op: cmp.op, l, r: C(0) } };
+        this.blockCond.set(start, c);
+        break;
+      }
+    }
+    const news = /* @__PURE__ */ new Map();
+    for (const [r, v] of todo) if (!isAtom(unref(v))) news.set(v, V(name(r)));
+    const olds = /* @__PURE__ */ new Map();
+    const old = (r) => {
+      let t = olds.get(r);
+      if (!t) {
+        t = V(`tmp${++this.tmpCounter}`);
+        olds.set(r, t);
+        put2(t, V(name(r)));
+      }
+      return t;
+    };
+    let cond = c && swap(c.cond, (x2) => news.get(x2));
+    if (cond) {
+      const fresh = /* @__PURE__ */ new Set([...news.values(), ...left]);
+      cond = swap(cond, (x2) => fresh.has(x2) ? x2 : x2.k === "v" && x2.n.startsWith("reg_") && todo.has(x2.n.slice(4)) ? old(x2.n.slice(4)) : void 0);
+      this.blockCond.set(start, { ...c, cond });
+    }
+    const written = [...todo.keys()];
+    while (todo.size) {
+      let r = [...todo.keys()].find((q) => ![...todo].some(([o, v2]) => o !== q && reads(v2, name(q))));
+      if (!r) {
+        r = [...todo.keys()][0];
+        const n = name(r), t = old(r);
+        for (const [q, v2] of todo) if (q !== r) todo.set(q, swap(v2, (x2) => x2.k === "v" && x2.n === n ? t : void 0));
+      }
+      const v = todo.get(r);
+      for (const q of Object.keys(st.regs)) {
+        const w2 = st.regs[q];
+        if (q === r || !w2 || todo.has(q) || w2.k === "sp" || !reads(w2, name(r))) continue;
+        const s = { k: "assign", va, dst: V("__tmp"), src: w2, temp: true, snap: true };
+        this.emit(s);
+        st.regs[q] = { k: "ref", def: s };
+      }
+      const w = st.at?.[r];
+      put2(V(name(r)), v, w && w.v === v && this.numbered ? w : void 0);
+      todo.delete(r);
+    }
+    for (const r of written) {
+      const v = st.regs[r];
+      if (v && !isAtom(unref(v))) st.regs[r] = V(name(r));
+    }
+  }
+  needed = /* @__PURE__ */ new Map();
+  settled = /* @__PURE__ */ new Map();
+  // registers written before the end of the block, with their values
+  /** Widest direct store to each frame slot. */
+  widths = /* @__PURE__ */ new Map();
+  /** And the narrowest one. */
+  narrow = /* @__PURE__ */ new Map();
+  isByte(e) {
+    const d = e.k === "ref" ? e.def.dst : e, o = d.k === "v" && d.slot ? Number(d.slot.slice(5)) : NaN;
+    return o < 0 && this.widths.get(o) === 1;
+  }
+  /** Registers a later block reads and nothing is known about: "block:reg_eax". */
+  lost = /* @__PURE__ */ new Set();
+  /** Parameters whose address is taken or that are read through. */
+  addressed = /* @__PURE__ */ new Set();
+  /** Give the variables that live in registers a name of their own. */
+  nameRegisters(order) {
+    const live = order.filter((b) => !this.noise.has(b)), extra = /* @__PURE__ */ new Map();
+    for (const m of [this.gosubs, this.resumeTo]) for (const [b, t] of m) extra.set(b, [...extra.get(b) ?? [], t]);
+    const plain = live.every((b) => b === this.f.va || this.predsOf(b).length > 0 || [...extra.values()].some((l) => l.includes(b)));
+    return registerVariables({
+      order: live,
+      stmts: this.blockStmts,
+      conds: this.blockCond,
+      lost: this.lost,
+      next: (b) => [...this.succ.get(b) ?? [], ...extra.get(b) ?? []],
+      insns: (b) => this.blocks.get(b).insns,
+      before: (b) => {
+        const p = this.predsOf(b);
+        return p.length === 1 && (this.succ.get(p[0]) ?? []).length === 1 ? p[0] : void 0;
+      },
+      shown: (s) => this.stmtText(s),
+      split: (n) => plain && !this.fc.record && !this.addressed.has(n),
+      own: this.f.name,
+      result: (i2) => this.returned(i2)
+    });
+  }
+  /** For counters in the frame: the helper for Variants, or the width of every store, gives the type. */
+  counterTypes(lines) {
+    const types = /* @__PURE__ */ new Map();
+    const variant = new Set(this.stmts.map((s) => s.k === "text" ? /^For (var_[0-9A-F]+) = /.exec(s.t)?.[1] : void 0));
+    for (const l of lines) {
+      const v = /^For (var_([0-9A-F]+)) = /.exec(l.text), w = v ? this.widths.get(-parseInt(v[2], 16) - 4) : void 0;
+      if (v && variant.has(v[1])) types.set(v[1], "Variant");
+      else if (v && (w === 1 || w === 2)) types.set(v[1], w === 1 ? "Byte" : "Integer");
+    }
+    return types;
+  }
+  /** Type of the value a call leaves in eax. */
+  returned(i2) {
+    const o = i2.ops[0], f = o.t === "j" ? this.an.funcByVA.get(o.v) : void 0;
+    if (f) {
+      const r = resultShape(this.an, f);
+      return signatureOf(f)?.returns ?? (r.via !== "eax" ? void 0 : r.text ? "String" : r.size === 1 ? "Byte" : r.size === 2 ? "Integer" : r.size === 4 ? "Long" : void 0);
+    }
+    const n = this.callName(i2, this.initialState()) ?? "";
+    if (/^__vba(Cy|FpCy)(?!.*(Cmp|For))/.test(n)) return "Currency";
+    if (/^__vba(Fp)?I2(?!Cy|R)/.test(n)) return "Integer";
+    if (/^__vba(Fp)?UI1/.test(n)) return "Byte";
+    if (/^__vba(Fp)?I4|^__vbaLen/.test(n)) return "Long";
+    return /^__vbaStr(?!Cmp|Comp|Like|TextCmp)|Bstr/.test(n) ? "String" : void 0;
+  }
   /** A register value that can be carried into another block, or undefined. */
   propagatable(v) {
+    if (v.k === "ref" && v.def.snap) return void 0;
+    if (v === STATUS) return void 0;
     if (v.k === "ref" && !v.def.temp && v.def.dst.k === "v") return v.def.dst;
     const u = unref(v);
-    if (u.k === "raw" && u.t.startsWith("@import:") || u.k === "v" || u.k === "c" || u.k === "m" && isPure(u) && unref(u.base).k === "v") return u;
+    if (u.k === "raw" && /^@(import:|more$)/.test(u.t) || u.k === "v" || u.k === "c" || u.k === "m" && isPure(u) && unref(u.base).k === "v") return u;
     return void 0;
   }
   exitSlots = /* @__PURE__ */ new Map();
-  entryRegs(b, exits, liveIn, final, regVarNeeded) {
+  entryRegs(b, exits, liveIn, named, regVarNeeded) {
     const preds = this.predsOf(b);
     const out = {};
     if (!preds.length) return out;
     const live = liveIn.get(b) ?? /* @__PURE__ */ new Set();
-    for (const r of ["eax", "ebx", "ecx", "edx", "esi", "edi"]) {
-      const vals = preds.map((p) => exits.get(p)?.[r]);
+    for (const r of ["eax", "ebx", "ecx", "edx", "esi", "edi", ...this.ebpFrame ? [] : ["ebp"]]) {
+      const done = preds.filter((p) => exits.has(p));
+      const vals = done.map((p) => exits.get(p)?.[r]);
+      if (vals.includes(HIGH) && vals.every((v) => !v || v === HIGH || unref(v).k === "c" && [0, -1].includes(unref(v).v))) {
+        out[r] = HIGH;
+        continue;
+      }
+      const same = vals.map((v) => {
+        const u = v && v !== STATUS ? unref(v) : void 0;
+        return u?.k === "c" ? u : void 0;
+      });
+      if (same[0] && same.every((c) => c && printE(c) === printE(same[0]))) {
+        out[r] = same[0];
+        continue;
+      }
       const props = vals.map((v) => v ? this.propagatable(v) : void 0);
       const varCand = props.find((x2) => x2 && x2.k === "v" && x2.slot);
       if (varCand && varCand.k === "v") {
         const o = Number(varCand.slot.slice(5));
         props.forEach((x2, k) => {
           if (!x2 || printE(x2) === printE(varCand)) return;
-          const slotV = this.exitSlots.get(preds[k])?.get(o);
+          const slotV = this.exitSlots.get(done[k])?.get(o);
           if (slotV && printE(unref(slotV)) === printE(unref(x2))) props[k] = varCand;
         });
       }
-      if (props.every((x2) => x2 !== void 0) && props.every((x2) => printE(x2) === printE(props[0]))) {
+      if (props.length && props.every((x2) => x2 !== void 0) && props.every((x2) => printE(x2) === printE(props[0]))) {
         out[r] = props[0];
         continue;
       }
@@ -10190,20 +13648,20 @@ var NativeDecompiler = class {
         out[r] = known[0];
         continue;
       }
-      if (!final && known.length && known.every((x2) => printE(x2) === printE(known[0])) && vals.some((v) => v === void 0)) {
+      if (!named && known.length && known.every((x2) => printE(x2) === printE(known[0])) && vals.some((v) => v === void 0)) {
         const u = unref(known[0]);
         if (u.k === "raw" && u.t.startsWith("@import:") || u.k === "v" && u.n === "Me") {
           out[r] = known[0];
           continue;
         }
       }
-      if (final && live.has(r) && preds.some((p) => regVarNeeded.get(p)?.has(r))) out[r] = V(`reg_${r}`);
+      if (named && live.has(r) && preds.some((p) => regVarNeeded.get(p)?.has(r))) out[r] = V(`reg_${r}`);
     }
     return out;
   }
   /** Backward liveness of the general purpose registers. */
   liveness(order) {
-    const GP = /* @__PURE__ */ new Set(["eax", "ebx", "ecx", "edx", "esi", "edi"]);
+    const GP = /* @__PURE__ */ new Set(["eax", "ebx", "ecx", "edx", "esi", "edi", ...this.ebpFrame ? [] : ["ebp"]]);
     const useDef = /* @__PURE__ */ new Map();
     for (const start of order) {
       const b = this.blocks.get(start);
@@ -10227,6 +13685,10 @@ var NativeDecompiler = class {
           d(ops[0].r);
           continue;
         }
+        if (mn === "ret" && (this.shape.via === "eax" || this.shape.via === "pair")) {
+          u("eax");
+          continue;
+        }
         if (mn === "call") {
           if (ops[0].t === "r") u(ops[0].r);
           d("eax");
@@ -10237,6 +13699,10 @@ var NativeDecompiler = class {
         if (["mov", "lea", "movzx", "movsx", "pop"].includes(mn) || mn.startsWith("set")) {
           if (ops[1]?.t === "r") u(ops[1].r);
           if (ops[0]?.t === "r") d(ops[0].r);
+          continue;
+        }
+        if (mn === "fnstsw" || mn === "fstsw") {
+          d(ops[0]?.r ?? "ax");
           continue;
         }
         if (mn === "cdq") {
@@ -10291,7 +13757,7 @@ var NativeDecompiler = class {
         else if (i2.mn === "pop") esp += 4;
         else if (i2.mn === "sub" && i2.ops[0].r === "esp" && i2.ops[1].t === "i") esp -= i2.ops[1].v;
         else if (i2.mn === "mov" && i2.ops[0].r === "eax" && i2.ops[1].t === "i") chk = i2.ops[1].v;
-        else if (i2.mn === "call" && i2.ops[0].t === "m" && !i2.ops[0].base && this.an.iatNames.get((i2.ops[0].disp ?? 0) >>> 0) === "__vbaChkstk") {
+        else if (i2.mn === "call" && (i2.ops[0].t === "j" ? this.an.thunks.get(i2.ops[0].v) : i2.ops[0].t === "m" && !i2.ops[0].base ? this.an.iatNames.get((i2.ops[0].disp ?? 0) >>> 0) : "") === "__vbaChkstk") {
           esp -= chk;
           continue;
         } else if (i2.mn === "mov" && i2.ops[0].r === "esp") break;
@@ -10304,6 +13770,13 @@ var NativeDecompiler = class {
         if (i2.mn === "push" && i2.ops[0].t === "r" && i2.ops[0].r === "edi") {
         }
       }
+    }
+    if (entry) {
+      const saved = entry.insns.some((i2) => i2.mn === "mov" && i2.ops[0].t === "m" && i2.ops[0].base === "ebp" && i2.ops[1].t === "r" && i2.ops[1].r === "esp");
+      const frame = entry.insns.some((i2) => i2.mn === "mov" && i2.ops[0].t === "r" && i2.ops[0].r === "ebp" && i2.ops[1].t === "r" && i2.ops[1].r === "esp");
+      this.espFrame = !saved && (!frame || entry.insns.some((i2) => i2.mn === "and" && i2.ops[0].r === "esp"));
+      this.ebpFrame = frame;
+      if (!saved) this.frameTop = frame ? -4 : 0;
     }
     this.localsBottom = esp;
     if (entry) {
@@ -10340,8 +13813,127 @@ var NativeDecompiler = class {
     for (const b of this.fc.blocks) if (!seen.has(b.start) && !this.noise.has(b.start)) visit(b.start);
     return out.reverse();
   }
+  /** A temporary that is set once, from a variable that stays the same while the temporary is read: print the variable. */
+  withCopies() {
+    if (this.firstTemp === -Infinity) return;
+    const sets = /* @__PURE__ */ new Map(), last = /* @__PURE__ */ new Map(), at = /* @__PURE__ */ new Map();
+    const place = new Map(this.stmts.map((t, k) => [t, k]));
+    const add3 = (m, n, v) => {
+      const l = m.get(n);
+      if (l) l.push(v);
+      else m.set(n, [v]);
+    };
+    const read = (e, k) => walkE(e, (x2) => {
+      const v = x2.k === "ref" ? x2.def.dst : x2;
+      if (v.k === "v") last.set(v.n, k);
+    });
+    this.stmts.forEach((t, k) => {
+      if (t.k === "assign") {
+        read(t.src, k);
+        if (t.dst.k !== "v") read(t.dst, k);
+        else {
+          add3(at, t.dst.n, k);
+          if (t.set) add3(sets, t.dst.n, t);
+        }
+      } else if (t.k === "expr") read(t.e, k);
+      else if (t.k === "text") for (const m of t.t.matchAll(/\bvar_[0-9A-F]+\b/g)) {
+        last.set(m[0], k);
+        if (/^(Set |For |Next |ReDim|Erase|Line Input|Get )/.test(t.t)) add3(at, m[0], k);
+      }
+    });
+    for (const [b, c] of this.blockCond) if (c) {
+      const l = this.blockStmts.get(b);
+      const k = l?.length ? (place.get(l[l.length - 1]) ?? -1) + 1 : this.stmts.length;
+      walkE(c.cond, (x2) => {
+        const v = x2.k === "ref" ? x2.def.dst : x2;
+        if (v.k === "v") last.set(v.n, Math.max(last.get(v.n) ?? 0, k));
+      });
+    }
+    const nothing = (t) => {
+      const u = unref(t.src);
+      return u.k === "c" && u.v === 0;
+    };
+    for (const [n, list] of sets) {
+      const real = list.filter((t) => !nothing(t)), s = real[0];
+      if (real.length !== 1 || !/^var_/.test(n) || this.isUser(s.dst) || at.get(n).length !== list.length) continue;
+      const src = s.src.k === "ref" ? s.src.def.dst : s.src;
+      if (src.k !== "v" || !src.slot || src.n === n || !(this.isUser(src) || Number(src.slot.slice(5)) >= 4 || src.n === "Me")) continue;
+      const from = place.get(s) ?? -1, to = last.get(n) ?? from;
+      if ((at.get(src.n) ?? []).some((k) => k > from && k <= to)) continue;
+      for (const t of list) t.inline = true;
+      this.renameVar(n, src.n);
+    }
+  }
   // --- post processing: temp inlining ------------------------------------------------
+  /** May the value of statement `from` be computed at statement `to` instead? Not when something it reads
+   *  changes on the way, and a call does not pass another statement with an effect. */
+  movable(d, from, to) {
+    if (to < from) return true;
+    if (to - from > 2e3) return false;
+    const reads = /* @__PURE__ */ new Set();
+    let calls = false, far = false;
+    const visit = (e) => walkE(e, (x2) => {
+      if (acts(x2)) calls = true;
+      else if (x2.k === "v") {
+        reads.add(x2.n);
+        if (!/^(var_|arg_|reg_|tmp)/.test(x2.n) && x2.n !== "Me") far = true;
+      } else if (x2.k === "m") {
+        reads.add(printE(x2));
+        far = true;
+      } else if (x2.k === "ref") {
+        const r = x2.def;
+        if (r.inline || r.temp && !r.snap) visit(r.src);
+        else reads.add(printE(r.dst));
+      }
+    });
+    visit(d.src);
+    for (let k = from + 1; k < to; k++) {
+      const t = this.stmts[k];
+      if (t.k === "comment") continue;
+      if (t.k === "text" || t.k === "expr") {
+        if (calls || far || [...reads].some((n) => t.k === "text" && t.t.includes(n))) return false;
+        continue;
+      }
+      let effect = false;
+      walkE(t.src, (x2) => {
+        if (acts(x2)) effect = true;
+      });
+      if (t.temp && !t.snap) {
+        if (far && !calls && effect) return false;
+        continue;
+      }
+      if (t.inline || t.snap) continue;
+      if (reads.has(printE(t.dst))) return false;
+      if (calls && (t.dst.k !== "v" || !t.dst.slot || this.isUser(t.dst) && effect)) return false;
+    }
+    return true;
+  }
   postProcess() {
+    for (let changed = true; changed; ) {
+      changed = false;
+      const read = /* @__PURE__ */ new Set();
+      const visit = (e) => walkE(e, (x2) => {
+        if (x2.k === "ref" && !read.has(x2.def)) read.add(x2.def);
+      });
+      for (const s of this.stmts) {
+        if (s.k === "assign") {
+          visit(s.src);
+          visit(s.dst);
+        } else if (s.k === "expr") visit(s.e);
+      }
+      for (const [, l] of this.blockCond) if (l) visit(l.cond);
+      const drop = new Set(this.stmts.filter((s) => s.k === "assign" && s.snap && !read.has(s)));
+      if (drop.size) {
+        changed = true;
+        for (const [b, l] of this.blockStmts) this.blockStmts.set(b, l.filter((s) => !drop.has(s)));
+        this.stmts = this.stmts.filter((s) => !drop.has(s));
+      }
+    }
+    for (const s of this.stmts) if (s.k === "assign" && s.snap) {
+      s.dst = V(`tmp${++this.tmpCounter}`);
+      s.temp = false;
+    }
+    this.withCopies();
     const uses = /* @__PURE__ */ new Map();
     const owner = /* @__PURE__ */ new Map();
     this.stmts.forEach((s, ix) => owner.set(s, ix));
@@ -10357,7 +13949,19 @@ var NativeDecompiler = class {
       });
     };
     const direct = /* @__PURE__ */ new Map();
+    const kept = /* @__PURE__ */ new Set();
+    const keep = (e) => walkE(e, (x2) => {
+      if (x2.k === "ref") kept.add(x2.def);
+    });
+    if (this.tested.size) {
+      for (const s of this.stmts) if (s.k === "assign") {
+        keep(s.src);
+        keep(s.dst);
+      } else if (s.k === "expr") keep(s.e);
+      for (const [, l] of this.blockCond) if (l) keep(l.cond);
+    }
     this.stmts.forEach((s, ix) => {
+      if (s.k === "assign" && s.temp && this.tested.has(s) && !kept.has(s)) return;
       const exprs = s.k === "assign" ? [s.src, s.dst] : s.k === "expr" ? [s.e] : [];
       for (const e of exprs) walkE(e, (x2) => {
         if (x2.k === "ref") {
@@ -10368,7 +13972,9 @@ var NativeDecompiler = class {
         }
       });
     });
-    for (const [, l] of this.blockCond) if (l) walkE(l.cond, (x2) => {
+    const condSn = /* @__PURE__ */ new Map();
+    for (const [b, l] of this.blockCond) if (l) walkE(l.cond, (x2) => {
+      if (x2.k === "ref") condSn.set(x2.def, this.blockSn.get(b) ?? 0);
       if (x2.k === "ref") {
         const d = x2.def;
         const li = direct.get(d);
@@ -10378,6 +13984,14 @@ var NativeDecompiler = class {
     });
     void collect;
     void uses;
+    const condAt = /* @__PURE__ */ new Map();
+    for (const [b, l] of this.blockCond) if (l) {
+      const list = this.blockStmts.get(b) ?? [], end = list.length ? (owner.get(list[list.length - 1]) ?? -1) + 1 : -1;
+      walkE(l.cond, (x2) => {
+        if (x2.k === "ref") condAt.set(x2.def, end);
+      });
+    }
+    const movable = (d, users) => this.movable(d, owner.get(d), Math.max(...users.map((u) => u === Infinity ? condAt.get(d) ?? -1 : u)));
     const byName = /* @__PURE__ */ new Map();
     const countNames = (e) => walkE(e, (x2) => {
       if (x2.k === "v") byName.set(x2.n, (byName.get(x2.n) ?? 0) + 1);
@@ -10389,18 +14003,87 @@ var NativeDecompiler = class {
       } else if (st.k === "expr") countNames(st.e);
     }
     for (const [, l] of this.blockCond) if (l) countNames(l.cond);
+    const namedAt = /* @__PURE__ */ new Map(), setAt = /* @__PURE__ */ new Map();
+    const note2 = (m, n, at) => {
+      const l = m.get(n);
+      if (l) l.push(at);
+      else m.set(n, [at]);
+    };
+    const noteNames = (e, at) => walkE(e, (x2) => {
+      if (x2.k === "v" && x2.slot) note2(namedAt, x2.n, at);
+    });
+    const place = /* @__PURE__ */ new Map();
+    {
+      let at = 0;
+      for (const [b, list] of this.blockStmts) {
+        for (const s of list) {
+          place.set(s, ++at);
+          if (s.k === "expr") noteNames(s.e, at);
+          if (s.k !== "assign" || s.temp && this.tested.has(s) && !kept.has(s)) continue;
+          noteNames(s.src, at);
+          if (s.dst.k === "v") note2(setAt, s.dst.n, at);
+          else noteNames(s.dst, at);
+        }
+        const c = this.blockCond.get(b);
+        if (c) noteNames(c.cond, ++at);
+      }
+    }
+    const after = (l, at) => {
+      let lo = 0, hi = l?.length ?? 0;
+      while (lo < hi) {
+        const m = lo + hi >> 1;
+        if (l[m] > at) hi = m;
+        else lo = m + 1;
+      }
+      return l?.[lo] ?? Infinity;
+    };
+    const readLater = (s) => {
+      const n = s.dst.n, from = place.get(s) ?? 0, read = after(namedAt.get(n), from);
+      return read < Infinity && read <= after(setAt.get(n), from);
+    };
+    const held2 = /* @__PURE__ */ new Set();
+    const slotOf = (d) => d.k === "v" && !!d.slot && this.freedSlots.has(Number(d.slot.slice(5)));
+    const stuck = this.stuck(direct, (s) => !s.snap && !this.consumed.has(s) && (!!s.temp || isLocal(s.dst) && !this.isUser(s.dst) && (!byName.get(s.dst.n) || slotOf(s.dst) && !readLater(s))));
     for (const s of this.stmts) {
       if (s.k !== "assign") continue;
-      if (this.consumed.has(s)) {
-        s.inline = true;
+      if (s.snap) {
+        const v = direct.get(s) ?? [], d = s.src.k === "ref" ? s.src.def : void 0;
+        if (v.length === 1 && movable(s, v)) s.inline = true;
+        else if (d && !d.inline && !d.temp && direct.get(d)?.length === 1 && isLocal(d.dst) && !this.isUser(d.dst) && !byName.get(d.dst.n)) {
+          d.dst = s.dst;
+          s.inline = true;
+        }
         continue;
       }
       const u = direct.get(s) ?? [];
-      const isTempSlot = s.dst.k === "v" && !!s.dst.slot && this.freedSlots.has(Number(s.dst.slot.slice(5)));
-      if (u.length === 1 && (s.temp || isLocal(s.dst) && (isTempSlot || !byName.get(s.dst.n)))) {
+      const named = s.dst.k === "v" && !!byName.get(s.dst.n);
+      if (this.consumed.has(s) || this.tested.has(s) && (s.temp || isLocal(s.dst) && u.length <= 1 && !named)) {
         s.inline = true;
+        continue;
+      }
+      const isTempSlot = s.dst.k === "v" && !!s.dst.slot && this.freedSlots.has(Number(s.dst.slot.slice(5)));
+      const sn = u.length === 1 ? u[0] === Infinity ? condSn.get(s) : this.stmts[u[0]].sn : void 0;
+      if (this.numbered && !s.temp && !isTempSlot && sn !== void 0 && sn !== s.sn) {
+        held2.add(s);
+        continue;
+      }
+      if (!s.temp && this.isUser(s.dst)) continue;
+      if (stuck.has(s)) {
+        held2.add(s);
+        if (s.temp) {
+          s.dst = V(`tmp${++this.tmpCounter}`);
+          s.temp = false;
+        }
+        continue;
+      }
+      if (u.length === 1 && (s.temp || isLocal(s.dst) && (!byName.get(s.dst.n) || isTempSlot && !readLater(s)))) {
+        if (movable(s, u)) s.inline = true;
+        else if (s.temp) {
+          s.dst = V(`tmp${++this.tmpCounter}`);
+          s.temp = false;
+        }
       } else if (u.length > 1 && s.temp) {
-        if (isPure(s.src)) s.inline = true;
+        if (isPure(s.src) && movable(s, u)) s.inline = true;
         else {
           s.dst = V(`tmp${++this.tmpCounter}`);
           s.temp = false;
@@ -10430,12 +14113,13 @@ var NativeDecompiler = class {
     }
     for (const [, l] of this.blockCond) if (l) countReads(l.cond);
     for (const st of this.stmts) {
-      if (st.k !== "assign" || st.inline || st.temp) continue;
+      if (st.k !== "assign" || st.inline || st.temp || this.isUser(st.dst)) continue;
+      if (st.set && unref(st.src).k === "c") continue;
       if (isLocal(st.dst) && !reads.get(st.dst.n) && (st.src.k === "ref" || isPure(st.src))) {
         st.inline = true;
         let d = st.src.k === "ref" ? st.src.def : void 0;
         while (d && d.inline && d.src.k === "ref") d = d.src.def;
-        if (d && d.inline && !isPure(d.src) && !(d.temp && d.dst.k === "v" && d.dst.n === "__tmp")) d.inline = false;
+        if (d && d.inline && !isPure(d.src)) d.inline = false;
       }
     }
     const dead = (ix) => {
@@ -10443,17 +14127,185 @@ var NativeDecompiler = class {
       return !!c && c.k === "assign" && !!c.inline && isLocal(c.dst) && !reads.get(c.dst.n);
     };
     for (const st of this.stmts) {
-      if (st.k !== "assign" || st.inline || !isLocal(st.dst)) continue;
+      if (st.k !== "assign" || st.inline || held2.has(st) || !isLocal(st.dst) || this.isUser(st.dst)) continue;
       const d = st.dst;
-      if (!d.slot || !this.freedSlots.has(Number(d.slot.slice(5)))) continue;
       const live = (direct.get(st) ?? []).filter((ix) => !dead(ix));
-      if (live.length === 1) st.inline = true;
+      const one = this.numbered && live.length === 1 && !byName.get(d.n) && (live[0] === Infinity ? condSn.get(st) : this.stmts[live[0]].sn) === st.sn;
+      if (!d.slot || !(one || this.freedSlots.has(Number(d.slot.slice(5))))) continue;
+      if (live.length === 1 && (one || !readLater(st))) st.inline = true;
     }
     function isLocal(d) {
       return d.k === "v" && /^var_/.test(d.n);
     }
   }
+  /** Values that must not move to their only reader: something in between changes what they read, or
+   *  they are calls and something with an effect of its own runs in between. */
+  stuck(direct, goes) {
+    const seq = [], place = /* @__PURE__ */ new Map(), condAt = /* @__PURE__ */ new Map(), condE = /* @__PURE__ */ new Map(), out = /* @__PURE__ */ new Set();
+    const local = (n) => /^(var_|arg_|tmp|reg_)/.test(n);
+    for (const [b, l] of this.blockStmts) {
+      for (const s of l) {
+        place.set(s, seq.length);
+        seq.push(s);
+      }
+      const c = this.blockCond.get(b);
+      if (c) {
+        walkE(c.cond, (x2) => {
+          if (x2.k === "ref") condAt.set(x2.def, seq.length);
+        });
+        condE.set(seq.length, c.cond);
+        seq.push({ k: "comment", va: 0, t: "" });
+      }
+    }
+    const facts = (e, names2, depth = 0, seen = /* @__PURE__ */ new Set()) => {
+      let acts2 = false, wide = false;
+      walkE(e, (x2) => {
+        if (x2.k === "v") {
+          names2.add(x2.n);
+          if (!local(x2.n)) wide = true;
+        } else if (x2.k === "m") {
+          names2.add(printE(x2));
+          wide = true;
+        } else if (x2.k === "mc" && x2.kind === "get") wide = true;
+        else if (x2.k === "mc" || x2.k === "new" || x2.k === "call" && !(x2.target === void 0 && QUIET.test(x2.f))) acts2 = wide = true;
+        else if (x2.k === "ref" && depth < 24 && !seen.has(x2.def)) {
+          seen.add(x2.def);
+          const d = x2.def, f = facts(d.src, names2, depth + 1, seen);
+          if (!d.temp) names2.add(printE(d.dst));
+          acts2 ||= f.acts;
+          wide ||= f.wide;
+        }
+      });
+      return { acts: acts2, wide };
+    };
+    const known = /* @__PURE__ */ new Map();
+    const factsOf = (t) => {
+      let f = known.get(t);
+      if (!f) known.set(t, f = facts(t.src, /* @__PURE__ */ new Set()));
+      return f;
+    };
+    const shown = new Int32Array(seq.length);
+    const ranks = (to) => {
+      const out2 = /* @__PURE__ */ new Map(), t = seq[to];
+      const visit = (e2, depth) => walkE(e2, (x2) => {
+        if (x2.k !== "ref" || out2.has(x2.def) || depth > 24) return;
+        const at = place.get(x2.def);
+        if (at !== void 0 && shown[at] === to) visit(x2.def.src, depth + 1);
+        out2.set(x2.def, out2.size);
+      });
+      const e = t.k === "assign" ? t.src : t.k === "expr" ? t.e : condE.get(to);
+      if (e) visit(e, 0);
+      return out2;
+    };
+    for (let k = seq.length - 1; k >= 0; k--) {
+      const s = seq[k];
+      shown[k] = k;
+      const u = s.k === "assign" && goes(s) ? direct.get(s) : void 0;
+      if (s.k !== "assign" || u?.length !== 1) continue;
+      const use = u[0] === Infinity ? condAt.get(s) : place.get(this.stmts[u[0]]);
+      if (use === void 0 || use <= k) continue;
+      const to = shown[use];
+      if (to - k < 2) {
+        shown[k] = to;
+        continue;
+      }
+      const names2 = /* @__PURE__ */ new Set(), { acts: acts2, wide } = facts(s.src, names2);
+      if (!acts2 && !wide && !names2.size) {
+        shown[k] = to;
+        continue;
+      }
+      const reader = seq[to], variable = !s.temp && reader.k === "assign" && printE(reader.dst) === printE(s.dst);
+      let clash = to - k > 400 && (acts2 || wide || names2.size > 0);
+      for (let j = k + 1; j < to && !clash; j++) {
+        const t = seq[j];
+        if (t.k === "comment" || t.k === "assign" && t.snap || shown[j] > to) continue;
+        if (shown[j] === to) {
+          if (acts2 && variable && t.k === "assign" && factsOf(t).acts) {
+            shown[k] = to;
+            const r = ranks(to), a = r.get(t), b = r.get(s);
+            clash = a !== void 0 && b !== void 0 && a < b;
+          }
+          continue;
+        }
+        if (t.k !== "assign") {
+          clash = acts2 || wide || t.k === "text" && /\bGoSub\b/.test(t.t) && names2.size > 0;
+          continue;
+        }
+        if (!t.temp && names2.has(printE(t.dst))) {
+          clash = true;
+          continue;
+        }
+        if (!acts2 && !wide) continue;
+        const other = factsOf(t), stores = !t.temp && !(t.dst.k === "v" && local(t.dst.n));
+        clash = other.acts || stores || acts2 && other.wide;
+      }
+      if (clash) {
+        out.add(s);
+        shown[k] = k;
+      } else shown[k] = to;
+    }
+    return out;
+  }
   // --- structuring ---------------------------------------------------------------------
+  /** Block b, which runs right after a, shows nothing but copies a has just made. */
+  repeats(a, b) {
+    let had;
+    for (const s of this.blockStmts.get(b) ?? []) {
+      const t = this.stmtText(s);
+      if (t === null) continue;
+      if (!had) {
+        had = /* @__PURE__ */ new Set();
+        for (const x2 of this.blockStmts.get(a) ?? []) {
+          const c = this.stmtText(x2), to = x2.k === "assign" ? printE(x2.dst) : void 0;
+          if (c === null) continue;
+          for (const h of had) if (to === void 0 || names(h).includes(to)) had.delete(h);
+          if (to !== void 0 && isAtom(unref(x2.src)) && printE(x2.src) !== to) had.add(c);
+        }
+      }
+      if (!had.has(t)) return false;
+    }
+    return true;
+  }
+  /**
+   * cmp high, high / jg A / jl B / cmp low, low / jae A: one comparison of two Currency values.
+   * The high halves are compared signed, the second jump reads the same flags and the low halves are
+   * compared unsigned. This also shows which variables take 8 bytes, before the tests become one (merge).
+   */
+  wideTests(merge) {
+    const LOW = { ja: ">", jnbe: ">", jae: ">=", jnb: ">=", jnc: ">=", jb: "<", jnae: "<", jc: "<", jbe: "<=", jna: "<=" };
+    const to = (t) => {
+      for (let g = 0; g < 8; g++) {
+        const b = this.blocks.get(t), s = this.succ.get(t) ?? [];
+        if (b?.insns.length !== 1 || b.insns[0].mn !== "jmp" || s.length !== 1) break;
+        t = s[0];
+      }
+      return t;
+    };
+    for (const [a, ca] of [...this.blockCond]) {
+      const j1 = ca && this.blocks.get(a)?.insns.slice(-1)[0].mn;
+      if (!ca || j1 !== "jg" && j1 !== "jl") continue;
+      const b = ca.fall, cb = this.blockCond.get(b), second = this.blocks.get(b)?.insns;
+      if (!cb || second?.length !== 1 || second[0].mn !== (j1 === "jg" ? "jl" : "jg") || this.predsOf(b).length !== 1) continue;
+      const c = cb.fall, cc = this.blockCond.get(c), op = LOW[this.blocks.get(c)?.insns.slice(-1)[0].mn ?? ""];
+      if (!cc || !op || this.predsOf(c).length !== 1) continue;
+      const [more2, less] = j1 === "jg" ? [ca.taken, cb.taken] : [cb.taken, ca.taken];
+      const [yes, no] = op[0] === ">" ? [more2, less] : [less, more2];
+      if (to(cc.taken) !== to(yes) || to(cc.fall) !== to(no)) continue;
+      const high = unref(ca.cond), low = unref(cc.cond);
+      if (high.k !== "b" || low.k !== "b" || low.op !== op) continue;
+      const l = this.pair(low.l, high.l, true), r = this.pair(low.r, high.r, true);
+      if (!merge || !this.repeats(a, b) || !this.repeats(a, c)) continue;
+      this.blockCond.set(a, { cond: { k: "b", op, l, r }, taken: cc.taken, fall: cc.fall });
+      this.succ.set(a, [cc.taken, cc.fall]);
+      this.blockStmts.set(a, [...this.blockStmts.get(a) ?? [], ...(this.blockStmts.get(c) ?? []).filter((s) => this.stmtText(s) === null)]);
+      for (const x2 of [b, c]) {
+        this.noise.add(x2);
+        this.succ.delete(x2);
+        this.blockCond.delete(x2);
+      }
+      this.predCache = void 0;
+    }
+  }
   /**
    * Simplify the CFG before structuring:
    *   1. jump threading: edges into blocks that show nothing and only jump on go straight
@@ -10473,7 +14325,16 @@ var NativeDecompiler = class {
       }
       return m;
     };
+    this.wideTests(true);
     const entry = this.f.va;
+    for (const [b, sw] of this.switches) {
+      sw.value = this.blockCond.get(b)?.cond ?? sw.value;
+      const u = unref(sw.value);
+      if (sw.on && u.k === "u" && u.op === "@on") sw.value = u.e;
+      this.blockCond.delete(b);
+      if (sw.labels) this.blockStmts.set(b, [...this.blockStmts.get(b) ?? [], { k: "text", va: sw.va, t: `On ${printE(sw.value)} GoSub ${sw.labels.join(", ")}` }]);
+      if (sw.labels || (/* @__PURE__ */ new Set([...sw.cases.values(), sw.other])).size === 1) this.switches.delete(b);
+    }
     const origPreds = predMap();
     const roots = live().filter((b) => b === entry || !origPreds.get(b)?.length);
     const through = (t) => {
@@ -10490,7 +14351,12 @@ var NativeDecompiler = class {
       const ss = this.succ.get(b) ?? [];
       const ns = ss.map(through);
       if (ns.every((x2, i2) => x2 === ss[i2])) continue;
-      this.succ.set(b, ns);
+      const sw = this.switches.get(b);
+      this.succ.set(b, sw ? [...new Set(ns)] : ns);
+      if (sw) {
+        for (const [k, t] of sw.cases) sw.cases.set(k, through(t));
+        if (sw.other !== void 0) sw.other = through(sw.other);
+      }
       const c = this.blockCond.get(b);
       if (c) this.blockCond.set(b, { ...c, taken: through(c.taken), fall: through(c.fall) });
     }
@@ -10535,6 +14401,7 @@ var NativeDecompiler = class {
             else if (cb.taken === other) merged = { cond: { k: "b", op: "And", l: ca.cond, r: negate(cb.cond) }, taken: cb.fall, fall: other };
           }
           if (!merged || merged.taken === merged.fall) continue;
+          merged.then = cb.then ?? cb.fall;
           this.blockCond.set(a, merged);
           this.succ.set(a, [merged.taken, merged.fall]);
           this.blockStmts.set(a, [...this.blockStmts.get(a) ?? [], ...this.blockStmts.get(b) ?? []]);
@@ -10562,19 +14429,23 @@ var NativeDecompiler = class {
     order.forEach((b, i2) => rpoIndex.set(b, i2));
     const idom = /* @__PURE__ */ new Map();
     const entry = this.f.va;
-    idom.set(entry, entry);
+    const top = -1;
+    rpoIndex.set(top, -1);
+    idom.set(top, top);
+    idom.set(entry, top);
+    for (const b of order) if (!preds.get(b)?.length) idom.set(b, top);
     const intersect = (a, b) => {
       let g = 0;
       while (a !== b && g++ < 1e5) {
-        while ((rpoIndex.get(a) ?? 0) > (rpoIndex.get(b) ?? 0)) a = idom.get(a) ?? entry;
-        while ((rpoIndex.get(b) ?? 0) > (rpoIndex.get(a) ?? 0)) b = idom.get(b) ?? entry;
+        while ((rpoIndex.get(a) ?? 0) > (rpoIndex.get(b) ?? 0)) a = idom.get(a) ?? top;
+        while ((rpoIndex.get(b) ?? 0) > (rpoIndex.get(a) ?? 0)) b = idom.get(b) ?? top;
       }
       return a;
     };
     for (let it = 0; it < 20; it++) {
       let changed = false;
       for (const b of order) {
-        if (b === entry) continue;
+        if (b === entry || !preds.get(b)?.length) continue;
         const ps = (preds.get(b) ?? []).filter((p) => idom.has(p));
         if (!ps.length) continue;
         let nd = ps[0];
@@ -10614,7 +14485,7 @@ var NativeDecompiler = class {
     const emitBlockStmts = (b, depth) => {
       for (const s of this.blockStmts.get(b) ?? []) {
         const t = this.stmtText(s);
-        if (t !== null) lines.push({ text: t, va: s.va, indent: depth, kind: s.k === "comment" ? "comment" : "code" });
+        if (t !== null) lines.push({ text: t, va: s.va, indent: depth, kind: s.k === "comment" ? "comment" : "code", ...s.k === "comment" && s.issues ? { issues: s.issues } : {} });
       }
     };
     const label = (b) => this.labelNames.get(b) ?? `Label_${hex(b)}`;
@@ -10649,7 +14520,17 @@ var NativeDecompiler = class {
       this.gotoCount++;
     };
     const exitText = () => this.retType ? "Exit Function" : "Exit Sub";
-    const isJump = (t) => /^(Exit (Sub|Function|Do)|GoTo \S+)$/.test(t);
+    const leaveVA = (b) => {
+      for (let g = 0; b !== void 0 && g < 8; g++) {
+        const blk = this.blocks.get(b), i2 = blk?.insns[blk.insns.length - 1];
+        if (!blk || !i2) return void 0;
+        if (i2.mn === "jmp") return i2.va;
+        b = i2.mn === "jo" ? i2.va + i2.len : blk.succ.length === 1 ? blk.succ[0] : void 0;
+      }
+      return void 0;
+    };
+    let ran;
+    const isJump = (t) => /^(Exit (Sub|Function|Do)|GoTo \S+|Return|Resume( \S+)?)$/.test(t);
     const postDominatedBy = (n, target) => {
       let x2 = n, g = 0;
       while (x2 !== void 0 && g++ < 500) {
@@ -10690,6 +14571,15 @@ var NativeDecompiler = class {
     const emitRegion = (start, stop, depth, ctx, guard = 0) => {
       let node = start;
       while (node !== void 0 && node !== stop && guard++ < 5e3) {
+        if (node !== start && ctx.marks?.has(node)) {
+          if (node === ctx.next && depth === ctx.level) ctx.fell = true;
+          else gotoLine(node, depth);
+          return;
+        }
+        if (ctx.leave && isExitBlock(node)) {
+          lines.push({ text: exitText(), indent: depth });
+          return;
+        }
         if (ctx.loopHeader !== void 0 && node === ctx.loopHeader && emitted.has(node)) {
           return;
         }
@@ -10741,10 +14631,18 @@ var NativeDecompiler = class {
         emitted.add(node);
         lines.push({ text: `\0${node}`, indent: depth });
         emitBlockStmts(node, depth);
+        if (visible(node) || this.blockCond.get(node)) ran = node;
         const ss = this.succ.get(node) ?? [];
         const cond = this.blockCond.get(node);
+        const sw = this.switches.get(node);
+        if (sw) {
+          node = emitSwitch(node, sw, stop, depth, ctx);
+          if (node === void 0) return;
+          continue;
+        }
         if (cond && ss.length === 2) {
           let join = ipdom.get(node);
+          if (join !== void 0 && ctx.leave && isExitBlock(join)) join = void 0;
           if (join !== void 0 && ctx.loopBody && !ctx.loopBody.has(join)) join = void 0;
           const { taken, fall } = cond;
           const sub = (from, cnd) => {
@@ -10760,24 +14658,26 @@ var NativeDecompiler = class {
             sub(taken, cond.cond);
             lines.push({ text: "End If", indent: depth });
           } else {
-            const mark = sub(fall, negate(cond.cond));
+            const onTaken = isCaseList(cond.cond) || cond.then === taken && !isCaseList(negate(cond.cond));
+            const yes = onTaken ? cond.cond : negate(cond.cond), no = onTaken ? negate(cond.cond) : cond.cond;
+            const mark = sub(onTaken ? taken : fall, yes);
             const elseMark = lines.length;
             lines.push({ text: "Else", indent: depth });
-            emitRegion(taken, join, depth + 1, ctx);
+            emitRegion(onTaken ? fall : taken, join, depth + 1, ctx);
             const real = (a, b) => lines.slice(a, b).filter((l) => !l.text.startsWith("\0"));
             const thenPart = real(mark + 1, elseMark), elsePart = real(elseMark + 1, lines.length);
             const endsInJump = (part) => part.length > 0 && isJump(part[part.length - 1].text) && part[part.length - 1].indent === depth + 1;
             const dedent = (ls) => ls.map((l) => l.text.startsWith("\0") ? l : { ...l, indent: l.indent - 1 });
             const ifLine = (c) => ({ text: `If ${printE(c)} Then`, indent: depth, va: this.lastVA(node) });
             if (!thenPart.length) {
-              lines.splice(mark, elseMark - mark + 1, ifLine(cond.cond));
+              lines.splice(mark, elseMark - mark + 1, ifLine(no));
               lines.push({ text: "End If", indent: depth });
-            } else if (join === void 0 && endsInJump(elsePart) && (!endsInJump(thenPart) || elsePart.length <= thenPart.length)) {
+            } else if (join === void 0 && endsInJump(elsePart) && (!endsInJump(thenPart) || elsePart.length === 1 && /^(Exit|GoTo) /.test(elsePart[0].text))) {
               const thenLs = lines.slice(mark + 1, elseMark), elseLs = lines.slice(elseMark + 1);
-              lines.splice(mark, lines.length - mark, ifLine(cond.cond), ...elseLs, { text: "End If", indent: depth }, ...dedent(thenLs));
+              lines.splice(mark, lines.length - mark, ifLine(no), ...elseLs, { text: "End If", indent: depth }, ...dedent(thenLs));
             } else if (join === void 0 && endsInJump(thenPart)) {
               const thenLs = lines.slice(mark + 1, elseMark), elseLs = lines.slice(elseMark + 1);
-              lines.splice(mark, lines.length - mark, ifLine(negate(cond.cond)), ...thenLs, { text: "End If", indent: depth }, ...dedent(elseLs));
+              lines.splice(mark, lines.length - mark, ifLine(yes), ...thenLs, { text: "End If", indent: depth }, ...dedent(elseLs));
             } else {
               lines.push({ text: "End If", indent: depth });
             }
@@ -10796,6 +14696,68 @@ var NativeDecompiler = class {
         node = ss[0];
       }
     };
+    const emitSwitch = (node, sw, stop, depth, ctx) => {
+      const by = /* @__PURE__ */ new Map();
+      for (const [v, t] of sw.cases) {
+        const l = by.get(t);
+        if (l) l.push(v);
+        else by.set(t, [v]);
+      }
+      const arms = [...by].sort((a, b) => a[0] - b[0]);
+      let join = ipdom.get(node), inner = ctx;
+      if (join !== void 0 && ctx.loopBody && !ctx.loopBody.has(join)) join = void 0;
+      if (join === void 0 || isExitBlock(join)) {
+        const from = [...by.keys(), ...sw.other === void 0 ? [] : [sw.other]], met = /* @__PURE__ */ new Map();
+        for (const t of from) for (let x2 = t, g = 0; x2 !== void 0 && g++ < 500; x2 = ipdom.get(x2)) met.set(x2, (met.get(x2) ?? 0) + 1);
+        const best = [...met].filter(([x2, n]) => n > 1 && !by.has(x2) && !isExitBlock(x2) && !emitted.has(x2) && x2 !== stop && dominates(node, x2) && (!ctx.loopBody || ctx.loopBody.has(x2))).sort((a, b) => b[1] - a[1] || (rpoIndex.get(a[0]) ?? 0) - (rpoIndex.get(b[0]) ?? 0))[0]?.[0];
+        const round = (m) => {
+          const seen = /* @__PURE__ */ new Set([m]), work = from.filter((t) => t !== m);
+          while (work.length) {
+            const x2 = work.pop();
+            if (seen.has(x2) || ctx.loopBody && !ctx.loopBody.has(x2)) continue;
+            if (x2 === ctx.latch || x2 === ctx.loopHeader) return true;
+            seen.add(x2);
+            work.push(...this.succ.get(x2) ?? []);
+          }
+          return false;
+        };
+        if (best !== void 0 && !(ctx.loopBody && round(best))) {
+          join = best;
+          inner = { ...ctx, leave: !ctx.loopBody };
+        }
+      }
+      const value = printE(sw.value);
+      if (sw.on) {
+        const list = Array.from({ length: Math.max(...sw.cases.keys()) }, (_, k) => sw.cases.get(k + 1) ?? sw.other);
+        for (const t of list) this.usedLabels.add(t);
+        lines.push({ text: `On ${value} GoTo ${list.map(label).join(", ")}`, indent: depth, va: sw.va });
+        const parts = [...by.keys()].filter((t) => t !== join && t !== stop && t !== sw.other && t !== ctx.loopHeader && t !== ctx.loopExit && !emitted.has(t)).sort((a, b) => a - b);
+        const seq = [sw.other, ...parts], marks = /* @__PURE__ */ new Set([...ctx.marks ?? [], ...parts]);
+        seq.forEach((t, k) => {
+          const c = { ...inner, marks, next: seq[k + 1], level: depth, fell: false };
+          if (t !== join) emitRegion(t, join, depth, c);
+          if (k === seq.length - 1 || c.fell) return;
+          let e = lines.length - 1;
+          while (e >= 0 && lines[e].text.startsWith("\0")) e--;
+          if (t !== join && e >= 0 && lines[e].indent === depth && isJump(lines[e].text)) return;
+          if (join !== void 0) gotoLine(join, depth);
+          else lines.push({ text: exitText(), indent: depth });
+        });
+        return join;
+      }
+      lines.push({ text: `Select Case ${value}`, indent: depth, va: sw.va });
+      for (const [t, vs] of arms) {
+        lines.push({ text: `Case ${caseList(vs)}`, indent: depth + 1, va: sw.va });
+        emitRegion(t, join, depth + 2, inner);
+      }
+      if (sw.other !== void 0 && sw.other !== join) {
+        const at = lines.push({ text: "Case Else", indent: depth + 1 });
+        emitRegion(sw.other, join, depth + 2, inner);
+        if (lines.length === at) lines.pop();
+      }
+      lines.push({ text: "End Select", indent: depth });
+      return join;
+    };
     const emitLoopAt = (header, body, depth, outer) => {
       const exits = /* @__PURE__ */ new Set();
       for (const x2 of body) for (const t of this.succ.get(x2) ?? []) if (!body.has(t)) exits.add(t);
@@ -10813,6 +14775,14 @@ var NativeDecompiler = class {
         emitRegion(stay, header, depth + 1, { ...inner, loopExit: out2 });
         lines.push({ text: "Loop", indent: depth });
         return out2;
+      }
+      if (hc && body.size === 1) {
+        const back = hc.taken === header;
+        emitted.add(header);
+        lines.push({ text: "Do", indent: depth, va: header }, { text: `\0${header}`, indent: depth + 1 });
+        emitBlockStmts(header, depth + 1);
+        lines.push({ text: `Loop While ${printE(back ? hc.cond : negate(hc.cond))}`, indent: depth, va: this.lastVA(header) });
+        return back ? hc.fall : hc.taken;
       }
       for (const l of body) {
         const lc2 = this.blockCond.get(l);
@@ -10843,7 +14813,11 @@ var NativeDecompiler = class {
     let firstRoot = true;
     const preds2 = /* @__PURE__ */ new Map();
     for (const [, ss] of this.succ) for (const t of ss) preds2.set(t, (preds2.get(t) ?? 0) + 1);
-    for (const b of order) {
+    const place = new Map(order.map((b) => [b, skipEmpty(b) ?? b]));
+    const rest = [...order].sort((x2, y) => place.get(x2) - place.get(y));
+    const numbers = new Map((this.fc.record?.handlers ?? []).map((h) => [h.va, h.number]));
+    const own = rest.filter((b) => numbers.has(b)).sort((x2, y) => numbers.get(x2) - numbers.get(y));
+    for (const b of rest.map((b3) => numbers.has(b3) ? own.shift() : b3)) {
       if (emitted.has(b) || this.noise.has(b)) continue;
       const isRoot = !preds2.get(b);
       if (!isRoot && !this.usedLabels.has(b)) continue;
@@ -10864,12 +14838,20 @@ var NativeDecompiler = class {
         }
         if (!any) continue;
       }
-      if (isRoot && firstRoot && this.onErrorSeen) {
+      const ended = lines.filter((l) => l.text && !l.text.startsWith("\0")).pop();
+      if (ended && !(isJump(ended.text) || /^(Resume\b|Return$|' jump through)/.test(ended.text)) || ended && ended.indent !== 1) lines.push({ text: exitText(), indent: 1, va: ended.indent === 1 && !/^End (If|Select)$|^(Loop|Next)\b/.test(ended.text) ? leaveVA(ran) : void 0 });
+      const handlers = this.fc.record?.handlers;
+      if (handlers ? handlers.length === 1 && handlers[0].va === b : isRoot && firstRoot && this.onErrorSeen) {
         firstRoot = false;
-        lines.push({ text: this.retType ? "Exit Function" : "Exit Sub", indent: 1 });
         this.labelNames.set(b, "ErrorHandler");
       }
       lines.push({ text: "", indent: 0 });
+      this.usedLabels.add(b);
+      emitRegion(b, void 0, 1, {});
+    }
+    for (const b of order) {
+      if (emitted.has(b) || this.noise.has(b) || !visible(b)) continue;
+      lines.push({ text: exitText(), indent: 1 }, { text: "", indent: 0 });
       this.usedLabels.add(b);
       emitRegion(b, void 0, 1, {});
     }
@@ -10948,7 +14930,7 @@ var NativeDecompiler = class {
         const src = unref(s.src);
         if (src.k === "missing") return null;
         const d = printE(s.dst);
-        let v = printE(s.src);
+        let v = printE(s.vt === "Variant" ? s.src : selfFirst(s.src, d));
         if (d === v) return null;
         if (s.set && (src.k === "c" && src.v === 0)) v = "Nothing";
         return `${s.set ? "Set " : ""}${d} = ${v}`;
@@ -10958,13 +14940,18 @@ var NativeDecompiler = class {
   signature() {
     const f = this.f;
     let nargs = Math.max(0, f.argBytes / 4 - (this.isObjMethod ? 1 : 0));
-    if (this.retArgHidden) nargs--;
-    const params = [];
-    for (let k = 0; k < nargs; k++) {
+    const first = this.retArgHidden && this.shape.out === 8 ? 1 : 0;
+    if (this.retArgHidden && !first) nargs--;
+    const params = [], reals = realParams(this.an, f);
+    for (let k = first; k < nargs; k++) {
       const o = (this.isObjMethod ? 8 : 4) + k * 4;
-      params.push(this.slotName(o));
+      if (reals.get(o) === 8) continue;
+      const p = paramType(this.an, f, o + 4, this.notes);
+      params.push((p.byVal && p.type ? "ByVal " : "") + this.slotName(o) + (p.type ? " As " + p.type : ""));
+      if (p.size === 16 || this.byValue.has(o)) k += 3;
+      if (p.type === "Currency") k++;
     }
-    const kw = f.kind === "event" || f.kind === "main" ? "Private Sub" : this.hasReturn() ? "Public Function" : "Public Sub";
+    const kw = f.kind === "event" || f.kind === "main" ? this.hasReturn() ? "Private Function" : "Private Sub" : this.hasReturn() ? "Public Function" : "Public Sub";
     return `${kw} ${f.name}(${params.join(", ")})${this.retType ? " As " + this.retType : ""}`;
   }
   hasReturn() {
@@ -10994,6 +14981,31 @@ var NativeDecompiler = class {
     for (const st of this.stmts) if (st.k === "text") st.t = st.t.replace(new RegExp(`\\b${from}\\b`, "g"), to);
   }
   /** Infer a VB type for a variable from the values assigned to it. */
+  currency = false;
+  // the result comes from Currency arithmetic
+  singles = /* @__PURE__ */ new Set();
+  // variables the coprocessor stores as Single
+  /** The exit loads a Single into st(0). */
+  singleExit() {
+    const last = this.retVals.map((r) => this.fc.blocks.find((b) => b.insns[b.insns.length - 1].va === r.va)?.insns.filter((i2) => i2.mn === "fld").pop());
+    return last.length > 0 && last.every((i2) => !!i2 && i2.ops[0].t === "m" && i2.ops[0].sz === 4);
+  }
+  /** The value of two dwords, when both are known. */
+  wide(lo, hi) {
+    const l = unref(lo), h = unref(hi);
+    if (h === HIGH) {
+      this.currency = true;
+      return void 0;
+    }
+    if (l.k !== "c" || h.k !== "c") return void 0;
+    if (!l.v && !h.v) return C(0);
+    const d = double(l.v, h.v), n = BigInt(h.v | 0) << 32n | BigInt(l.v >>> 0);
+    if (h.v === 0 || h.v === -1) {
+      const s = Number(n) / 1e4;
+      return RAW(String(s) + "@");
+    }
+    return Number.isFinite(d) && Math.abs(d) > 1e-200 ? { k: "f", v: d } : void 0;
+  }
   inferType(name) {
     let t;
     for (const st of this.stmts) {
@@ -11008,38 +15020,60 @@ var NativeDecompiler = class {
     }
     return t;
   }
+  /** Is a variable read by more than the statements that return it? Then it stays a variable of its
+   *  own, and the assignment to the function name stays the last statement: a sum is not the result
+   *  while it still changes. */
+  isRead(name, except) {
+    let hit = false;
+    const see = (e) => {
+      if (!hit) walkE(e, (x2) => {
+        const d = x2.k === "ref" ? x2.def.dst : x2;
+        if (d.k === "v" && d.n === name) hit = true;
+      });
+    };
+    for (const s of this.stmts) {
+      if (except.includes(s)) continue;
+      if (s.k === "assign") {
+        see(s.src);
+        if (s.dst.k !== "v") see(s.dst);
+      } else if (s.k === "expr") see(s.e);
+    }
+    for (const [, c] of this.blockCond) if (c) see(c.cond);
+    return hit;
+  }
   /** Recognise the function result: a local returned in eax (modules) or the hidden
    *  [out, retval] pointer that object methods write at their exit. */
   detectReturn() {
     const f = this.f;
-    if (f.kind === "event" || f.kind === "main") return;
+    if (f.kind === "main" || f.kind === "event" && this.shape.out === void 0) return;
     const fname = f.name;
-    if (!this.isObjMethod) {
-      const names = /* @__PURE__ */ new Set();
-      let fpu = false, ok = this.retVals.length > 0;
-      for (const r of this.retVals) {
-        const e = r.fpu && unref(r.fpu).k === "v" ? (fpu = true, r.fpu) : r.eax;
-        const u = e ? unref(e) : void 0;
-        let n;
-        if (e && e.k === "ref" && e.def.dst.k === "v") n = e.def.dst.n;
-        else if (u && u.k === "v") n = u.n;
-        if (!n || !/^var_/.test(n)) {
-          ok = false;
-          break;
-        }
-        names.add(n);
+    const declared = signatureOf(f)?.returns;
+    if (!this.isObjMethod && this.shape.out === void 0) {
+      const { via, size: size2, text } = this.shape;
+      if (!via) return;
+      const results = this.stmts.filter((s) => s.k === "assign" && s.dst.k === "v" && s.dst.slot === "result");
+      const names2 = new Set(results.map((r) => {
+        const d = r.src.k === "ref" ? r.src.def.dst : unref(r.src);
+        return d.k === "v" && /^var_/.test(d.n) ? d.n : "";
+      }));
+      const local2 = names2.size === 1 ? [...names2][0] : "";
+      const values = results.map((r) => unref(r.src));
+      let t2 = local2 ? this.inferType(local2) : void 0;
+      if (local2 && !this.isRead(local2, results)) {
+        this.renameVar(local2, fname);
+        for (const r of results) r.inline = true;
       }
-      if (!ok || names.size !== 1) return;
-      const local2 = [...names][0];
-      const t2 = fpu ? "Double" : this.inferType(local2);
-      this.renameVar(local2, fname);
-      this.retType = t2 ?? "Long";
+      if (via === "st0") t2 = this.singleExit() ? "Single" : "Double";
+      else if (via === "pair") t2 = "Currency";
+      else if (text) t2 = "String";
+      else if (size2 === 1) t2 = "Byte";
+      else if (size2 === 2) t2 = t2 === "Boolean" || values.length > 0 && values.every(isBoolE) ? "Boolean" : "Integer";
+      else if (t2 === "Integer" || t2 === "Boolean" || t2 === "Double") t2 = "Long";
+      this.retType = declared ?? t2 ?? "Long";
       return;
     }
-    if (f.kind !== "method") return;
-    const nargs = f.argBytes / 4 - 1;
-    if (nargs < 1) return;
-    const retArg = this.slotName(8 + (nargs - 1) * 4);
+    if (this.shape.out === void 0) return;
+    const retArg = this.slotName(this.shape.out - 4);
     const isRet2 = (e) => {
       const u = e.k === "m" ? unref(e.base) : e;
       return u.k === "v" && u.n === retArg;
@@ -11067,6 +15101,11 @@ var NativeDecompiler = class {
       const u = unref(e);
       return u.k === "c" && u.v === 0;
     };
+    if (this.shape.sizes.get(4) && !this.shape.sizes.get(8)) for (const w of main) {
+      const hi = fieldWrites.find((x2) => x2.dst.off === 4 && x2.va > w.va && !main.some((y) => y.va > w.va && y.va < x2.va));
+      const v = hi && this.wide(w.src, hi.src);
+      if (v) w.src = v;
+    }
     const valueWrites = main.filter((w) => !isZero(w.src));
     for (const w of writes) if (isZero(w.src) && !valueWrites.includes(w)) w.inline = true;
     for (const w of fieldWrites) w.inline = true;
@@ -11086,14 +15125,52 @@ var NativeDecompiler = class {
     let t = variant ? "Variant" : void 0;
     if (local) {
       t = t ?? this.inferType(local);
-      this.renameVar(local, fname);
+      if (!this.isRead(local, valueWrites)) this.renameVar(local, fname);
     }
-    this.retType = t ?? (valueWrites.some((w) => w.set) ? "Object" : "Variant");
+    const sz = this.shape.sizes, size = sz.get(8) ? 16 : sz.get(4) ? 8 : sz.get(0) ?? 0;
+    const srcs = valueWrites.map((w) => unref(w.src));
+    if (!variant && !valueWrites.some((w) => w.set)) {
+      if (size === 1) t = "Byte";
+      else if (size === 2) t = t === "Boolean" || srcs.length > 0 && srcs.every(isBoolE) ? "Boolean" : "Integer";
+      else if (size === 8) t = srcs.some((u) => u.k === "raw" && u.t.endsWith("@")) || this.currency ? "Currency" : "Double";
+      else if (size === 4 && !text4(srcs) && (srcs.some((u) => u.k === "m" && printE(u.base) === "Me" && this.f.obj >= 0 && realFields(this.an, this.f.obj).get(u.off) === 4) || this.f.obj >= 0 && realFields(this.an, this.f.obj) && singleResults.get(this.an)?.has(this.f.va))) {
+        t = "Single";
+        for (const w of valueWrites) {
+          const u = unref(w.src);
+          if (u.k === "c" && realBits(u.v)) w.src = single(u.v);
+        }
+      } else if (size === 4 && (!t || t === "Double" || t === "Boolean" || t === "Integer")) t = srcs.some((u) => u.k === "f") || this.singles.has(fname) ? "Single" : "Long";
+    }
+    this.retType = declared ?? t ?? (valueWrites.some((w) => w.set) ? "Object" : "Variant");
     this.retArgHidden = true;
   }
 };
+function acts(e) {
+  return e.k === "mc" || e.k === "new" || e.k === "call" && (e.target !== void 0 || /^(DoEvents|MsgBox|InputBox|Shell|Rnd|Dir|Timer|Now|Date|Time|FreeFile|EOF|Loc|Seek|Erl|CreateObject|GetObject|CallByName|CallPtr_.*|sub_.*|GoSub)\$?$/.test(e.f));
+}
+function selfFirst(e, d) {
+  if (e.k !== "b" || e.op !== "+" && e.op !== "*") return e;
+  const l = unref(e.l);
+  if (printE(e.r) === d && printE(e.l) !== d) return { ...e, l: e.r, r: e.l };
+  return l.k === "b" && l.op === e.op && (e.l.k !== "ref" || e.l.def.inline) ? { ...e, l: selfFirst(l, d) } : e;
+}
+function asmText(i2) {
+  const op = (o) => o.t === "r" ? o.r : o.t === "i" || o.t === "j" ? hex(o.v >>> 0) + "h" : o.t === "m" ? `${{ 1: "byte ", 2: "word ", 8: "qword " }[o.sz] ?? ""}[${[o.seg === "fs" ? "fs:" : "", o.base, o.idx && o.idx + (o.sc && o.sc > 1 ? "*" + o.sc : ""), o.disp || !o.base && !o.idx ? hex((o.disp ?? 0) >>> 0) + "h" : ""].filter(Boolean).join("+")}]` : "?";
+  return `${i2.mn} ${i2.ops.map(op).join(", ")}`.trim();
+}
+function isTypeTag(e) {
+  const u = unref(e);
+  return u.k === "c" && u.v >= 32770 && u.v <= 32785;
+}
+function isAtom(e) {
+  return e.k === "c" || e.k === "f" || e.k === "s" || e.k === "v" || e.k === "raw" || e.k === "reg";
+}
 function unrefOnceForStmt(e) {
   return e;
+}
+function held(st, r) {
+  const w = st.at?.[r], e = st.regs[r];
+  return w && e && (w.v === e || w.now === e) ? w : void 0;
 }
 function isBoolE(e) {
   const u = unref(e);
@@ -11101,6 +15178,34 @@ function isBoolE(e) {
   if (u.k === "call") return !!u.bool || !!u.cmp0;
   if (u.k === "u" && u.op === "Not") return isBoolE(u.e);
   return false;
+}
+function isCaseList(e) {
+  const u = unref(e);
+  if (u.k !== "b" || u.op !== "Or") return false;
+  let x2, exact = false;
+  const test = (t, ops) => {
+    const b = unref(t);
+    if (b.k !== "b" || !ops.includes(b.op) || !isPure(b.l)) return "";
+    const n = printE(b.l);
+    x2 ??= n;
+    return n === x2 ? b.op : "";
+  };
+  const work = [u];
+  for (let g = 0; work.length; g++) {
+    const t = unref(work.pop());
+    if (g > 2e3) return false;
+    if (t.k === "b" && t.op === "Or") work.push(t.l, t.r);
+    else if (t.k === "b" && t.op === "And") {
+      const a = test(t.l, [">=", "<="]), b = test(t.r, [">=", "<="]);
+      if (!a || !b || a === b) return false;
+      exact = true;
+    } else {
+      const op = test(t, ["=", "<", ">", "<=", ">="]);
+      if (!op) return false;
+      exact ||= op === "=";
+    }
+  }
+  return exact;
 }
 function stmtCall(e) {
   const u = e.k === "ref" ? e : e;
@@ -11118,6 +15223,7 @@ function stmtCall(e) {
 }
 function cleanupLines(lines) {
   let out = [];
+  const placeholder = (l) => /\bcond_[a-z]+\b/.test(l.text) && /\bcond_[a-z]+\b/.test(l.text.replace(/"(?:[^"]|"")*"/g, ""));
   for (let k = 0; k < lines.length; k++) {
     const l = lines[k];
     if (/^If .* Then$/.test(l.text) && lines[k + 1]?.text === "End If") {
@@ -11135,11 +15241,348 @@ function cleanupLines(lines) {
     }
     out.push(l);
   }
-  out = forLoops(out);
-  out = elseIfs(out);
+  out = joinTemps(joinHalves(out));
+  out = helperLoops(out);
+  out = countedLoops(out);
+  out = headerTemps(forLoops(out));
+  out = rotatedLoops(out);
+  out = elseIfs(earlyValues(out));
   out = selectCases(out);
   while (out.length && out[out.length - 1].text === "") out.pop();
-  return out;
+  return out.map((l) => l.kind !== "comment" && placeholder(l) ? { ...l, issues: [.../* @__PURE__ */ new Set([...l.issues ?? [], "unproven-line"])] } : l);
+}
+function joinTemps(lines) {
+  const all = lines.map((l) => l.text).join("\n");
+  for (let k = 0; k < lines.length; k++) {
+    const t = /^(tmp\d+) = (.+)$/.exec(lines[k].text);
+    if (!t || (all.match(new RegExp(`\\b${t[1]}\\b`, "g")) ?? []).length !== 2) continue;
+    let j = k + 1;
+    const reads = names(t[2]);
+    if (reads.some((x2) => /^(?!var_|reg_|local\d|arg_|tmp|And$|Or$|Not$|Mod$|Xor$)/.test(x2)) || /[(.]/.test(t[2].replace(/\d\.\d/g, "").replace(/\((?=[\w ]+\))/g, ""))) {
+      if (lines[k + 1]?.text !== void 0 && !lines[k + 1].text.endsWith(` = ${t[1]}`)) continue;
+    }
+    while (j < lines.length && lines[j].indent === lines[k].indent && assigned(lines[j].text) && !lines[j].text.endsWith(` = ${t[1]}`)) j++;
+    if (lines[j]?.indent !== lines[k].indent) continue;
+    const to = new RegExp(`^((?:Set )?\\w+) = ${t[1]}$`).exec(lines[j].text);
+    if (!to) continue;
+    const name = to[1].replace(/^Set /, "");
+    if (lines.slice(k + 1, j).some((l) => names(l.text).includes(name))) continue;
+    lines[k] = { ...lines[k], text: `${to[1]} = ${t[2]}` };
+    lines.splice(j, 1);
+  }
+  return lines;
+}
+function joinHalves(lines) {
+  const num = (s) => Number(s.replace(/^&H/, "0x").replace(/&$/, ""));
+  return lines.map((l) => !l.text.includes("@high") ? l : { ...l, text: l.text.replace(/(\S+) (=|<>) (-?\d+|&H[0-9A-F]+&?) (And|Or) @high \2 (-?\d+|&H[0-9A-F]+&?)/g, (all, x2, op, lo, join, hi) => {
+    if (op === "=" !== (join === "And")) return all;
+    const l2 = num(lo) | 0, h = num(hi) | 0;
+    return `${x2} ${op} ${h === 0 || h === -1 ? Number(BigInt(h) << 32n | BigInt(l2 >>> 0)) / 1e4 + "@" : printE({ k: "f", v: double(l2, h) })}`;
+  }) });
+}
+function declareRegisters(lines, vars, types) {
+  const type = new Map(vars.map((v) => {
+    const from = new Set(v.from.map((e) => {
+      const s = printE(e), t = types.get(s);
+      return /^var_[0-9A-F]+$/.test(s) && !t?.also && t?.type || "";
+    }));
+    return [v.name, v.type ?? (from.size === 1 ? [...from][0] || void 0 : void 0)];
+  }));
+  if (!type.size) return lines;
+  const first = /* @__PURE__ */ new Map(), last = /* @__PURE__ */ new Map(), used = /* @__PURE__ */ new Set();
+  lines.forEach((l, k) => {
+    for (const n of names(l.text)) {
+      used.add(n);
+      if (type.has(n)) {
+        if (!first.has(n)) first.set(n, k);
+        last.set(n, k);
+      }
+    }
+  });
+  const jumps = lines.some((l) => l.kind === "label" || /\bGoTo |\bGoSub |^Resume/.test(l.text));
+  const spans = /* @__PURE__ */ new Map(), rename = /* @__PURE__ */ new Map();
+  for (const l of lines) {
+    const v = /^For (local\d+) = /.exec(l.text)?.[1];
+    if (!v || rename.has(v) || !type.has(v)) continue;
+    const from = first.get(v);
+    let to = last.get(v);
+    for (let q = to, ind = lines[to].indent; q > from; q--) if (lines[q].text && lines[q].kind !== "label" && lines[q].indent < ind) {
+      ind = lines[q].indent;
+      if (/^(Do\b|For )/.test(lines[q].text)) {
+        const e = lineEnd(lines, q, /^(Loop|Next)\b/);
+        to = e < 0 ? lines.length : Math.max(to, e);
+      }
+    }
+    const name = ["i", "j", "k", "l", "m", "n"].find((s) => {
+      const g2 = spans.get(s);
+      return !used.has(s) && (!g2 || !jumps && g2.type === type.get(v) && g2.at.every(([a, b]) => b < from || a > to));
+    });
+    if (!name) continue;
+    rename.set(v, name);
+    const g = spans.get(name);
+    if (g) g.at.push([from, to]);
+    else spans.set(name, { type: type.get(v), at: [[from, to]] });
+  }
+  const drop = /* @__PURE__ */ new Set();
+  if (!lines.some((l) => l.kind === "label")) {
+    for (const [v, k] of first) if (lines[k].indent === 1 && /^\w+ = 0[#@]?$/.test(lines[k].text) && assigned(lines[k].text) === v) drop.add(lines[k]);
+  }
+  lines = lines.map((l) => drop.has(l) ? l : { ...l, text: l.text.replace(/^(local\d+) = ([^\s"]+) ([+*]) \1$/, "$1 = $1 $3 $2") }).filter((l) => !drop.has(l));
+  let count = 0;
+  for (const v of [...first].sort((a, b) => a[1] - b[1]).map((x2) => x2[0])) if (!rename.has(v)) rename.set(v, `local${++count}`);
+  const kept = [];
+  for (const l of lines) {
+    const m = /^(tmp\d+) = (local\d+|var_[0-9A-F]+)$/.exec(l.text), t = m && (type.get(m[2]) ?? types.get(m[2])?.type);
+    if (m && t && !kept.some((d) => d.text.startsWith(`Dim ${m[1]} `))) kept.push({ text: `Dim ${m[1]} As ${t}`, indent: 1, kind: "decl" });
+  }
+  const out = lines.map((l) => !rename.size || l.kind === "decl" ? l : { ...l, text: l.text.split(/("(?:[^"]|"")*")/).map((p, i2) => i2 % 2 ? p : p.replace(/\blocal\d+\b/g, (x2) => rename.get(x2) ?? x2)).join("") });
+  const decl = [];
+  for (const v of [...first].sort((a, b) => a[1] - b[1]).map((x2) => x2[0])) {
+    const n = rename.get(v) ?? v, t = type.get(v);
+    if (decl.some((d) => d.text.startsWith(`Dim ${n} `))) continue;
+    decl.push({ text: `Dim ${n} As ${t ?? "Long"}`, indent: 1, kind: "decl", ...t ? {} : { issues: ["unproven-line"] } });
+  }
+  return [...decl, ...kept, ...out];
+}
+var lineEnd = (lines, k, end) => {
+  for (let j = k + 1; j < lines.length; j++) {
+    if (lines[j].kind === "label" || !lines[j].text) continue;
+    if (lines[j].indent < lines[k].indent) return -1;
+    if (lines[j].indent === lines[k].indent) return end.test(lines[j].text) ? j : -1;
+  }
+  return -1;
+};
+var names = (t) => t.replace(/"(?:[^"]|"")*"/g, "").match(/[A-Za-z_]\w*/g) ?? [];
+var assigned = (t) => /^(?:Set )?(\w+)(?:\.\w+)* = /.exec(t)?.[1];
+function exitFor(lines, k, end) {
+  for (let j = k + 1; j < end; j++) {
+    if (lines[j].text !== "Exit Do") continue;
+    let ind = lines[j].indent, own = true;
+    for (let q = j - 1; q > k; q--) if (lines[q].text && lines[q].indent < ind) {
+      ind = lines[q].indent;
+      if (/^Do\b/.test(lines[q].text)) {
+        own = false;
+        break;
+      }
+    }
+    if (own) lines[j] = { ...lines[j], text: "Exit For" };
+  }
+}
+var shift = (lines, by) => lines.map((l) => l.kind === "label" || !l.text ? l : { ...l, indent: l.indent + by });
+var not = (c) => {
+  const u = /^Not \(([^()]*)\)$/.exec(c);
+  if (u) return u[1];
+  const m = /^([^\s"]+) (=|<>|<=|>=|<|>) ([^\s"]+)$/.exec(c);
+  if (m) return `${m[1]} ${{ "=": "<>", "<>": "=", "<": ">=", ">=": "<", ">": "<=", "<=": ">" }[m[2]]} ${m[3]}`;
+  return /^Not \w+(\([^()]*\))?$/.test(c) ? c.slice(4) : / (And|Or|Xor|Is|Like) /.test(c) ? `Not (${c})` : `Not ${c}`;
+};
+function helperLoops(lines) {
+  for (let k = 0; k < lines.length; k++) {
+    const f = /^For (?:Each )?(\S+) (?:=|In) /.exec(lines[k].text);
+    if (!f) continue;
+    const d = lines[k].indent, v = f[1];
+    let at = k + 1;
+    while (lines[at]?.indent === d && assigned(lines[at].text) && !names(lines[k].text).includes(assigned(lines[at].text))) at++;
+    const guarded = /^If @more <> \w+ Then$/.test(lines[at]?.text ?? "") && lineEnd(lines, at, /^End If$/);
+    const top = guarded ? at + 1 : at;
+    const m = /^Do(?: While @more <> \w+(?: And (.+))?)?$/.exec((lines[top]?.text ?? "").replace(/^Do While Not \(@more = (\w+) Or (.+)\)$/, (_, z, c) => `Do While @more <> ${z} And ${not(c)}`));
+    if (!m || (guarded ? guarded < 0 : lines[top].text === "Do") || lines[top].indent !== d + (guarded ? 1 : 0)) continue;
+    const end = lineEnd(lines, top, /^Loop( While @more <> \w+)?$/);
+    if (end < 0 || lines[top].text === "Do" && lines[end].text === "Loop" || guarded && guarded !== end + 1) continue;
+    let next = end - 1;
+    while (next > top && assigned(lines[next].text) && !names(lines[next].text).includes(v)) next--;
+    if (next <= top || lines[next].indent !== lines[top].indent + 1 || !/^Next\b/.test(lines[next].text)) continue;
+    exitFor(lines, top, end);
+    const inner = d + 1, was = lines[top].indent + 1;
+    const body = shift([...lines.slice(top + 1, next), ...lines.slice(next + 1, end)], inner - was);
+    if (m[1]) body.unshift({ text: `If ${not(m[1])} Then`, indent: inner, va: lines[top].va }, { text: "Exit For", indent: inner + 1 }, { text: "End If", indent: inner });
+    const last = guarded ? guarded : end;
+    lines.splice(k, last - k + 1, ...lines.slice(k + 1, at), lines[k], ...body, { ...lines[next], text: `Next ${v}`, indent: d });
+  }
+  return lines.map((l) => l.text.includes("@") && /@(more|high)\b/.test(l.text.replace(/"(?:[^"]|"")*"/g, "")) ? { ...l, text: l.text.replace(/@more\b/g, "ForNext()").replace(/@high\b/g, "cond_high") } : l);
+}
+var NUM2 = /^-?(?:\d[\d.]*(?:E[-+]?\d+)?)[#@]?$/;
+function countedLoops(lines) {
+  for (let k = 0; k < lines.length; k++) {
+    if (lines[k].text !== "Do" && !/^Do While /.test(lines[k].text)) continue;
+    const din = lines[k].indent, first = /^Do While (.+)$/.exec(lines[k].text)?.[1];
+    const end = lineEnd(lines, k, /^Loop\b/);
+    if (end < 0) continue;
+    let stay = /^Loop While (.+)$/.exec(lines[end].text)?.[1], inc = end - 1;
+    if (!stay) {
+      if (lines[end].text !== "Loop" || lines[end - 1].text !== "End If" || lines[end - 2].text !== "Exit Do" || lines[end - 1].indent !== din + 1) continue;
+      const c = /^If (.+) Then$/.exec(lines[end - 3].text)?.[1];
+      if (!c) continue;
+      stay = not(c);
+      inc = end - 4;
+    }
+    const t = /^(\w+) (<=|>=) (\S+)$/.exec(stay) ?? /^ForNextCheck\((\w+), ([^\s,]+), (\w+)\)$/.exec(stay);
+    if (!t) continue;
+    const v = t[1], limit = /^[<>]/.test(t[2]) ? t[3] : t[2];
+    let dir = /^[<>]/.test(t[2]) ? t[2] : "";
+    if (!/^\w+$/.test(limit) && !NUM2.test(limit)) continue;
+    if (/^(m_|global_)/.test(limit)) continue;
+    while (inc > k && lines[inc].indent === din + 1 && assigned(lines[inc].text) && assigned(lines[inc].text) !== v && !names(lines[inc].text).includes(v)) inc--;
+    if (inc < k || lines[inc].indent !== din + 1) continue;
+    const s = new RegExp(`^${v} = (?:${v} ([+-]) (\\S+)|(\\S+) \\+ ${v})$`).exec(lines[inc].text);
+    if (!s) continue;
+    let step = (s[1] === "-" ? "-" : "") + (s[2] ?? s[3]);
+    const guard = lines[k - 1] && lines[k - 1].indent === din - 1 ? /^If (.+) Then$/.exec(lines[k - 1].text)?.[1] : void 0;
+    const close = guard ? lineEnd(lines, k - 1, /^End If$/) : -1;
+    const head = guard && close === end + 1 ? k - 1 : k, d = lines[head].indent;
+    let ini = head - 1;
+    while (ini >= 0 && lines[ini].indent === d && assigned(lines[ini].text) && assigned(lines[ini].text) !== v) ini--;
+    let start = ini >= 0 && lines[ini].indent === d ? new RegExp(`^${v} = (.+)$`).exec(lines[ini].text)?.[1] : void 0;
+    if (start === void 0 && /^var_/.test(v) && !lines.slice(0, head).some((l) => names(l.text).includes(v) || /^(Do\b|For )/.test(l.text) || l.kind === "label")) {
+      const z = guard ? /^(0#?) [<>]=/.exec(guard)?.[1] : "0";
+      if (z) {
+        start = z;
+        ini = head - 1;
+      }
+    }
+    if (start === void 0 || names(start).includes(v)) continue;
+    const zero = !(ini >= 0 && assigned(lines[ini].text) === v);
+    const between = zero ? [] : lines.slice(ini + 1, head).map((l) => l.text.endsWith(` = ${v}`) && /^\S+$/.test(start) ? { ...l, text: l.text.slice(0, -v.length) + start } : l);
+    if (between.some((l) => names(start).includes(assigned(l.text)) || names(l.text.slice(l.text.indexOf("="))).includes(v))) continue;
+    const plain = (x2) => x2.replace(/#$/, ""), same = (a, b) => plain(a) === plain(b);
+    if (guard && head === k - 1) {
+      const g = /^(.+) (<=|>=) (.+)$/.exec(guard);
+      if (!g) continue;
+      const alias = (x2) => x2 === v || same(x2, start) || lines.slice(ini + 1, head).some((l) => l.text === `${x2} = ${v}`);
+      const fits = (l, r) => alias(l) && (same(r, limit) || lines.slice(0, head).some((q) => q.indent === d && q.text === `${limit} = ${r}`));
+      const op = fits(g[1], g[3]) ? g[2] : fits(g[3], g[1]) ? g[2] === "<=" ? ">=" : "<=" : "";
+      if (!op || dir && dir !== op) continue;
+      dir = op;
+    } else {
+      if (!dir || !NUM2.test(start) || !NUM2.test(limit)) continue;
+      if (dir === "<=" ? parseFloat(start) > parseFloat(limit) : parseFloat(start) < parseFloat(limit)) continue;
+    }
+    const body = lines.slice(k + 1, inc), tail = lines.slice(inc + 1, stay === /^Loop While (.+)$/.exec(lines[end].text)?.[1] ? end : end - 3);
+    const writes = new Set([...body, ...tail].map((l) => assigned(l.text)));
+    if (writes.has(v) || names(limit).some((x2) => writes.has(x2))) continue;
+    if (!NUM2.test(step)) {
+      if (!/^\w+$/.test(step) || writes.has(step)) continue;
+      const def = lines.slice(0, k).filter((l) => assigned(l.text) === step).pop();
+      const val = def && def.indent <= d ? def.text.slice(step.length + 3) : "";
+      if (!NUM2.test(val) && !/^ForNextCheck/.test(stay)) continue;
+      if (NUM2.test(val) && parseFloat(val) < 0 !== (dir === ">=")) continue;
+    } else if (!parseFloat(step) || parseFloat(step) < 0 !== (dir === ">=")) continue;
+    if ([...body, ...tail].some((l) => l.kind === "label")) continue;
+    exitFor(lines, k, inc);
+    const by = d + 1 - (din + 1);
+    const out = shift([...lines.slice(k + 1, inc), ...tail], by);
+    if (first) out.unshift({ text: `If ${not(first)} Then`, indent: d + 1, va: lines[k].va }, { text: "Exit For", indent: d + 2 }, { text: "End If", indent: d + 1 });
+    const loop = [{ ...lines[zero ? k : ini], indent: d, text: `For ${v} = ${start} To ${limit}${plain(step) === "1" ? "" : " Step " + step}` }, ...out, { ...lines[inc], text: `Next ${v}`, indent: d }];
+    const at = zero ? head : ini;
+    lines.splice(at, (head === k ? end : end + 1) - at + 1, ...between, ...loop);
+    k = at;
+  }
+  return lines;
+}
+function headerTemps(lines) {
+  const jumps = lines.some((l) => l.kind === "label");
+  const sets = (l, x2) => l.text.startsWith(x2 + " = ") && !names(l.text.slice(x2.length + 3)).includes(x2);
+  for (let k = 1; k < lines.length; k++) {
+    const m = /^For (\w+) = (.+?) To (.+?)(?: Step (.+))?$/.exec(lines[k].text);
+    const d = lines[k].indent, last = m ? lineEnd(lines, k, /^Next\b/) : -1;
+    if (!m || last < 0) continue;
+    const part = [m[2], m[3], m[4]];
+    let end = last;
+    for (let p = 0; p < 3; p++) {
+      const x2 = part[p];
+      if (!x2 || x2 === m[1] || !/^(var_[0-9A-F]+|local\d+|tmp\d+|arg_[0-9A-F]+)$/.test(x2) || part.some((q, j2) => j2 !== p && q && names(q).includes(x2))) continue;
+      let j = k - 1;
+      while (j >= 0 && lines[j].indent === d && lines[j].kind !== "label" && assigned(lines[j].text) && !names(lines[j].text).includes(x2)) j--;
+      if (j < 0 || lines[j].indent !== d || !lines[j].text.startsWith(x2 + " = ")) continue;
+      const value = lines[j].text.slice(x2.length + 3), read = names(value);
+      if (read.includes(m[1]) || lines.slice(j + 1, k).some((l) => read.includes(assigned(l.text)))) continue;
+      if (j !== k - 1 && /[A-Za-z_]\w*\(|\.[A-Za-z_]|^New /.test(value)) continue;
+      const other = [];
+      for (let q = 0; q < lines.length; q++) if (q !== j && q !== k && lines[q].text.includes(x2) && names(lines[q].text).includes(x2)) other.push(q);
+      if (other.length && jumps) continue;
+      const after = other.find((q) => q > k);
+      if (after !== void 0 && (after <= end || lines[after].indent > d || !sets(lines[after], x2))) continue;
+      let round = false;
+      for (let q = k - 1, ind = d; q >= 0 && !round; q--) if (lines[q].text && lines[q].indent < ind) {
+        ind = lines[q].indent;
+        const start = other.find((o) => o >= q);
+        if (/^(Do\b|For )/.test(lines[q].text) && start !== void 0 && start < j && !(lines[start].indent === ind + 1 && sets(lines[start], x2))) round = true;
+      }
+      if (round) continue;
+      part[p] = value;
+      lines.splice(j, 1);
+      k--;
+      end--;
+      lines[k] = { ...lines[k], text: `For ${m[1]} = ${part[0]} To ${part[1]}${part[2] && part[2].replace(/[#@]$/, "") !== "1" ? " Step " + part[2] : ""}` };
+    }
+  }
+  return lines;
+}
+function logical(c) {
+  const out = [];
+  let depth = 0, str = false, from = 0;
+  for (let i2 = 0; i2 < c.length; i2++) {
+    if (c[i2] === '"') str = !str;
+    else if (str) continue;
+    else if (c[i2] === "(") depth++;
+    else if (c[i2] === ")") depth--;
+    else if (!depth) {
+      const m = /^ (And|Or) /.exec(c.slice(i2, i2 + 5));
+      if (m) {
+        out.push(c.slice(from, i2), m[1]);
+        from = i2 + m[0].length;
+        i2 = from - 1;
+      }
+    }
+  }
+  return [...out, c.slice(from)];
+}
+function testText(c, value) {
+  const put2 = (t) => t.split(/("(?:[^"]|"")*")/).map((p, i2) => i2 % 2 ? p : p.replace(/(?<![\w.])[A-Za-z_]\w*(?![\w(.])/g, (n) => value(n) ?? n)).join("").replace(/(?<![\w.])(\d[\d.]*)[#@]/g, "$1");
+  return logical(c).map((p) => {
+    const m = /^([^"()]+?|[^"]*\)) (<=|>=|<>|<|>|=) ((?:(?! (?:<=|>=|<>|<|>|=) ).)+)$/.exec(p);
+    if (!m) return put2(p);
+    const [l, r] = [put2(m[1]), put2(m[3])], turn = m[2][0] === ">" || /^(=|<>)$/.test(m[2]) && l > r;
+    return turn ? `${r} ${m[2].replace(">", m[2] === "<>" ? ">" : "<")} ${l}` : `${l} ${m[2]} ${r}`;
+  }).join(" ");
+}
+function isFalse(c, value) {
+  const m = /^(-?\d[\d.]*) (<=|<>|<|=) (-?\d[\d.]*)$/.exec(testText(c, value));
+  if (!m) return false;
+  const a = Number(m[1]), b = Number(m[3]);
+  return !(m[2] === "<" ? a < b : m[2] === "<=" ? a <= b : m[2] === "=" ? a === b : a !== b);
+}
+function rotatedLoops(lines) {
+  const jumps = lines.some((l) => l.kind === "label");
+  for (let k = lines.length - 1; k > 0; k--) {
+    if (lines[k].text !== "Do" || lines[k - 1].indent !== lines[k].indent - 1) continue;
+    const d = lines[k - 1].indent, guard = /^If (.+) Then$/.exec(lines[k - 1].text)?.[1];
+    const end = guard ? lineEnd(lines, k, /^Loop While /) : -1, close = guard ? lineEnd(lines, k - 1, /^End If$/) : -1;
+    if (!guard || end < 0 || close < 0) continue;
+    const stay = lines[end].text.slice(11);
+    const known = /* @__PURE__ */ new Map(), changed = /* @__PURE__ */ new Set();
+    let q = k - 2;
+    for (; q >= 0 && lines[q].indent === d && lines[q].kind !== "label"; q--) {
+      const x2 = /^(\w+) = (.+)$/.exec(lines[q].text);
+      if (!x2) break;
+      if (!changed.has(x2[1]) && /^(-?\d[\d.]*[#@]?|(var|arg)_[0-9A-F]+|local\d+|tmp\d+)$/.test(x2[2]) && !changed.has(x2[2])) known.set(x2[1], x2[2]);
+      changed.add(x2[1]);
+    }
+    const fresh = (n) => !jumps && /^(var_[0-9A-F]+|local\d+)$/.test(n) && !lines.slice(0, k - 1).some((l) => names(l.text).includes(n) || /^(Do\b|For )/.test(l.text));
+    const value = (n) => {
+      let v = known.get(n);
+      for (let g = 0; v !== void 0 && g < 4 && known.has(v); g++) v = known.get(v);
+      return v ?? (fresh(n) ? "0" : void 0);
+    };
+    if (testText(guard, value) !== testText(stay, value)) continue;
+    const tail = lines.slice(end + 1, close);
+    if (tail.length) {
+      const c = /^(?:If (.+) Then|Do While (.+))$/.exec(tail[0].text), to = lineEnd(lines, end + 1, /^(End If|Loop)$/);
+      if (!c || to !== close - 1 || tail.some((l) => l.kind === "label") || !isFalse(c[1] ?? c[2], value)) continue;
+    }
+    lines.splice(k - 1, close - k + 2, { ...lines[k], text: `Do While ${stay}`, indent: d, va: lines[k - 1].va }, ...shift(lines.slice(k + 1, end), -1), { ...lines[end], text: "Loop", indent: d }, ...shift(tail, -1));
+  }
+  return lines;
 }
 function forLoops(lines) {
   for (let k = 0; k < lines.length; k++) {
@@ -11160,10 +15603,22 @@ function forLoops(lines) {
     const im = new RegExp(`^${esc} = (?:${esc} ([+-]) (\\S+)|(\\S+) \\+ ${esc})$`).exec(inc?.text ?? "");
     if (!im || inc.indent !== d + 1) continue;
     const step = im[3] ? im[3] : im[1] === "-" ? "-" + im[2] : im[2];
-    if (m[2] === "<=" && step.startsWith("-") || m[2] === ">=" && !step.startsWith("-")) continue;
-    const init = lines[k - 1];
+    const body = lines.slice(k + 1, end - 1), limit = names(m[3]).filter((x2) => !/^(And|Or|Not|Xor|Mod)$/.test(x2));
+    if (/[(.]/.test(m[3].replace(/\d\.\d/g, "").replace(/\((?=[\w ]+\))/g, "")) || limit.some((x2) => !/^(var_[0-9A-F]+|local\d+|tmp\d+|arg_[0-9A-F]+)$/.test(x2))) continue;
+    const fixed = (x2) => !body.some((l) => names(l.text).includes(x2) && (assigned(l.text) === x2 || /[A-Za-z_]\w*\(/.test(l.text) || !/^((Set )?[\w.]+ = |(If|ElseIf|Do|Loop|For|Select|Case)\b)/.test(l.text)));
+    if (limit.some((x2) => !fixed(x2))) continue;
+    let by = step;
+    if (!NUM2.test(step)) {
+      const s = lines.slice(0, k).filter((l) => assigned(l.text) === step).pop();
+      by = s && s.indent <= d ? s.text.slice(step.length + 3) : "";
+      if (!NUM2.test(by) || !fixed(step)) continue;
+    }
+    if (m[2] === "<=" === by.startsWith("-") || !parseFloat(by)) continue;
+    let from = k - 1;
+    while (from >= 0 && /^\w+$/.test(v) && lines[from].indent === d && lines[from].kind !== "label" && assigned(lines[from].text) && !names(lines[from].text).includes(v)) from--;
+    const init = lines[from];
     const ini = init && init.indent === d ? new RegExp(`^${esc} = (.+)$`).exec(init.text) : null;
-    if (!ini) continue;
+    if (!ini || lines.slice(from + 1, k).some((l) => names(ini[1]).includes(assigned(l.text))) || from !== k - 1 && /[(.]/.test(ini[1].replace(/\d\.\d/g, ""))) continue;
     if (lines.slice(k + 1, end - 1).some((l) => l.text.startsWith(v + " = "))) continue;
     for (let j = k + 1; j < end; j++) {
       if (lines[j].text !== "Exit Do") continue;
@@ -11179,15 +15634,15 @@ function forLoops(lines) {
       if (owner === k) lines[j] = { ...lines[j], text: "Exit For" };
     }
     const stepTxt = step === "1" ? "" : ` Step ${step}`;
-    lines[k - 1] = { ...init, text: `For ${v} = ${ini[1]} To ${m[3]}${stepTxt}` };
-    lines.splice(k, 1);
+    lines[k] = { ...init, text: `For ${v} = ${ini[1]} To ${m[3]}${stepTxt}` };
+    lines.splice(from, 1);
     end -= 1;
     lines.splice(end - 1, 2, { text: `Next ${v}`, indent: d });
     for (let j = k; j < end - 1; j++) lines[j] = { ...lines[j], indent: lines[j].indent };
   }
   return lines;
 }
-function splitOr(t) {
+function splitOr(t, by = " Or ") {
   const parts = [];
   let depth = 0, inStr = false, last = 0;
   for (let i2 = 0; i2 < t.length; i2++) {
@@ -11195,70 +15650,155 @@ function splitOr(t) {
     if (c === '"') inStr = !inStr;
     else if (!inStr && c === "(") depth++;
     else if (!inStr && c === ")") depth--;
-    else if (!inStr && depth === 0 && t.startsWith(" Or ", i2)) {
+    else if (!inStr && depth === 0 && t.startsWith(by, i2)) {
       parts.push(t.slice(last, i2));
-      last = i2 + 4;
-      i2 += 3;
+      last = i2 + by.length;
+      i2 = last - 1;
     }
   }
   parts.push(t.slice(last));
   return parts;
 }
+function bare(t) {
+  const p = t.trim();
+  if (p[0] !== "(" || !p.endsWith(")")) return p;
+  let depth = 0, inStr = false;
+  for (let i2 = 0; i2 < p.length - 1; i2++) {
+    if (p[i2] === '"') inStr = !inStr;
+    else if (!inStr && p[i2] === "(") depth++;
+    else if (!inStr && p[i2] === ")" && !--depth) return p;
+  }
+  return p.slice(1, -1);
+}
+function relation(t) {
+  const p = bare(t);
+  let found;
+  for (const op of ["=", "<>", "<=", ">=", "<", ">", "And", "Or", "Xor", "Eqv", "Imp", "Is", "Like"]) {
+    const s = splitOr(p, ` ${op} `);
+    if (s.length === 1) continue;
+    if (found || s.length > 2 || /^[A-Z]/.test(op)) return void 0;
+    found = [s[0], op, s[1]];
+  }
+  return found && !found[0].startsWith("Not ") ? found : void 0;
+}
 function caseCond(cond, x2) {
   const values = [];
+  let tests = 0;
   for (const part of splitOr(cond)) {
-    let p = part.trim();
-    if (p.startsWith("(") && p.endsWith(")") && splitOr(p.slice(1, -1)).length === 1) p = p.slice(1, -1);
-    const m = /^([A-Za-z_][\w.]*(?:\(\w+\))?) = (.+)$/.exec(p);
-    if (!m || x2 !== void 0 && m[1] !== x2) return void 0;
-    if (/ (And|Or|Xor) | = /.test(m[2]) && !/^".*"$/.test(m[2])) return void 0;
-    x2 = m[1];
-    values.push(m[2]);
+    const r = splitOr(bare(part), " And ").map(relation);
+    if (r.length > 2 || r.some((q) => !q || q[0] !== (x2 ?? r[0][0]) || !/^[A-Za-z_][\w.]*(?:\(\w+\))?$/.test(q[0]))) return void 0;
+    const [a, b] = r;
+    x2 = a[0];
+    tests += r.length;
+    if (!b) {
+      if (a[1] === "<>" && values.length) return void 0;
+      values.push(a[1] === "=" ? a[2] : `Is ${a[1]} ${a[2]}`);
+      continue;
+    }
+    const low = [a, b].find((q) => q[1] === ">="), high = [a, b].find((q) => q[1] === "<=");
+    if (!low || !high) return void 0;
+    values.push(`${low[2]} To ${high[2]}`);
   }
-  return x2 === void 0 ? void 0 : { x: x2, values };
+  return x2 === void 0 ? void 0 : { x: x2, values, tests };
+}
+function caseArms(lines, k) {
+  const m = /^If (.+) Then$/.exec(lines[k].text), first = m && caseCond(m[1]);
+  if (!first) return void 0;
+  const d = lines[k].indent, arms = [{ at: k, values: first.values }];
+  let tests = first.tests;
+  for (let j = k + 1; j < lines.length; j++) {
+    const l = lines[j];
+    if (l.indent < d && l.kind !== "label" && l.text) return void 0;
+    if (l.indent !== d || l.kind === "label") continue;
+    if (l.text === "End If") return { x: first.x, arms, end: j, tests };
+    if (l.text === "Else") {
+      arms.push({ at: j });
+      continue;
+    }
+    const em = /^ElseIf (.+) Then$/.exec(l.text), c = em && caseCond(em[1], first.x);
+    if (!c) return void 0;
+    arms.push({ at: j, values: c.values });
+    tests += c.tests;
+  }
+  return void 0;
 }
 function selectCases(lines) {
+  const seen = /* @__PURE__ */ new Map(), own = /* @__PURE__ */ new Map();
+  const copy = (k, x2) => k > 0 && /^(var_|tmp|reg_)\w+$/.test(x2) && lines[k - 1].indent === lines[k].indent && lines[k - 1].text.startsWith(`${x2} = `) && !names(lines[k - 1].text.slice(x2.length)).includes(x2);
+  for (const l of lines) for (const n of new Set(names(l.text))) seen.set(n, (seen.get(n) ?? 0) + 1);
+  for (let k = 1; k < lines.length; k++) {
+    const c = /^(?:var_|tmp|reg_)\w+ = /.test(lines[k - 1].text) ? caseArms(lines, k) : void 0;
+    if (c && copy(k, c.x)) own.set(c.x, (own.get(c.x) ?? 0) + 1 + c.arms.filter((a) => a.values).length);
+  }
   for (let k = 0; k < lines.length; k++) {
-    const m = /^If (.+) Then$/.exec(lines[k].text);
-    if (!m) continue;
-    const d = lines[k].indent;
-    const first = caseCond(m[1]);
-    if (!first) continue;
-    const arms = [{ at: k, values: first.values }];
-    let end = -1, ok = true;
-    for (let j = k + 1; j < lines.length; j++) {
-      const l = lines[j];
-      if (l.indent < d) {
-        ok = false;
-        break;
-      }
-      if (l.indent !== d || l.kind === "label") continue;
-      if (l.text === "End If") {
-        end = j;
-        break;
-      }
-      if (l.text === "Else") {
-        arms.push({ at: j });
-        continue;
-      }
-      const em = /^ElseIf (.+) Then$/.exec(l.text);
-      const c = em && caseCond(em[1], first.x);
-      if (!c) {
-        ok = false;
-        break;
-      }
-      arms.push({ at: j, values: c.values });
-    }
-    const conds = arms.filter((a) => a.values).length;
-    if (!ok || end < 0 || conds < 3) continue;
-    const out = [{ ...lines[k], text: `Select Case ${first.x}` }];
+    const c = caseArms(lines, k);
+    if (!c) continue;
+    const d = lines[k].indent, { arms, end } = c, conds = arms.filter((a) => a.values).length;
+    const copied = copy(k, c.x) && own.get(c.x) === seen.get(c.x);
+    if (conds < 3 && !(copied && c.tests > 1) && !(conds > 1 && c.tests > 3)) continue;
+    const out = [{ ...lines[k], text: `Select Case ${copied ? lines[k - 1].text.slice(c.x.length + 3) : c.x}` }];
     for (let a = 0; a < arms.length; a++) {
       const arm = arms[a], next = a + 1 < arms.length ? arms[a + 1].at : end;
       out.push({ text: arm.values ? `Case ${arm.values.join(", ")}` : "Case Else", indent: d + 1, va: lines[arm.at].va });
       for (let j = arm.at + 1; j < next; j++) out.push(lines[j].kind === "label" ? lines[j] : { ...lines[j], indent: lines[j].indent + 1 });
     }
     out.push({ text: "End Select", indent: d });
+    if (copied) k--;
     lines.splice(k, end - k + 1, ...out);
+  }
+  return lines;
+}
+var FIXED = /^(?:-?\d[\w.]*[#@]?|&H[0-9A-F]+&?|True|False|"(?:[^"]|"")*"|(?:reg_|local)\w+)$/;
+function earlyValues(lines) {
+  const is = (k, d, t) => lines[k]?.indent === d && lines[k].kind !== "label" && (t === void 0 || lines[k].text === t);
+  const cond = (k, d) => is(k, d) ? /^If (.+) Then$/.exec(lines[k].text)?.[1] : void 0;
+  const set = (k, d) => {
+    const m = is(k, d) ? /^((?:reg_|local|var_)\w+) = (.+)$/.exec(lines[k].text) : null;
+    return m && !names(m[2]).includes(m[1]) ? { r: m[1], v: m[2] } : void 0;
+  };
+  const operand = (c) => splitOr(c).length > 1 || splitOr(c, " Xor ").length > 1 ? `(${c})` : c;
+  for (let k = lines.length - 1; k >= 0; k--) {
+    if (lines[k]?.text !== "Else") continue;
+    const d = lines[k].indent, own = set(k + 1, d + 1);
+    if (!own) continue;
+    const { r, v } = own, same = (s) => !!s && s.r === r && s.v === v;
+    const a = cond(k - 5, d), early = set(k - 4, d + 1), c = cond(k - 3, d + 1);
+    if (a && c && early?.r === r && FIXED.test(early.v) && same(set(k - 2, d + 2)) && is(k - 1, d + 1, "End If") && is(k + 2, d, "End If") && !names(c).includes(r)) {
+      lines.splice(k - 5, 5, { ...lines[k - 5], text: `If ${operand(a)} And ${operand(not(c))} Then` }, lines[k - 4]);
+      k -= 4;
+      continue;
+    }
+    const next = cond(k + 2, d + 1);
+    if (!FIXED.test(v) || !next || names(next).includes(r)) continue;
+    const first = cond(k - 2, d), one = set(k - 1, d + 1), two = set(k + 3, d + 2);
+    if (first && one?.r === r && two?.r === r && one.v === two.v && is(k + 4, d + 1, "End If") && is(k + 5, d, "End If")) {
+      lines.splice(k - 2, 7, { ...lines[k - 2], text: `If ${first} Or ${next} Then` }, lines[k - 1], lines[k], lines[k + 1]);
+      continue;
+    }
+    if (!is(lineEnd(lines, k + 2, /^(?:End If|Else|ElseIf .+)$/), d + 1)) continue;
+    let end = k + 3;
+    while (end < lines.length && !is(end, d + 1, "End If")) end++;
+    if (!is(end + 1, d, "End If")) continue;
+    let top = -1, sets = false;
+    for (let j = k - 1; j >= 0; j--) {
+      const l = lines[j];
+      if (l.kind === "label" || l.indent < d) break;
+      if (l.indent > d) {
+        if (names(l.text).includes(r)) sets = !!set(j, d + 1);
+        else if (/^(GoTo|GoSub|Exit|Return|Resume|On|End)\b(?! (If|Select))/.test(l.text)) sets = false;
+        continue;
+      }
+      const test = /^(?:Else)?If (.+) Then$/.exec(l.text)?.[1];
+      if (!test || !sets || names(test).includes(r)) break;
+      if (l.text.startsWith("If ")) {
+        top = j;
+        break;
+      }
+      sets = false;
+    }
+    if (top < 0) continue;
+    const [load] = lines.splice(k + 1, 1);
+    lines.splice(top, 0, { ...load, indent: d });
   }
   return lines;
 }
@@ -11724,10 +16264,10 @@ var inflt = function(dat, st, buf, dict) {
         lpos = pos, lm = null;
         break;
       } else {
-        var add2 = sym - 254;
+        var add3 = sym - 254;
         if (sym > 264) {
           var i2 = sym - 257, b = fleb[i2];
-          add2 = bits(dat, pos, (1 << b) - 1) + fl[i2];
+          add3 = bits(dat, pos, (1 << b) - 1) + fl[i2];
           pos += b;
         }
         var d = dm[bits16(dat, pos) & dms], dsym = d >> 4;
@@ -11746,13 +16286,13 @@ var inflt = function(dat, st, buf, dict) {
         }
         if (resize)
           cbuf(bt + 131072);
-        var end = bt + add2;
+        var end = bt + add3;
         if (bt < dt) {
-          var shift = dl - dt, dend = Math.min(dt, end);
-          if (shift + bt < 0)
+          var shift2 = dl - dt, dend = Math.min(dt, end);
+          if (shift2 + bt < 0)
             err(3);
           for (; bt < dend; ++bt)
-            buf[bt] = dict[shift + bt];
+            buf[bt] = dict[shift2 + bt];
         }
         for (; bt < end; ++bt)
           buf[bt] = buf[bt - dt];
@@ -12153,13 +16693,13 @@ var Deflate = /* @__PURE__ */ (function() {
         newBuf.set(this.b.subarray(0, this.s.z));
         this.b = newBuf;
       }
-      var split = this.b.length - this.s.z;
-      this.b.set(chunk.subarray(0, split), this.s.z);
+      var split2 = this.b.length - this.s.z;
+      this.b.set(chunk.subarray(0, split2), this.s.z);
       this.s.z = this.b.length;
       this.p(this.b, false);
       this.b.set(this.b.subarray(-32768));
-      this.b.set(chunk.subarray(split), 32768);
-      this.s.z = chunk.length - split + 32768;
+      this.b.set(chunk.subarray(split2), 32768);
+      this.s.z = chunk.length - split2 + 32768;
       this.s.i = 32766, this.s.w = 32768;
     } else {
       this.b.set(chunk, this.s.z);
@@ -12756,8 +17296,8 @@ function structureLinear(items, exitText) {
     run(a, b, depth + 1);
     sub.push(...out.splice(save));
     const first = sub[0];
-    const single = first && /^If .* Then$/.test(first.text) && sub[sub.length - 1].text === "End If" && sub[sub.length - 1].indent === depth + 1 && sub.slice(1, -1).every((l) => l.indent > depth + 1 || /^(ElseIf .* Then|Else)$/.test(l.text));
-    if (single) {
+    const single3 = first && /^If .* Then$/.test(first.text) && sub[sub.length - 1].text === "End If" && sub[sub.length - 1].indent === depth + 1 && sub.slice(1, -1).every((l) => l.indent > depth + 1 || /^(ElseIf .* Then|Else)$/.test(l.text));
+    if (single3) {
       out.push({ ...first, text: "Else" + first.text, indent: depth });
       for (const l of sub.slice(1, -1)) out.push({ ...l, indent: l.indent - 1 });
     } else if (sub.length) {
@@ -12771,7 +17311,7 @@ function structureLinear(items, exitText) {
 }
 
 // src/core/data/pcode-opcodes.json
-var pcode_opcodes_default = [[[2, "LargeBos", "%1", 0, 0, "nop", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [2, "LargeBos", "%1", 0, 0, "nop", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [3, "FLdRfVar", "%a", 0, 1, "load_frame", 0], [3, "ImpAdLdRf", "%c", 0, 1, "load_ind", 0], [3, "MemLdRfVar", "%2", 0, 1, "load_mem", 0], [5, "FMemLdRf", "%a %2", 0, 1, "load_mem", 0], [3, "FLdPr=", "%a", 0, 1, "load_frame", 0], [5, "ImpAdCallHresult", "::call %c(%a)", -1, 0, "call", 0], [5, "ImpAdCallFPR4", "%x", -1, 0, "call", 1], [5, "ImpAdCallI2", "%x", -1, 1, "call", 0], [5, "ImpAdCallCy", "%x", -1, 2, "call", 0], [5, "VCallHresult", "%v", -1, 0, "call", 0], [3, "VCallFPR8", "%2", -1, 0, "call", 1], [3, "VCallAd", "%2", -1, 1, "call", 0], [5, "ThisVCallHresult", "%2 %c", -1, 0, "call", 0], [3, "ThisVCall", "%2", -1, 1, "call", 0], [3, "ThisVCallAd", "%2", -1, 1, "call", 0], [1, "ExitProcHresult", "%}", 0, 0, "return", 0], [1, "ExitProc", "%}", 0, 0, "return", 0], [1, "ExitProcI2", "", 0, 0, "return", 0], [1, "ExitProcR4", "", 0, 0, "return", 0], [1, "ExitProcR8", "", 0, 0, "return", 0], [1, "ExitProcCy", "", 0, 0, "return", 0], [3, "FStAdFunc", "%a", 1, 0, "store_frame", 0], [3, "FFree1Ad", "%a", 0, 0, "stack", 0], [3, "LitStr", "%s", 0, 1, "load_lit", 0], [3, "BranchF", "%l", 1, 0, "branch", 0], [3, "BranchT", "%l", 1, 0, "branch", 0], [3, "Branch", "%l", 0, 0, "branch", 0], [3, "CRec2Ansi", "%s", 0, 0, "convert", 0], [3, "CRec2Uni", "%s", 0, 0, "convert", 0], [1, "FLdPrThis", "", 0, 1, "load_frame", 0], [3, "ImpAdLdPr", "[%c]", 0, 1, "load_ind", 0], [3, "FStStrNoPop", "%a", 0, 0, "store_frame", 0], [3, "NewIfNullPr", "%t", 1, 1, "stack", 0], [1, "PopAdLdVar", "", 1, 1, "stack", 0], [3, "AryDescTemp", "%a", 0, 1, "stack", 0], [3, "LitVar_Missing", "%a", 0, 4, "load_lit", 0], [5, "LitVarI2", "%a %2", 0, 4, "load_lit", 0], [-1, "FFreeAd", "", -1, 0, "stack", 0], [1, "ConcatStr", "", 2, 1, "arith", 0], [3, "PopTmpLdAd2", "%a", 0, 1, "stack", 0], [5, "LateIdSt", "%4", -1, 0, "call", 0], [3, "AryUnlock", "%a", 1, 0, "stack", 0], [3, "AryLock", "%a", 1, 0, "stack", 0], [3, "FFree1Str", "%a", 0, 0, "stack", 0], [3, "PopTmpLdAd8", "%a", 0, 1, "stack", 0], [3, "FStStr", "%a", 1, 0, "store_frame", 0], [-1, "FFreeStr", "", -1, 0, "stack", 0], [3, "LdFixedStr", "%2", 1, 1, "stack", 0], [1, "CStr2Ansi", "", 1, 1, "convert", 0], [3, "FFree1Var", "%a", 0, 0, "stack", 0], [-1, "FFreeVar", "", -1, 0, "stack", 0], [1, "PopFPR4", "", 0, 1, "stack", 0], [3, "CopyBytes", "%2", -1, 0, "stack", 0], [1, "PopFPR8", "", 0, 2, "stack", 0], [5, "LitVarStr", "%a %s", 0, 4, "load_lit", 0], [1, "Ary1StStrCopy", "", 3, 0, "store_ind", 0], [1, "GetLastError", "", 0, 1, "stack", 0], [3, "CastAd", "%c", 1, 1, "convert", 0], [3, "FLdZeroAd", "%a", 0, 1, "load_lit", 0], [3, "CVarCy", "%a", 2, 4, "convert", 0], [1, "Ary1LdRf", "", 2, 1, "load_ind", 0], [1, "Ary1LdPr", "", 2, 1, "load_ind", 0], [1, "CR4Var", "", 4, 0, "convert", 1], [3, "FStStrCopy", "%a", 1, 0, "store_frame", 0], [3, "CVarI2", "%a", 1, 4, "convert", 0], [1, "Error", "", 1, 0, "stack", 0], [3, "CVarStr", "%a", 1, 4, "convert", 0], [3, "StFixedStr", "%l %a", 1, 0, "store_frame", 0], [3, "ILdPr", "%a", 0, 1, "load_ind", 0], [1, "PopAdLd4", "", 1, 1, "stack", 0], [1, "FnLenStr", "", 1, 1, "stack", 0], [3, "OnErrorGoto", "%l", 0, 0, "branch", 0], [1, "FnLBound", "", 1, 1, "stack", 0], [5, "CVarRef", "%a %2", 0, 4, "convert", 0], [3, "FStVarCopyObj", "%a", 4, 0, "store_frame", 0], [3, "MidStr", "%2", 3, 1, "stack", 0], [1, "CI4Str", "", 1, 1, "convert", 0], [3, "FLdZeroAd", "%a", 0, 1, "load_lit", 0], [1, "Ary1StVar", "", 6, 0, "store_ind", 0], [1, "CBoolCy", "", 2, 1, "convert", 0], [5, "FMemStStrCopy", "%a %2", 1, 0, "store_mem", 0], [1, "CI2Var", "", 4, 1, "convert", 0], [3, "NewIfNullAd", "%c", 1, 1, "stack", 0], [5, "LateMemLdVar", "%a %2", -1, -1, "call", 0], [3, "MemLdPr", "%2", 1, 1, "load_mem", 0], [3, "PopTmpLdAdStr", "%a", 0, 1, "stack", 0], [1, "Erase", "", -1, 0, "stack", 0], [3, "FStAdFuncNoPop", "%a", 0, 0, "store_frame", 0], [3, "BranchFVar", "%l", 4, 0, "branch", 0], [1, "HardType", "", 1, 1, "convert", 0], [5, "ImpAdCallI4", "%x", -1, 1, "call", 0], [5, "FMemLdPr", "%a %2", 0, 1, "load_mem", 0], [1, "CStrVarTmp", "", 4, 1, "convert", 0], [7, "LateIdLdVar", "%a %4", -1, -1, "call", 0], [3, "IStDarg", "%a", 1, 0, "store_ind", 0], [3, "LitVar_TRUE", "%a", 0, 1, "load_lit", 0], [5, "NextI2", "%a %l", 0, 0, "branch", 0], [5, "NextStepI2", "%a %l", 1, 0, "branch", 0], [5, "NextI4", "%a %l", 0, 0, "branch", 0], [5, "NextStepI4", "%a %l", 1, 0, "branch", 0], [5, "NextStepR4", "%a %l", 0, 0, "branch", 0], [5, "NextStepR8", "%a %l", 0, 0, "branch", 0], [5, "NextStepCy", "%a %l", 2, 0, "branch", 0], [3, "FLdI2", "%a", 0, 1, "load_frame", 0], [3, "ILdRf", "%a", 0, 1, "load_ind", 0], [3, "FLdR8", "%a", 0, 2, "load_frame", 0], [3, "FLdFPR4", "%a", 0, 0, "load_frame", 1], [3, "FLdFPR8", "%a", 0, 0, "load_frame", 1], [3, "FStI2", "%a", 1, 0, "store_frame", 0], [3, "FStR4", "%a", 1, 0, "store_frame", 0], [3, "FStR8", "%a", 2, 0, "store_frame", 0], [3, "FStFPR4", "%a", 0, 0, "store_frame", 0], [3, "FStFPR8", "%a", 0, 0, "store_frame", 0], [3, "ImpAdLdI2", "%c", 0, 1, "load_ind", 0], [3, "ImpAdLdI4", "%c", 0, 1, "load_ind", 0], [3, "ImpAdLdCy", "%c", 0, 2, "load_ind", 0], [3, "ImpAdLdFPR4", "%c", 0, 0, "load_ind", 1], [3, "ImpAdLdFPR8", "%c", 0, 0, "load_ind", 1], [3, "ImpAdStI2", "%c", 1, 0, "store_ind", 0], [3, "ImpAdStR4", "%c", 1, 0, "store_ind", 0], [3, "ImpAdStCy", "%c", 2, 0, "store_ind", 0], [3, "ImpAdStFPR4", "%c", 0, 0, "store_ind", 0], [3, "ImpAdStFPR8", "%c", 0, 0, "store_ind", 0], [3, "ILdI2", "%a", 0, 1, "load_ind", 0], [3, "ILdI4", "%a", 0, 1, "load_ind", 0], [3, "ILdR8", "%a", 0, 2, "load_ind", 0], [3, "ILdFPR4", "%a", 0, 0, "load_ind", 1], [3, "ILdFPR8", "%a", 0, 0, "load_ind", 1], [3, "IStI2", "%a", 1, 0, "store_ind", 0], [3, "IStI4", "%a", 1, 0, "store_ind", 0], [3, "IStR8", "%a", 2, 0, "store_ind", 0], [3, "IStFPR4", "%a", 0, 0, "store_ind", 0], [3, "IStFPR8", "%a", 0, 0, "store_ind", 0], [3, "MemLdI2", "%2", 1, 1, "load_mem", 0], [3, "MemLdStr", "%2", 1, 1, "load_mem", 0], [3, "MemLdR8", "%2", 1, 2, "load_mem", 0], [3, "MemLdFPR4", "%2", 1, 0, "load_mem", 1], [3, "MemLdFPR8", "%2", 1, 0, "load_mem", 1], [3, "MemStI2", "%2", 2, 0, "store_mem", 0], [3, "MemStI4", "%2", 2, 0, "store_mem", 0], [3, "MemStR8", "%2", 3, 0, "store_mem", 0], [3, "MemStFPR4", "%2", 1, 0, "store_mem", 0], [3, "MemStFPR8", "%2", 1, 0, "store_mem", 0], [5, "FMemLdI2", "%a %2", 0, 1, "load_mem", 0], [5, "FMemLdR4", "%a %2", 0, 1, "load_mem", 0], [5, "FMemLdCy", "%a %2", 0, 2, "load_mem", 0], [5, "FMemLdFPR4", "%a %2", 0, 0, "load_mem", 1], [5, "FMemLdFPR8", "%a %2", 0, 0, "load_mem", 1], [5, "FMemStI2", "%a %2", 1, 0, "store_mem", 0], [5, "FMemStI4", "%a %2", 1, 0, "store_mem", 0], [5, "FMemStR8", "%a %2", 2, 0, "store_mem", 0], [5, "FMemStFPR4", "%a %2", 0, 0, "store_mem", 0], [5, "FMemStFPR8", "%a %2", 0, 0, "store_mem", 0], [1, "Ary1LdI2", "", 2, 1, "load_ind", 0], [1, "Ary1LdI4", "", 2, 1, "load_ind", 0], [1, "Ary1LdCy", "", 2, 2, "load_ind", 0], [1, "Ary1LdFPR4", "", 2, 0, "load_ind", 1], [1, "Ary1LdFPR8", "", 2, 0, "load_ind", 1], [1, "Ary1StI2", "", 3, 0, "store_ind", 0], [1, "Ary1StI4", "", 3, 0, "store_ind", 0], [1, "Ary1StCy", "", 4, 0, "store_ind", 0], [1, "Ary1StFPR4", "", 2, 0, "store_ind", 0], [1, "Ary1StFPR8", "", 2, 0, "store_ind", 0], [3, "AryLdPr", "%2", 2, 1, "load_ind", 0], [3, "AryLdRf", "%2", 2, 1, "load_ind", 0], [1, "AddI2", "", 2, 1, "arith", 0], [1, "AddI4", "", 2, 1, "arith", 0], [1, "AddR8", "", 0, 0, "arith", 0], [1, "AddCy", "", 4, 2, "arith", 0], [1, "SubI2", "", 2, 1, "arith", 0], [1, "SubI4", "", 2, 1, "arith", 0], [1, "SubR4", "", 0, 0, "arith", 0], [1, "SubCy", "", 4, 2, "arith", 0], [1, "MulI2", "", 2, 1, "arith", 0], [1, "MulI4", "", 2, 1, "arith", 0], [1, "MulR8", "", 0, 0, "arith", 0], [1, "MulCy", "", 4, 2, "arith", 0], [1, "MulCyI2", "", 3, 2, "arith", 0], [1, "DivR8", "", 0, 0, "arith", 0], [1, "UMiI2", "", 1, 1, "unary", 0], [1, "UMiI4", "", 1, 1, "unary", 0], [1, "UMiR8", "", 0, 0, "unary", 0], [1, "UMiCy", "", 2, 2, "unary", 0], [1, "FnAbsI2", "", 1, 1, "unary", 0], [1, "FnAbsI4", "", 1, 1, "unary", 0], [1, "FnAbsR4", "", 0, 0, "unary", 0], [1, "FnAbsCy", "", 2, 2, "unary", 0], [1, "IDvI2", "", 2, 1, "arith", 0], [1, "IDvI4", "", 2, 1, "arith", 0], [1, "ModI2", "", 2, 1, "arith", 0], [1, "ModI4", "", 2, 1, "arith", 0], [1, "NotI4", "", 1, 1, "unary", 0], [1, "AndI4", "", 2, 1, "arith", 0], [1, "OrI4", "", 2, 1, "arith", 0], [1, "EqI2", "", 2, 1, "compare", 0], [1, "EqI4", "", 2, 1, "compare", 0], [1, "EqR4", "", 0, 1, "compare", 0], [1, "EqCy", "", 4, 1, "compare", 0], [1, "EqCyR8", "", 3, 1, "compare", 0], [1, "NeI2", "", 2, 1, "compare", 0], [1, "NeI4", "", 2, 1, "compare", 0], [1, "NeR8", "", 0, 1, "compare", 0], [1, "NeCy", "", 4, 1, "compare", 0], [1, "NeCyR8", "", 3, 1, "compare", 0], [1, "LtI2", "", 2, 1, "compare", 0], [1, "LtI4", "", 2, 1, "compare", 0], [1, "LtR8", "", 0, 1, "compare", 0], [1, "LtCy", "", 4, 1, "compare", 0], [1, "LtCyR8", "", 3, 1, "compare", 0], [1, "LeI2", "", 2, 1, "compare", 0], [1, "LeI4", "", 2, 1, "compare", 0], [1, "LeR8", "", 0, 1, "compare", 0], [1, "LeCy", "", 4, 1, "compare", 0], [1, "LeCyR8", "", 3, 1, "compare", 0], [1, "GtI2", "", 2, 1, "compare", 0], [1, "GtI4", "", 2, 1, "compare", 0], [1, "GtR4", "", 0, 1, "compare", 0], [1, "GtCy", "", 4, 1, "compare", 0], [1, "GtCyR8", "", 3, 1, "compare", 0], [1, "GeI2", "", 2, 1, "compare", 0], [1, "GeI4", "", 2, 1, "compare", 0], [1, "GeR8", "", 0, 1, "compare", 0], [1, "GeCy", "", 4, 1, "compare", 0], [1, "GeCyR8", "", 3, 1, "compare", 0], [1, "CI2I4", "", 1, 1, "convert", 0], [1, "CI2R8", "", 0, 0, "convert", 0], [1, "CI2Cy", "", 2, 1, "convert", 0], [1, "CI4UI1", "", 1, 1, "convert", 0], [1, "CI4R8", "", 0, 0, "convert", 0], [1, "CI4Cy", "", 2, 1, "convert", 0], [1, "CR4R4", "", 0, 0, "convert", 0], [1, "CR8I2", "", 1, 0, "convert", 1], [1, "CR8I4", "", 1, 0, "convert", 1], [1, "CR8R8", "", 0, 0, "convert", 0], [1, "CR8Cy", "", 2, 0, "convert", 1], [1, "CCyI2", "", 1, 2, "convert", 0], [1, "CCyI4", "", 1, 2, "convert", 0], [1, "CCyR4", "", 0, 2, "convert", 0], [1, "CDateR8", "", 0, 0, "convert", 0], [3, "LitI2", "%2", 0, 1, "load_lit", 0], [2, "LitI2_Byte", "%1", 0, 1, "load_lit", 0], [5, "LitI4", "%4", 0, 1, "load_lit", 0], [9, "LitCy", "%4 %4", 0, 2, "load_lit", 0], [5, "LitCy4", "%4", 0, 2, "load_lit", 0], [3, "LitI2FP", "%2", 0, 0, "load_lit", 1], [5, "LitR4FP", "%4", 0, 0, "load_lit", 1], [9, "LitDate", "%4 %4", 0, 2, "load_lit", 0], [1, "Lead0", "", 0, 0, "", 0], [1, "Lead1", "", 0, 0, "", 0], [1, "Lead2", "", 0, 0, "", 0], [1, "Lead3", "", 0, 0, "", 0], [1, "Lead4", "", 0, 0, "", 0]], [[1, "InvalidExcode", "", 0, 0, "", 0], [1, "ImpUI1", "", 2, 1, "arith", 0], [1, "ImpI4", "", 2, 1, "arith", 0], [1, "ImpI4", "", 2, 1, "arith", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [3, "ImpVar", "%a", 4, 4, "arith", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "EqvUI1", "", 2, 1, "arith", 0], [1, "EqvI4", "", 2, 1, "arith", 0], [1, "EqvI4", "", 2, 1, "arith", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [3, "EqvVar", "%a", 4, 4, "arith", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "XorI4", "", 2, 1, "arith", 0], [1, "XorI4", "", 2, 1, "arith", 0], [1, "XorI4", "", 2, 1, "arith", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [3, "XorVar", "%a", 4, 4, "arith", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "OrI2", "", 2, 1, "arith", 0], [1, "OrI2", "", 2, 1, "arith", 0], [1, "OrI2", "", 2, 1, "arith", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [3, "OrVar", "%a", 4, 4, "arith", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "AndUI1", "", 2, 1, "arith", 0], [1, "AndUI1", "", 2, 1, "arith", 0], [1, "AndUI1", "", 2, 1, "arith", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [3, "AndVar", "%a", 4, 4, "arith", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "EqI2", "", 2, 1, "compare", 0], [1, "EqI2", "", 2, 1, "compare", 0], [1, "EqI4", "", 2, 1, "compare", 0], [1, "EqR8", "", 0, 1, "compare", 0], [1, "EqR8", "", 0, 1, "compare", 0], [1, "EqCy", "", 4, 1, "compare", 0], [3, "EqVar", "%a", 4, 4, "compare", 0], [1, "EqStr", "", 2, 1, "compare", 0], [3, "EqTextVar", "%a", 4, 4, "compare", 0], [1, "EqTextStr", "", 2, 1, "compare", 0], [1, "EqVarBool", "", 4, 1, "compare", 0], [1, "EqTextVarBool", "", 4, 1, "compare", 0], [1, "EqCyR8", "", 2, 1, "compare", 0], [1, "NeUI1", "", 2, 1, "compare", 0], [1, "NeUI1", "", 2, 1, "compare", 0], [1, "NeI4", "", 2, 1, "compare", 0], [1, "NeR4", "", 0, 1, "compare", 0], [1, "NeR4", "", 0, 1, "compare", 0], [1, "NeCy", "", 4, 1, "compare", 0], [3, "NeVar", "%a", 4, 4, "compare", 0], [1, "NeStr", "", 2, 1, "compare", 0], [3, "NeTextVar", "%a", 4, 4, "compare", 0], [1, "NeTextStr", "", 2, 1, "compare", 0], [1, "NeVarBool", "", 4, 1, "compare", 0], [1, "NeTextVarBool", "", 4, 1, "compare", 0], [1, "NeCyR8", "", 2, 1, "compare", 0], [1, "LeUI1", "", 2, 1, "compare", 0], [1, "LeI2", "", 2, 1, "compare", 0], [1, "LeI4", "", 2, 1, "compare", 0], [1, "LeR4", "", 0, 1, "compare", 0], [1, "LeR4", "", 0, 1, "compare", 0], [1, "LeCy", "", 4, 1, "compare", 0], [3, "LeVar", "%a", 4, 4, "compare", 0], [1, "LeStr", "", 2, 1, "compare", 0], [3, "LeTextVar", "%a", 4, 4, "compare", 0], [1, "LeTextStr", "", 2, 1, "compare", 0], [1, "LeVarBool", "", 4, 1, "compare", 0], [1, "LeTextVarBool", "", 4, 1, "compare", 0], [1, "LeCyR8", "", 2, 1, "compare", 0], [1, "GeUI1", "", 2, 1, "compare", 0], [1, "GeI2", "", 2, 1, "compare", 0], [1, "GeI4", "", 2, 1, "compare", 0], [1, "GeR4", "", 0, 1, "compare", 0], [1, "GeR4", "", 0, 1, "compare", 0], [1, "GeCy", "", 4, 1, "compare", 0], [3, "GeVar", "%a", 4, 4, "compare", 0], [1, "GeStr", "", 2, 1, "compare", 0], [3, "GeTextVar", "%a", 4, 4, "compare", 0], [1, "GeTextStr", "", 2, 1, "compare", 0], [1, "GeVarBool", "", 4, 1, "compare", 0], [1, "GeTextVarBool", "", 4, 1, "compare", 0], [1, "GeCyR8", "", 2, 1, "compare", 0], [1, "LtUI1", "", 2, 1, "compare", 0], [1, "LtI2", "", 2, 1, "compare", 0], [1, "LtI4", "", 2, 1, "compare", 0], [1, "LtR4", "", 0, 1, "compare", 0], [1, "LtR4", "", 0, 1, "compare", 0], [1, "LtCy", "", 4, 1, "compare", 0], [3, "LtVar", "%a", 4, 4, "compare", 0], [1, "LtStr", "", 2, 1, "compare", 0], [3, "LtTextVar", "%a", 4, 4, "compare", 0], [1, "LtTextStr", "", 2, 1, "compare", 0], [1, "LtVarBool", "", 4, 1, "compare", 0], [1, "LtTextVarBool", "", 4, 1, "compare", 0], [1, "LtCyR8", "", 2, 1, "compare", 0], [1, "GtUI1", "", 2, 1, "compare", 0], [1, "GtI2", "", 2, 1, "compare", 0], [1, "GtI4", "", 2, 1, "compare", 0], [1, "GtR4", "", 0, 1, "compare", 0], [1, "GtR4", "", 0, 1, "compare", 0], [1, "GtCy", "", 4, 1, "compare", 0], [3, "GtVar", "%a", 4, 4, "compare", 0], [1, "GtStr", "", 2, 1, "compare", 0], [3, "GtTextVar", "%a", 4, 4, "compare", 0], [1, "GtTextStr", "", 2, 1, "compare", 0], [1, "GtVarBool", "", 4, 1, "compare", 0], [1, "GtTextVarBool", "", 4, 1, "compare", 0], [1, "GtCyR8", "", 2, 1, "compare", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [3, "LikeVar", "%a", 4, 4, "compare", 0], [1, "LikeStr", "", 2, 1, "compare", 0], [3, "LikeTextVar", "%a", 4, 4, "compare", 0], [1, "LikeTextStr", "", 2, 1, "compare", 0], [1, "LikeVarBool", "", 4, 1, "compare", 0], [1, "LikeTextVarBool", "", 4, 1, "compare", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "BetweenUI1", "", 3, 1, "compare", 0], [1, "BetweenI2", "", 3, 1, "compare", 0], [1, "BetweenI4", "", 3, 1, "compare", 0], [1, "BetweenR4", "", 0, 1, "compare", 0], [1, "BetweenR4", "", 0, 1, "compare", 0], [1, "BetweenCy", "", 6, 1, "compare", 0], [1, "BetweenVar", "", 12, 1, "compare", 0], [1, "BetweenStr", "", 3, 1, "compare", 0], [1, "BetweenTextVar", "", 12, 1, "compare", 0], [1, "BetweenTextStr", "", 3, 1, "compare", 0], [1, "AddUI1", "", 2, 1, "arith", 0], [1, "AddI2", "", 2, 1, "arith", 0], [1, "AddI4", "", 2, 1, "arith", 0], [1, "AddR4", "", 0, 0, "arith", 0], [1, "AddR4", "", 0, 0, "arith", 0], [1, "AddCy", "", 4, 2, "arith", 0], [3, "AddVar", "%a", 4, 4, "arith", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "SubUI1", "", 2, 1, "arith", 0], [1, "SubI2", "", 2, 1, "arith", 0], [1, "SubI4", "", 2, 1, "arith", 0], [1, "SubR4", "", 0, 0, "arith", 0], [1, "SubR4", "", 0, 0, "arith", 0], [1, "SubCy", "", 4, 2, "arith", 0], [3, "SubVar", "%a", 4, 4, "arith", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "ModUI1", "", 2, 1, "arith", 0], [1, "ModI2", "", 2, 1, "arith", 0], [1, "ModI4", "", 2, 1, "arith", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [3, "ModVar", "%a", 4, 4, "arith", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "IDvUI1", "", 2, 1, "arith", 0], [1, "IDvI2", "", 2, 1, "arith", 0], [1, "IDvI4", "", 2, 1, "arith", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [3, "IDvVar", "%a", 4, 4, "arith", 0], [1, "Unknown", "", 0, 0, "", 0], [1, "MulUI1", "", 2, 1, "arith", 0], [1, "MulI2", "", 2, 1, "arith", 0], [1, "MulI4", "", 2, 1, "arith", 0], [1, "MulR4", "", 0, 0, "arith", 0], [1, "MulR4", "", 0, 0, "arith", 0], [1, "MulCy", "", 4, 2, "arith", 0], [3, "MulVar", "%a", 4, 4, "arith", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "DivR8", "", 0, 0, "arith", 0], [1, "DivR8", "", 0, 0, "arith", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [3, "DivVar", "%a", 4, 4, "arith", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "NotUI1", "", 1, 1, "unary", 0], [1, "NotI4", "", 1, 1, "unary", 0], [1, "NotI4", "", 1, 1, "unary", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [3, "NotVar", "%a", 4, 4, "unary", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "UMiI2", "", 1, 1, "unary", 0], [1, "UMiI2", "", 1, 1, "unary", 0], [1, "UMiR4", "", 0, 0, "unary", 0], [1, "UMiR4", "", 0, 0, "unary", 0], [1, "UMiCy", "", 2, 2, "unary", 0], [3, "UMiVar", "%a", 4, 4, "unary", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [3, "PwrVar", "%a", 4, 4, "arith", 0], [1, "PwrR8R8", "", 0, 0, "arith", 0], [1, "PwrR8I2", "", 1, 0, "arith", 0], [1, "MulCyI2", "", 3, 2, "arith", 0], [1, "ObjIs", "", 2, 1, "compare", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "FnAbsI2", "", 1, 1, "unary", 0], [1, "FnAbsI4", "", 1, 1, "unary", 0], [1, "FnAbsR4", "", 0, 0, "unary", 0], [1, "FnAbsR4", "", 0, 0, "unary", 0], [1, "FnAbsCy", "", 2, 2, "unary", 0], [3, "FnAbsVar", "%a", 4, 4, "unary", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "FnFixR8", "", 0, 0, "unary", 0], [1, "FnFixR8", "", 0, 0, "unary", 0], [1, "FnFixCy", "", 2, 2, "unary", 0], [3, "FnFixVar", "%a", 4, 4, "unary", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "FnIntR8", "", 0, 0, "unary", 0], [1, "FnIntR8", "", 0, 0, "unary", 0], [1, "FnIntCy", "", 2, 2, "unary", 0], [3, "FnIntVar", "%a", 4, 4, "unary", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [3, "FnLenVar", "%a", 4, 1, "stack", 0], [1, "FnLenStr", "", 1, 1, "stack", 0], [3, "FnLenBVar", "%a", 4, 1, "stack", 0], [1, "FnLenBStr", "", 1, 1, "stack", 0], [3, "ConcatVar", "%a", 4, 4, "arith", 0], [1, "ConcatStr", "", 2, 1, "arith", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "FnSgnUI1", "", 1, 1, "unary", 0], [1, "FnSgnUI1", "", 1, 1, "unary", 0], [1, "FnSgnI4", "", 1, 1, "unary", 0], [1, "FnSgnR8", "", 0, 0, "unary", 0], [1, "FnSgnR4", "", 0, 0, "unary", 0], [1, "FnSgnCy", "", 2, 2, "unary", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "SeekFile", "", 2, 0, "call", 0], [1, "NameFile", "", 2, 0, "call", 0], [1, "CStrI2", "", 1, 1, "convert", 0], [1, "CStrUI1", "", 1, 1, "convert", 0], [1, "CStrI4", "", 1, 1, "convert", 0], [1, "CStrR4", "", 0, 1, "convert", 0]], [[1, "CStrR8", "", 0, 1, "convert", 0], [1, "CStrCy", "", 2, 1, "convert", 0], [1, "CStrVar", "", 4, 1, "convert", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "CCyI2", "", 1, 2, "convert", 0], [1, "CCyI2", "", 1, 2, "convert", 0], [1, "CCyI4", "", 1, 2, "convert", 0], [1, "CCyR4", "", 0, 2, "convert", 0], [1, "CCyR4", "", 0, 2, "convert", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "CCyVar", "", 4, 2, "convert", 0], [1, "CCyStr", "", 1, 2, "convert", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "CUI1I2", "", 1, 1, "convert", 0], [1, "CUI1I4", "", 1, 1, "convert", 0], [1, "CUI1R4", "", 0, 1, "convert", 0], [1, "CUI1R4", "", 0, 1, "convert", 0], [1, "CUI1Cy", "", 2, 1, "convert", 0], [1, "CUI1Var", "", 4, 1, "convert", 0], [1, "CUI1Str", "", 1, 1, "convert", 0], [1, "CI2UI1", "", 1, 1, "convert", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "CI2I4", "", 1, 1, "convert", 0], [1, "CI2R8", "", 0, 1, "convert", 0], [1, "CI2R8", "", 0, 1, "convert", 0], [1, "CI2Cy", "", 2, 1, "convert", 0], [1, "CI2Var", "", 4, 1, "convert", 0], [1, "CI2Str", "", 1, 1, "convert", 0], [1, "CI4UI1", "", 1, 1, "convert", 0], [1, "CI4UI1", "", 1, 1, "convert", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "CI4R8", "", 0, 1, "convert", 0], [1, "CI4R8", "", 0, 1, "convert", 0], [1, "CI4Cy", "", 2, 1, "convert", 0], [1, "CI4Var", "", 4, 1, "convert", 0], [1, "CI4Str", "", 1, 1, "convert", 0], [1, "FnCSngI2", "", 1, 0, "convert", 1], [1, "FnCSngI2", "", 1, 0, "convert", 1], [1, "CR4I4", "", 1, 0, "convert", 1], [1, "CR4R8", "", 0, 0, "convert", 0], [1, "CR4R8", "", 0, 0, "convert", 0], [1, "CR8Cy", "", 2, 0, "convert", 1], [1, "CR8Var", "", 4, 0, "convert", 1], [1, "CR4Str", "", 1, 0, "convert", 1], [1, "FnCSngI2", "", 1, 0, "convert", 1], [1, "FnCSngI2", "", 1, 0, "convert", 1], [1, "CR4I4", "", 1, 0, "convert", 1], [1, "CR8R4", "", 0, 0, "convert", 0], [1, "CR8R4", "", 0, 0, "convert", 0], [1, "CR8Cy", "", 2, 0, "convert", 1], [1, "CR8Var", "", 4, 0, "convert", 1], [1, "CR8Str", "", 1, 0, "convert", 1], [1, "CAdVar", "", 4, 1, "convert", 0], [1, "CRefVarAry", "", 4, 1, "convert", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "CUI1Bool", "", 1, 1, "convert", 0], [1, "FnCDblCy", "", 2, 0, "convert", 1], [1, "FnCDblR8", "", 0, 0, "convert", 0], [1, "FnCDblR8", "", 0, 0, "convert", 0], [1, "FnCSngI2", "", 1, 0, "convert", 1], [1, "FnCSngI2", "", 1, 0, "convert", 1], [1, "FnCSngI4", "", 1, 0, "convert", 1], [1, "CSng", "", 0, 0, "convert", 0], [1, "CSng", "", 0, 0, "convert", 0], [1, "FnCSngCy", "", 2, 0, "convert", 1], [1, "FnCSngVar", "", 4, 0, "convert", 1], [1, "FnCSngStr", "", 1, 0, "convert", 1], [1, "FnCByteVar", "", 4, 1, "convert", 0], [1, "FnCIntVar", "", 4, 1, "convert", 0], [1, "FnCLngVar", "", 4, 1, "convert", 0], [1, "CDateR8", "", 0, 0, "convert", 0], [1, "FnCDblVar", "", 4, 0, "convert", 1], [1, "FnCCurVar", "", 4, 2, "convert", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "FnCStrVar", "", 4, 1, "convert", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "FnCBoolVar", "", 4, 1, "convert", 0], [1, "FnCDateVar", "", 4, 0, "convert", 1], [1, "FnCDateVar", "", 4, 0, "convert", 1], [1, "CBoolUI1", "", 1, 1, "convert", 0], [1, "CBoolUI1", "", 1, 1, "convert", 0], [1, "CBoolI4", "", 1, 1, "convert", 0], [1, "CBoolR4", "", 0, 1, "convert", 0], [1, "CBoolR4", "", 0, 1, "convert", 0], [1, "CBoolCy", "", 2, 1, "convert", 0], [1, "CBoolVar", "", 4, 1, "convert", 0], [1, "CBoolStr", "", 1, 1, "convert", 0], [1, "CStr2Uni", "", 1, 1, "convert", 0], [1, "CStrAry2Uni", "", 1, 1, "convert", 0], [1, "CStr2Ansi", "", 1, 1, "convert", 0], [1, "CStrAry2Ansi", "", 1, 1, "convert", 0], [1, "PopAdLd4", "", 1, 1, "stack", 0], [3, "CRecAnsi2Uni", "%s", 0, 0, "convert", 0], [3, "CRecUni2Ansi", "%s", 0, 0, "convert", 0], [3, "CStr2Vec", "%a", 0, 0, "convert", 0], [3, "CVar2Vec", "%a", 0, 0, "convert", 0], [5, "CVec2Var", "%a %a", 0, 0, "convert", 0], [1, "SetLastError", "", 0, 1, "stack", 0], [1, "LitNothing", "", 0, 1, "load_lit", 0], [2, "LitVar_Null", "%a", 0, 0, "store_frame", 0], [3, "LitVar_TRUE", "%a", 0, 0, "store_frame", 0], [3, "LitVar_FALSE", "%a", 0, 0, "store_frame", 0], [3, "LitVar_Empty", "%a", 0, 0, "store_frame", 0], [3, "LitVar_Missing", "%a", 0, 4, "load_lit", 0], [5, "VCallHresult", "%v", -1, 0, "call", 0], [5, "ThisVCallHresult", "%2 %c", -1, 0, "call", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "ExitProcHresult", "", 0, 0, "return", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [3, "CheckTypeVar", "%c", 4, 1, "compare", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "CUnkVar", "", 4, 1, "convert", 0], [3, "CVarUnk", "%a", 1, 4, "convert", 0], [1, "LdPrUnkVar", "", 0, 1, "load_frame", 0], [9, "FLdLateIdUnkVar", "%a %4 %a", 0, 1, "load_frame", 0], [1, "GetRec3", "", 3, 0, "io", 0], [1, "GetRec4", "", 4, 0, "io", 0], [1, "PutRec3", "", 3, 0, "io", 0], [1, "PutRec4", "", 4, 0, "io", 0], [-1, "GetRecOwner3", "", -1, 0, "io", 0], [-1, "GetRecOwner4", "", -1, 0, "io", 0], [-1, "PutRecOwner3", "", -1, 0, "io", 0], [-1, "PutRecOwner4", "", -1, 0, "io", 0], [1, "Input", "", 2, 0, "io", 0], [1, "InputDone", "", 0, 0, "io", 0], [1, "InputItemUI1", "", 1, 0, "io", 0], [1, "InputItemI2", "", 1, 0, "io", 0], [1, "InputItemI4", "", 1, 0, "io", 0], [1, "InputItemR4", "", 1, 0, "io", 0], [1, "InputItemR8", "", 1, 0, "io", 0], [1, "InputItemCy", "", 1, 0, "io", 0], [1, "InputItemVar", "", 1, 0, "io", 0], [1, "InputItemStr", "", 1, 0, "io", 0], [1, "InputItemBool", "", 1, 0, "io", 0], [1, "InputItemDate", "", 1, 0, "io", 0], [1, "PopFPR4", "", 0, 1, "stack", 0], [1, "PopFPR8", "", 0, 2, "stack", 0], [1, "PopAd", "", 1, 0, "stack", 0], [1, "PopAdLdVar", "", 1, 1, "stack", 0], [3, "AryLdPr", "%2", 2, 1, "load_ind", 0], [3, "AryLdRf", "%2", 2, 1, "load_ind", 0], [5, "ParmAry1St", "%a %a", 0, 0, "stack", 0], [1, "Ary1LdUI1", "", 2, 1, "load_ind", 0], [1, "Ary1LdI2", "", 2, 1, "load_ind", 0], [1, "Ary1LdI4", "", 2, 1, "load_ind", 0], [1, "Ary1LdI4", "", 2, 1, "load_ind", 0], [1, "Ary1LdR8", "", 2, 2, "load_ind", 0], [1, "Ary1LdR8", "", 2, 2, "load_ind", 0], [1, "Ary1LdRfVar", "", 2, 1, "load_ind", 0], [1, "Ary1LdI4", "", 2, 1, "load_ind", 0], [1, "Ary1LdI4", "", 2, 1, "load_ind", 0], [1, "Ary1LdFPR4", "", 2, 0, "load_ind", 1], [1, "Ary1LdFPR8", "", 2, 0, "load_ind", 1], [1, "Ary1LdPr", "", 2, 1, "load_ind", 0], [1, "Ary1LdRf", "", 2, 1, "load_ind", 0], [1, "Ary1LdVar", "", 2, 4, "load_ind", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "Ary1StUI1", "", 3, 0, "store_ind", 0], [1, "Ary1StI2", "", 3, 0, "store_ind", 0], [1, "Ary1StR4", "", 3, 0, "store_ind", 0], [1, "Ary1StR4", "", 3, 0, "store_ind", 0], [1, "Ary1StCy", "", 4, 0, "store_ind", 0], [1, "Ary1StCy", "", 4, 0, "store_ind", 0], [1, "Ary1StVar", "", 6, 0, "store_ind", 0], [1, "Ary1StStr", "", 3, 0, "store_ind", 0], [1, "Ary1StAd", "", 3, 0, "store_ind", 0], [1, "Ary1StFPR4", "", 2, 0, "store_ind", 0], [1, "Ary1StFPR8", "", 2, 0, "store_ind", 0], [1, "Ary1StVarAd", "", 3, 0, "store_ind", 0], [1, "Ary1StVarAdFunc", "", 3, 0, "store_ind", 0], [1, "Ary1StVarUnk", "", 3, 0, "store_ind", 0], [1, "Ary1StVarUnkFunc", "", 3, 0, "store_ind", 0], [1, "Ary1StAdFunc", "", 3, 0, "store_ind", 0], [1, "Ary1StVarCopy", "", 6, 0, "store_ind", 0], [1, "Ary1StStrCopy", "", 3, 0, "store_ind", 0], [3, "Ary1LdRfVarg", "%2", 2, 1, "load_ind", 0], [1, "Ary1LdVarg", "", 2, 4, "load_ind", 0], [1, "Ary1LdRfVargParam", "", 2, 1, "load_ind", 0], [1, "Ary1StVarg", "", 6, 0, "store_ind", 0], [1, "Ary1StVargCopy", "", 6, 0, "store_ind", 0], [1, "Ary1StVargAd", "", 3, 0, "store_ind", 0], [1, "Ary1StVargAdFunc", "", 3, 0, "store_ind", 0], [1, "Ary1StVargUnk", "", 3, 0, "store_ind", 0], [1, "Ary1StVargUnkFunc", "", 3, 0, "store_ind", 0], [1, "MidVar", "", 3, 1, "stack", 0], [3, "MidBStr", "%2", 3, 1, "stack", 0], [1, "MidBVar", "", 3, 1, "stack", 0], [3, "MidBStrB", "%2", 3, 1, "stack", 0], [1, "LineInputVar", "", 1, 1, "io", 0], [1, "LineInputStr", "", 1, 1, "io", 0], [1, "Error", "", 1, 0, "stack", 0], [1, "Stop", "", 0, 0, "stack", 0], [1, "Erase", "", -1, 0, "stack", 0], [2, "LargeBos", "%1", 0, 0, "nop", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "End", "", 0, 0, "stack", 0], [1, "Return", "", 0, 0, "branch", 0], [1, "FnLBound", "", 1, 1, "stack", 0], [1, "FnUBound", "", 1, 1, "stack", 0], [1, "ExitProcUI1", "", 0, 0, "return", 0], [1, "ExitProcI2", "", 0, 0, "return", 0], [1, "ExitProcStr", "", 0, 0, "return", 0], [1, "ExitProcR4", "", 0, 0, "return", 0], [1, "ExitProcR8", "", 0, 0, "return", 0], [1, "ExitProcCy", "", 0, 0, "return", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "ExitProcStr", "", 0, 0, "return", 0], [1, "ExitProcStr", "", 0, 0, "return", 0], [1, "ExitProcStr", "", 0, 0, "return", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [3, "FLdUI1", "%a", 0, 1, "load_frame", 0], [3, "FLdI2", "%a", 0, 1, "load_frame", 0], [3, "FLdR4", "%a", 0, 1, "load_frame", 0], [3, "FLdR4", "%a", 0, 1, "load_frame", 0], [3, "FLdR8", "%a", 0, 2, "load_frame", 0], [3, "FLdR8", "%a", 0, 2, "load_frame", 0], [3, "FLdRfVar", "%a", 0, 1, "load_frame", 0], [3, "FLdR4", "%a", 0, 1, "load_frame", 0], [3, "FLdR4", "%a", 0, 1, "load_frame", 0], [3, "FLdFPR4", "%a", 0, 0, "load_frame", 1], [3, "FLdFPR8", "%a", 0, 0, "load_frame", 1], [3, "FLdPr", "%a", 0, 1, "load_frame", 0], [3, "FLdRfVar", "%a", 0, 1, "load_frame", 0], [3, "FLdVar", "%a", 0, 4, "load_frame", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [3, "FStUI1", "%a", 1, 0, "store_frame", 0], [3, "FStI2", "%a", 1, 0, "store_frame", 0], [3, "FStR4", "%a", 1, 0, "store_frame", 0], [3, "FStR4", "%a", 1, 0, "store_frame", 0], [3, "FStR8", "%a", 2, 0, "store_frame", 0], [3, "FStR8", "%a", 2, 0, "store_frame", 0], [3, "FStVar", "%a", 4, 0, "store_frame", 0], [3, "FStStr", "%a", 1, 0, "store_frame", 0], [3, "FStAd", "%a", 1, 0, "store_frame", 0], [3, "FStFPR4", "%a", 0, 0, "store_frame", 0], [3, "FStFPR8", "%a", 0, 0, "store_frame", 0], [3, "FStVarAd", "%a", 1, 0, "store_frame", 0], [3, "FStVarAdFunc", "%a", 1, 0, "store_frame", 0], [3, "FStVarUnk", "%a", 1, 0, "store_frame", 0], [3, "FStVarUnkFunc", "%a", 1, 0, "store_frame", 0], [3, "FStAdFunc", "%a", 1, 0, "store_frame", 0]], [[3, "FStVarCopy", "%a", 4, 0, "store_frame", 0], [3, "FStStrCopy", "%a", 1, 0, "store_frame", 0], [1, "HardType", "", 1, 1, "convert", 0], [3, "Branch", "%l", 0, 0, "branch", 0], [3, "BranchF", "%l", 1, 0, "branch", 0], [3, "BranchFVar", "%l", 4, 0, "branch", 0], [3, "BranchFVarFree", "%l", 4, 0, "branch", 0], [3, "BranchT", "%l", 1, 0, "branch", 0], [3, "BranchTVar", "%l", 4, 0, "branch", 0], [3, "BranchTVarFree", "%l", 4, 0, "branch", 0], [3, "Gosub", "%l", 0, 0, "branch", 0], [3, "OnErrorGoto", "%l", 0, 0, "branch", 0], [3, "Resume", "%l", 0, 0, "branch", 0], [3, "AryLock", "%a", 1, 0, "stack", 0], [3, "AryUnlock", "%a", 1, 0, "stack", 0], [3, "AryDescTemp", "%a", 0, 1, "stack", 0], [3, "ILdUI1", "%a", 0, 1, "load_ind", 0], [3, "ILdI2", "%a", 0, 1, "load_ind", 0], [3, "ILdAd", "%a", 0, 1, "load_ind", 0], [3, "ILdAd", "%a", 0, 1, "load_ind", 0], [3, "ILdR8", "%a", 0, 2, "load_ind", 0], [3, "ILdR8", "%a", 0, 2, "load_ind", 0], [5, "ILdRfDarg", "%a", 0, 1, "load_ind", 0], [3, "ILdAd", "%a", 0, 1, "load_ind", 0], [3, "ILdAd", "%a", 0, 1, "load_ind", 0], [3, "ILdFPR4", "%a", 0, 0, "load_ind", 1], [3, "ILdFPR8", "%a", 0, 0, "load_ind", 1], [3, "ILdPr", "%a", 0, 1, "load_ind", 0], [3, "FLdR4", "%a", 0, 1, "load_ind", 0], [3, "ILdDarg", "%a", 0, 4, "load_ind", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [3, "IStUI1", "%a", 1, 0, "store_ind", 0], [3, "IStI2", "%a", 1, 0, "store_ind", 0], [3, "IStI4", "%a", 1, 0, "store_ind", 0], [3, "IStI4", "%a", 1, 0, "store_ind", 0], [3, "IStR8", "%a", 2, 0, "store_ind", 0], [3, "IStR8", "%a", 2, 0, "store_ind", 0], [3, "IStDarg", "%a", 1, 0, "store_ind", 0], [3, "IStStr", "%a", 1, 0, "store_ind", 0], [3, "IStAd", "%a", 1, 0, "store_ind", 0], [3, "IStFPR4", "%a", 0, 0, "store_ind", 0], [3, "IStFPR8", "%a", 0, 0, "store_ind", 0], [3, "IStDargAd", "%a", 1, 0, "store_ind", 0], [3, "IStDargAdFunc", "%a", 1, 0, "store_ind", 0], [3, "IStDargUnk", "%a", 1, 0, "store_ind", 0], [3, "IStDargUnkFunc", "%a", 1, 0, "store_ind", 0], [3, "IStAdFunc", "%a", 1, 0, "store_ind", 0], [3, "IStDargCopy", "%a", 4, 0, "store_ind", 0], [3, "IStStrCopy", "%a", 1, 0, "store_ind", 0], [1, "PrintChan", "", 1, 0, "io", 0], [1, "WriteChan", "", 1, 0, "io", 0], [1, "PrintComma", "", 0, 0, "io", 0], [1, "PrintEos", "", 0, 0, "io", 0], [1, "PrintNL", "", 0, 0, "io", 0], [1, "PrintItemComma", "", 1, 0, "io", 0], [1, "PrintItemSemi", "", 1, 0, "io", 0], [1, "PrintItemNL", "", 1, 0, "io", 0], [3, "PrintObj", "%a", 1, 0, "io", 0], [1, "PrintSpc", "", 1, 0, "io", 0], [1, "PrintTab", "", 1, 0, "io", 0], [1, "Close", "", 1, 0, "io", 0], [1, "CloseAll", "", 0, 0, "io", 0], [3, "FLdZeroAd", "%a", 0, 1, "load_lit", 0], [3, "IWMemLdUI1", "%2", 1, 1, "load_mem", 0], [3, "IWMemLdI2", "%2", 1, 1, "load_mem", 0], [3, "IWMemLdI4", "%2", 1, 1, "load_mem", 0], [3, "IWMemLdI4", "%2", 1, 1, "load_mem", 0], [3, "IWMemLdCy", "%2", 1, 2, "load_mem", 0], [3, "IWMemLdCy", "%2", 1, 2, "load_mem", 0], [5, "IWMemLdRfDarg", "%a %2", 0, 1, "load_mem", 0], [3, "IWMemLdI4", "%2", 1, 1, "load_mem", 0], [3, "IWMemLdI4", "%2", 1, 1, "load_mem", 0], [3, "IWMemLdFPR4", "%2", 1, 0, "load_mem", 1], [3, "IWMemLdFPR8", "%2", 1, 0, "load_mem", 1], [3, "IWMemLdPr", "%2", 1, 1, "load_mem", 0], [3, "IWMemLdRf", "%2", 1, 1, "load_mem", 0], [3, "IWMemLdDarg", "%2", 1, 4, "load_mem", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [3, "IWMemStUI1", "%2", 2, 0, "store_mem", 0], [3, "IWMemStI2", "%2", 2, 0, "store_mem", 0], [3, "IWMemStR4", "%2", 2, 0, "store_mem", 0], [3, "IWMemStR4", "%2", 2, 0, "store_mem", 0], [3, "IWMemStCy", "%2", 3, 0, "store_mem", 0], [3, "IWMemStCy", "%2", 3, 0, "store_mem", 0], [3, "IWMemStDarg", "%2", 5, 0, "store_mem", 0], [3, "IWMemStStr", "%2", 2, 0, "store_mem", 0], [3, "IWMemStAd", "%2", 2, 0, "store_mem", 0], [3, "IWMemStFPR4", "%2", 1, 0, "store_mem", 0], [3, "IWMemStFPR8", "%2", 1, 0, "store_mem", 0], [3, "IWMemStDargAd", "%2", 2, 0, "store_mem", 0], [3, "IWMemStDargAdFunc", "%2", 2, 0, "store_mem", 0], [3, "IWMemStDargUnk", "%2", 2, 0, "store_mem", 0], [3, "IWMemStDargUnkFunc", "%2", 2, 0, "store_mem", 0], [3, "IWMemStAdFunc", "%2", 2, 0, "store_mem", 0], [3, "IWMemStDargCopy", "%2", 5, 0, "store_mem", 0], [3, "IWMemStStrCopy", "%2", 2, 0, "store_mem", 0], [3, "FLdZeroAd", "%a", 0, 1, "load_lit", 0], [3, "FStVarNoPop", "%a", 0, 0, "store_frame", 0], [3, "FStStrNoPop", "%a", 0, 0, "store_frame", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [3, "CVarUI1", "%a", 1, 0, "convert", 0], [3, "CVarI2", "%a", 1, 4, "convert", 0], [3, "CVarI4", "%a", 1, 0, "convert", 0], [3, "CVarR4", "%a", 0, 0, "convert", 0], [3, "CVarR8", "%a", 0, 0, "convert", 0], [3, "CVarCy", "%a", 2, 4, "convert", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [3, "CVarStr", "%a", 1, 4, "convert", 0], [3, "CVarAd", "%a", 1, 0, "convert", 0], [3, "MemLdUI1", "%2", 1, 1, "load_mem", 0], [3, "MemLdI2", "%2", 1, 1, "load_mem", 0], [3, "MemLdR4", "%2", 1, 1, "load_mem", 0], [3, "MemLdR4", "%2", 1, 1, "load_mem", 0], [3, "MemLdR8", "%2", 1, 2, "load_mem", 0], [3, "MemLdR8", "%2", 1, 2, "load_mem", 0], [3, "MemLdRfVar", "%2", 1, 1, "load_mem", 0], [3, "MemLdR4", "%2", 1, 1, "load_mem", 0], [3, "MemLdR4", "%2", 1, 1, "load_mem", 0], [3, "MemLdFPR4", "%2", 1, 0, "load_mem", 1], [3, "MemLdFPR8", "%2", 1, 0, "load_mem", 1], [3, "MemLdPr", "%2", 1, 1, "load_mem", 0], [3, "MemLdRfVar", "%2", 1, 1, "load_mem", 0], [3, "MemLdVar", "%2", 1, 4, "load_mem", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [3, "MemStUI1", "%2", 2, 0, "store_mem", 0], [3, "MemStI2", "%2", 2, 0, "store_mem", 0], [3, "MemStR4", "%2", 2, 0, "store_mem", 0], [3, "MemStR4", "%2", 2, 0, "store_mem", 0], [3, "MemStCy", "%2", 3, 0, "store_mem", 0], [3, "MemStCy", "%2", 3, 0, "store_mem", 0], [3, "MemStVar", "%2", 5, 0, "store_mem", 0], [3, "MemStStr", "%2", 2, 0, "store_mem", 0], [3, "MemStAd", "%2", 2, 0, "store_mem", 0], [3, "MemStFPR4", "%2", 1, 0, "store_mem", 0], [3, "MemStFPR8", "%2", 1, 0, "store_mem", 0], [3, "MemStVarAd", "%2", 2, 0, "store_mem", 0], [3, "MemStVarAdFunc", "%2", 2, 0, "store_mem", 0], [3, "MemStVarUnk", "%2", 2, 0, "store_mem", 0], [3, "MemStVarUnkFunc", "%2", 2, 0, "store_mem", 0], [3, "MemStAdFunc", "%2", 2, 0, "store_mem", 0], [3, "MemStVarCopy", "%2", 5, 0, "store_mem", 0], [3, "MemStStrCopy", "%2", 2, 0, "store_mem", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [3, "CDargRef", "%a", 0, 4, "convert", 0], [5, "CVarRef", "%a", 0, 4, "convert", 0], [3, "ExitProcCb", "%a", 0, 0, "return", 0], [3, "ExitProcCbStack", "%a", 0, 0, "return", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [3, "FFree1Var", "%a", 0, 0, "stack", 0], [3, "FFree1Str", "%a", 0, 0, "stack", 0], [3, "FFree1Ad", "%a", 0, 0, "stack", 0], [3, "FStAdNoPop", "%a", 0, 0, "store_frame", 0], [3, "FStAdFuncNoPop", "%a", 0, 0, "store_frame", 0], [1, "FLdPrThis", "", 0, 1, "load_frame", 0], [1, "LdPrVar", "", 0, 1, "load_frame", 0], [3, "ImpAdLdUI1", "%c", 0, 1, "load_ind", 0], [3, "ImpAdLdI2", "%c", 0, 1, "load_ind", 0], [3, "ImpAdLdStr", "%c", 0, 1, "load_ind", 0], [3, "ImpAdLdStr", "%c", 0, 1, "load_ind", 0], [3, "ImpAdLdCy", "%c", 0, 2, "load_ind", 0], [3, "ImpAdLdCy", "%c", 0, 2, "load_ind", 0], [3, "ImpAdLdRf", "%c", 0, 1, "load_ind", 0], [3, "ImpAdLdStr", "%c", 0, 1, "load_ind", 0], [3, "ImpAdLdStr", "%c", 0, 1, "load_ind", 0], [3, "ImpAdLdFPR4", "%c", 0, 0, "load_ind", 1], [3, "ImpAdLdFPR8", "%c", 0, 0, "load_ind", 1], [3, "ImpAdLdPr", "%c", 0, 1, "load_ind", 0], [3, "ImpAdLdRf", "%c", 0, 1, "load_ind", 0], [3, "ImpAdLdVar", "%c", 0, 4, "load_ind", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [3, "ImpAdStUI1", "%c", 1, 0, "store_ind", 0], [3, "ImpAdStI2", "%c", 1, 0, "store_ind", 0], [3, "ImpAdStR4", "%c", 1, 0, "store_ind", 0], [3, "ImpAdStR4", "%c", 1, 0, "store_ind", 0], [3, "ImpAdStR8", "%c", 2, 0, "store_ind", 0], [3, "ImpAdStR8", "%c", 2, 0, "store_ind", 0], [3, "ImpAdStVar", "%c", 4, 0, "store_ind", 0], [3, "ImpAdStStr", "%c", 1, 0, "store_ind", 0], [3, "ImpAdStAd", "%c", 1, 0, "store_ind", 0], [3, "ImpAdStFPR4", "%c", 0, 0, "store_ind", 0], [3, "ImpAdStFPR8", "%c", 0, 0, "store_ind", 0], [3, "ImpAdStVarAd", "%c", 1, 0, "store_ind", 0], [3, "ImpAdStVarAdFunc", "%c", 1, 0, "store_ind", 0], [3, "ImpAdStVarUnk", "%c", 1, 0, "store_ind", 0], [3, "ImpAdStVarUnkFunc", "%c", 1, 0, "store_ind", 0], [3, "ImpAdStAdFunc", "%c", 1, 0, "store_ind", 0], [3, "ImpAdStVarCopy", "%c", 4, 0, "store_ind", 0], [3, "ImpAdStStrCopy", "%c", 1, 0, "store_ind", 0], [3, "PopTmpLdAd1", "%a", 0, 1, "stack", 0], [3, "PopTmpLdAd2", "%a", 0, 1, "stack", 0], [3, "PopTmpLdAdStr", "%a", 0, 1, "stack", 0], [3, "PopTmpLdAd8", "%a", 0, 1, "stack", 0], [3, "PopTmpLdAdVar", "%a", 0, 1, "stack", 0], [3, "PopTmpLdAdStr", "%a", 0, 1, "stack", 0], [3, "PopTmpLdAdFPR4", "%a", 0, 1, "stack", 0], [3, "PopTmpLdAdFPR8", "%a", 0, 1, "stack", 0], [3, "CopyBytes", "%2", -1, 0, "stack", 0], [5, "ExitForCollObj", "%a %l", 0, 0, "branch", 0], [5, "ExitForCollObj", "%a %l", 0, 0, "branch", 0], [5, "ExitForCollObj", "%a %l", 0, 0, "branch", 0], [5, "ExitForAryVar", "%a %l", 0, 0, "branch", 0], [5, "ExitForVar", "%a %l", 0, 0, "branch", 0], [5, "FMemLdUI1", "%a %2", 0, 1, "load_mem", 0], [5, "FMemLdI2", "%a %2", 0, 1, "load_mem", 0], [5, "FMemLdR4", "%a %2", 0, 1, "load_mem", 0], [5, "FMemLdR4", "%a %2", 0, 1, "load_mem", 0], [5, "FMemLdR8", "%a %2", 0, 2, "load_mem", 0], [5, "FMemLdR8", "%a %2", 0, 2, "load_mem", 0], [5, "FMemLdRf", "%a %2", 0, 1, "load_mem", 0], [5, "FMemLdR4", "%a %2", 0, 1, "load_mem", 0], [5, "FMemLdR4", "%a %2", 0, 1, "load_mem", 0], [5, "FMemLdFPR4", "%a %2", 0, 0, "load_mem", 1], [5, "FMemLdFPR8", "%a %2", 0, 0, "load_mem", 1], [5, "FMemLdPr", "%a %2", 0, 1, "load_mem", 0], [5, "FMemLdRf", "%a %2", 0, 1, "load_mem", 0], [5, "FMemLdVar", "%a %2", 0, 4, "load_mem", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [5, "FMemStUI1", "%a %2", 1, 0, "store_mem", 0], [5, "FMemStI2", "%a %2", 1, 0, "store_mem", 0], [5, "FMemStR4", "%a %2", 1, 0, "store_mem", 0], [5, "FMemStR4", "%a %2", 1, 0, "store_mem", 0], [5, "FMemStR8", "%a %2", 2, 0, "store_mem", 0], [5, "FMemStR8", "%a %2", 2, 0, "store_mem", 0], [5, "FMemStVar", "%a %2", 4, 0, "store_mem", 0], [5, "FMemStStr", "%a %2", 1, 0, "store_mem", 0], [5, "FMemStAd", "%a %2", 1, 0, "store_mem", 0], [5, "FMemStFPR4", "%a %2", 0, 0, "store_mem", 0], [5, "FMemStFPR8", "%a %2", 0, 0, "store_mem", 0], [5, "FMemStVarAd", "%a %2", 1, 0, "store_mem", 0], [5, "FMemStVarAdFunc", "%a %2", 1, 0, "store_mem", 0], [5, "FMemStVarUnk", "%a %2", 1, 0, "store_mem", 0], [5, "FMemStVarUnkFunc", "%a %2", 1, 0, "store_mem", 0], [5, "FMemStAdFunc", "%a %2", 1, 0, "store_mem", 0], [5, "FMemStVarCopy", "%a %2", 4, 0, "store_mem", 0], [5, "FMemStStrCopy", "%a %2", 1, 0, "store_mem", 0], [3, "CastAd", "%c", 1, 1, "convert", 0], [3, "CastAdVar", "%c", 4, 1, "convert", 0], [3, "New", "%c", 0, 1, "stack", 0], [3, "NewIfNullRf", "%c", 1, 1, "stack", 0], [3, "NewIfNullAd", "%c", 1, 1, "stack", 0], [3, "NewIfNullPr", "%c", 1, 1, "stack", 0], [3, "CVarBoolI2", "%a", 1, 0, "convert", 0], [3, "CVarDateVar", "%a", 4, 0, "convert", 0], [3, "CVarErrI4", "%a", 1, 0, "convert", 0], [3, "CVarDate", "%a", 0, 0, "convert", 0], [3, "CVarAryVarg", "%a", 1, 0, "convert", 0], [1, "CStrVarTmp", "", 4, 1, "convert", 0], [3, "CStrVarVal", "%s", 4, 1, "convert", 0], [5, "DestructOFrame", "%a %2", -1, 0, "stack", 0]], [[3, "ThisVCallUI1", "%2", -1, 1, "call", 0], [3, "ThisVCallI2", "%2", -1, 1, "call", 0], [3, "ThisVCallI2", "%2", -1, 1, "call", 0], [3, "ThisVCallR4", "%2", -1, 1, "call", 0], [3, "ThisVCallR8", "%2", -1, 2, "call", 0], [3, "ThisVCallCy", "%2", -1, 2, "call", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [3, "ThisVCallI2", "%2", -1, 1, "call", 0], [3, "ThisVCallI2", "%2", -1, 1, "call", 0], [3, "ThisVCallHidden", "%2", -1, 0, "call", 0], [3, "ThisVCallHidden", "%2", -1, 0, "call", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [3, "ThisVCallHidden", "%2", -1, 0, "call", 0], [5, "ThisVCallCbFrame", "%a %2", -1, 0, "call", 0], [3, "StLsetFixStr", "%c", 1, 0, "store_frame", 0], [3, "StFixedStrFree", "%c", 1, 0, "store_frame", 0], [3, "VCallUI1", "%2", -1, 1, "call", 0], [3, "VCallStr", "%2", -1, 1, "call", 0], [3, "VCallStr", "%2", -1, 1, "call", 0], [3, "VCallR4", "%2", -1, 1, "call", 0], [3, "VCallR8", "%2", -1, 2, "call", 0], [3, "VCallCy", "%2", -1, 2, "call", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [3, "VCallStr", "%2", -1, 1, "call", 0], [3, "VCallStr", "%2", -1, 1, "call", 0], [3, "VCallFPR8", "%2", -1, 0, "call", 1], [3, "VCallFPR8", "%2", -1, 0, "call", 1], [1, "InvalidExcode", "", 0, 0, "", 0], [3, "VCallFPR8", "%2", -1, 0, "call", 1], [5, "VCallCbFrame", "%2 %2", -1, 0, "call", 0], [3, "StFixedStrR", "%c", 1, 0, "store_frame", 0], [3, "StFixedStrRFree", "%c", 1, 0, "store_frame", 0], [5, "ImpAdCallUI1", "%c %c", -1, 1, "call", 0], [5, "ImpAdCallI4", "%c %c", -1, 1, "call", 0], [5, "ImpAdCallI4", "%c %c", -1, 1, "call", 0], [5, "ImpAdCallR4", "%c %c", -1, 1, "call", 0], [5, "ImpAdCallR8", "%c %c", -1, 2, "call", 0], [5, "ImpAdCallCy", "%c %c", -1, 2, "call", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [5, "ImpAdCallI4", "%c %c", -1, 1, "call", 0], [5, "ImpAdCallI4", "%c %c", -1, 1, "call", 0], [5, "ImpAdCallFPR4", "%c %c", -1, 0, "call", 1], [5, "ImpAdCallFPR4", "%c %c", -1, 0, "call", 1], [1, "InvalidExcode", "", 0, 0, "", 0], [5, "ImpAdCallFPR4", "%c %c", -1, 0, "call", 1], [9, "ImpAdCallCbFrame", "%a %4 %2", -1, 0, "call", 0], [3, "LdStkRf", "%2", 0, 1, "stack", 0], [3, "LdFrameRf", "%a", 0, 1, "load_frame", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [5, "LitVarUI1", "%a %2", 0, 0, "load_lit", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "SetVarVar", "", 4, 0, "store_ind", 0], [1, "SetVarVarFunc", "", 4, 0, "store_ind", 0], [5, "ImpAdCallHresult", "%c %c", -1, 0, "call", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [3, "OpenFile", "%2", -1, 0, "io", 0], [3, "LockFile", "%2", -1, 0, "io", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [3, "EraseDestruct", "%s", 1, 0, "stack", 0], [3, "LdFixedStr", "%c", 0, 1, "load_frame", 0], [5, "ForUI1", "%a %2", 2, 0, "branch", 0], [5, "ForI2", "%a %2", 2, 0, "branch", 0], [5, "ForI4", "%a %2", 2, 0, "branch", 0], [5, "ForR4", "%a %2", 0, 0, "branch", 0], [5, "ForR8", "%a %2", 0, 0, "branch", 0], [5, "ForCy", "%a %2", 4, 0, "branch", 0], [5, "ForVar", "%a %2", 8, 0, "branch", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [5, "ForStepUI1", "%a %2", 3, 0, "branch", 0], [5, "ForStepI2", "%a %2", 3, 0, "branch", 0], [5, "ForStepI4", "%a %2", 3, 0, "branch", 0], [5, "ForStepR4", "%a %2", 0, 0, "branch", 0], [5, "ForStepR8", "%a %2", 0, 0, "branch", 0], [5, "ForStepCy", "%a %2", 6, 0, "branch", 0], [5, "ForStepVar", "%a %2", 12, 0, "branch", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [5, "ForEachCollVar", "%a %2", 1, 0, "branch", 0], [5, "NextEachCollVar", "%a %2", 0, 0, "branch", 0], [5, "ForEachCollAd", "%a %2", 1, 0, "branch", 0], [5, "NextEachCollAd", "%a %2", 0, 0, "branch", 0], [7, "ForEachAryVar", "%a %s %l", 1, 0, "branch", 0], [7, "NextEachAryVar", "%a %s %l", 0, 0, "branch", 0], [5, "NextUI1", "%a %2", 0, 0, "branch", 0], [5, "NextI2", "%a %2", 0, 0, "branch", 0], [5, "NextI4", "%a %2", 0, 0, "branch", 0], [5, "NextStepR4", "%a %2", 0, 0, "branch", 0], [5, "NextR8", "%a %2", 0, 0, "branch", 0], [5, "NextStepCy", "%a %2", 0, 0, "branch", 0], [5, "NextStepVar", "%a %2", 0, 0, "branch", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [5, "NextStepUI1", "%a %2", 0, 0, "branch", 0], [5, "NextStepI2", "%a %2", 0, 0, "branch", 0], [5, "NextStepI4", "%a %2", 0, 0, "branch", 0], [5, "NextStepR4", "%a %2", 0, 0, "branch", 0], [5, "NextR8", "%a %2", 0, 0, "branch", 0], [5, "NextStepCy", "%a %2", 0, 0, "branch", 0], [5, "NextStepVar", "%a %2", 0, 0, "branch", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [7, "ForEachCollObj", "%a %s %l", 1, 0, "branch", 0], [5, "ForEachVar", "%a %2", 1, 0, "branch", 0], [5, "ForEachVarFree", "%a %2", 1, 0, "branch", 0], [7, "NextEachCollObj", "%a %s %l", 0, 0, "branch", 0], [9, "NextEachVar", "%a %4 %2", -1, 0, "branch", 0], [3, "CheckType", "%c", 1, 1, "compare", 0], [9, "Redim", "%a %4 %2", -1, 0, "stack", 0], [9, "RedimPreserve", "%a %4 %2", -1, 0, "stack", 0], [5, "RedimVar", "%a %2", -1, 0, "stack", 0], [5, "RedimPreserveVar", "%a %2", -1, 0, "stack", 0], [5, "FDupVar", "%a %2", 0, 4, "load_frame", 0], [5, "FDupStr", "%a %2", 0, 1, "load_frame", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [7, "OnGosub", "%a %4", 1, 0, "branch", 0], [7, "OnGoto", "%a %4", 1, 0, "branch", 0], [1, "AddRef", "", 1, 1, "stack", 0], [5, "LateMemCall", "%c %c", -1, 0, "call", 0], [5, "LateMemLdVar", "%a %2", -1, 4, "call", 0], [7, "LateMemCallLdVar", "%a %4", -1, 4, "call", 0], [3, "LateMemSt", "%c", -1, 0, "call", 0], [5, "LateMemCallSt", "%c %c", -1, 0, "call", 0], [5, "LateMemStAd", "%c %c", -1, 0, "call", 0], [5, "ExitProcFrameCb", "%a %2", 0, 0, "return", 0], [5, "ExitProcFrameCbStack", "%a %2", 0, 0, "return", 0], [7, "LateIdCall", "%a %4", -1, 0, "call", 0], [7, "LateIdLdVar", "%a %4", -1, 4, "call", 0], [9, "LateIdCallLdVar", "%a %4 %2", -1, 4, "call", 0], [5, "LateIdSt", "%4", -1, 0, "call", 0], [7, "LateIdCallSt", "%a %4", -1, 0, "call", 0], [7, "LateIdStAd", "%a %4", -1, 0, "call", 0], [7, "LateMemNamedCall", "%a %4", -1, 0, "call", 0], [9, "LateMemNamedCallLdVar", "%a %4 %2", -1, 4, "call", 0], [7, "LateMemNamedCallSt", "%a %4", -1, 0, "call", 0], [7, "LateMemNamedStAd", "%a %4", -1, 0, "call", 0], [9, "LateIdNamedCall", "%a %4 %2", -1, 0, "call", 0], [1, "LateIdNamedCallLdVar", "", -1, 4, "call", 0], [9, "LateIdNamedCallSt", "%a %4 %2", -1, 0, "call", 0], [9, "LateIdNamedStAd", "%a %4 %2", -1, 0, "call", 0], [5, "VarIndexLdVar", "%a %2", -1, 4, "load_ind", 0], [5, "VarIndexLdRfVar", "%a %2", -1, 1, "load_ind", 0], [3, "VarIndexSt", "%a", -1, 0, "store_ind", 0], [3, "VarIndexStAd", "%a", -1, 0, "store_ind", 0], [-1, "FFreeVar", "", -1, 0, "stack", 0], [-1, "FFreeStr", "", -1, 0, "stack", 0], [-1, "FFreeAd", "", -1, 0, "stack", 0], [3, "LitI2", "%2", 0, 1, "load_lit", 0], [3, "LitI2FP", "%2", 0, 0, "load_lit", 1], [5, "LitCy4", "%4", 0, 2, "load_lit", 0], [5, "LitI4", "%4", 0, 1, "load_lit", 0], [5, "LitI4", "%4", 0, 1, "load_lit", 0], [5, "LitR4FP", "%4", 0, 0, "load_lit", 1], [9, "LitR8", "%4 %4", 0, 2, "load_lit", 0], [9, "LitR8", "%4 %4", 0, 2, "load_lit", 0], [9, "LitR8FP", "%4 %4", 0, 0, "load_lit", 1], [9, "LitR8FP", "%4 %4", 0, 0, "load_lit", 1], [3, "LitStr", "%s", 0, 1, "load_lit", 0], [5, "LitVarI2", "%a %2", 0, 0, "load_lit", 0], [7, "LitVarI4", "%a %4", 0, 0, "load_lit", 0], [7, "LitVarR4", "%a %4", 0, 0, "load_lit", 0], [1, "LitVarCy", "", 0, 0, "load_lit", 0], [11, "LitVarR8", "%a %4 %4", 0, 0, "load_lit", 0], [1, "LitVarDate", "", 0, 0, "load_lit", 0], [5, "LitVarStr", "%a %2", 0, 0, "load_lit", 0], [1, "CStrBool", "", 1, 1, "convert", 0], [1, "CStrDate", "", 0, 1, "convert", 0], [1, "CDateStr", "", 1, 0, "convert", 1], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "FreeStrNoPop", "", 0, 0, "stack", 0], [1, "FreeVarNoPop", "", 0, 0, "stack", 0], [1, "FreeAdNoPop", "", 0, 0, "stack", 0], [1, "EraseNoPop", "", 0, 0, "stack", 0], [3, "WMemLdUI1", "%2", 0, 1, "load_mem", 0], [3, "WMemLdI2", "%2", 0, 1, "load_mem", 0], [3, "WMemLdStr", "%2", 0, 1, "load_mem", 0], [3, "WMemLdStr", "%2", 0, 1, "load_mem", 0], [3, "WMemLdCy", "%2", 0, 2, "load_mem", 0], [3, "WMemLdCy", "%2", 0, 2, "load_mem", 0], [3, "WMemLdRfVar", "%2", 0, 1, "load_mem", 0], [3, "WMemLdStr", "%2", 0, 1, "load_mem", 0], [3, "WMemLdStr", "%2", 0, 1, "load_mem", 0], [3, "WMemLdFPR4", "%2", 0, 0, "load_mem", 1], [3, "WMemLdFPR8", "%2", 0, 0, "load_mem", 1], [3, "IWMemLdPr", "%2", 0, 1, "load_mem", 0], [3, "WMemLdRfVar", "%2", 0, 1, "load_mem", 0], [3, "WMemLdVar", "%2", 0, 4, "load_mem", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [3, "WMemStUI1", "%2", 1, 0, "store_mem", 0], [3, "WMemStI2", "%2", 1, 0, "store_mem", 0], [3, "WMemStR4", "%2", 1, 0, "store_mem", 0], [3, "WMemStR4", "%2", 1, 0, "store_mem", 0], [3, "WMemStR8", "%2", 2, 0, "store_mem", 0], [3, "WMemStR8", "%2", 2, 0, "store_mem", 0], [3, "WMemStVar", "%2", 4, 0, "store_mem", 0], [3, "WMemStStr", "%2", 1, 0, "store_mem", 0], [3, "WMemStAd", "%a", 1, 0, "store_mem", 0], [3, "WMemStFPR4", "%2", 0, 0, "store_mem", 0], [3, "WMemStFPR8", "%2", 0, 0, "store_mem", 0], [3, "WMemStVarAd", "%a", 1, 0, "store_mem", 0], [3, "WMemStVarAdFunc", "%a", 1, 0, "store_mem", 0], [3, "WMemStVarUnk", "%a", 1, 0, "store_mem", 0], [3, "WMemStVarUnkFunc", "%a", 1, 0, "store_mem", 0], [3, "WMemStAdFunc", "%a", 1, 0, "store_mem", 0], [3, "WMemStVarCopy", "%2", 4, 0, "store_mem", 0], [3, "WMemStStrCopy", "%2", 1, 0, "store_mem", 0], [7, "VarIndexLdRfVarLock", "%a %4", -1, 1, "load_ind", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [3, "AssignRecord", "%s", 2, 0, "stack", 0], [5, "DestructAnsiOFrame", "%a %2", -1, 0, "stack", 0], [3, "FStVarZero", "%a", 0, 0, "store_frame", 0], [3, "FStVarCopyObj", "%a", 4, 0, "store_frame", 0], [1, "VerifyVarObj", "", 4, 4, "stack", 0], [1, "VerifyPVarObj", "", 1, 1, "stack", 0], [1, "FnInStrB4", "", 4, 1, "stack", 0], [3, "FnInStrB4Var", "%a", 4, 0, "stack", 0], [1, "FnInStr4", "", 4, 1, "stack", 0], [3, "FnInStr4Var", "%a", 4, 0, "stack", 0], [1, "FnStrComp3", "", 3, 1, "stack", 0]], [[3, "FnStrComp3Var", "%a", 3, 0, "stack", 0], [1, "StAryMove", "", 2, 0, "store_ind", 0], [1, "StAryCopy", "", 2, 0, "store_ind", 0], [3, "StAryRecMove", "%s", 2, 0, "store_ind", 0], [3, "StAryRecCopy", "%s", 2, 0, "store_ind", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [5, "AryInRecLdPr", "%a %2", 2, 1, "load_ind", 0], [5, "AryInRecLdRf", "%a %2", 2, 1, "load_ind", 0], [1, "CExtInstUnk", "", 1, 1, "convert", 0], [3, "IStVarCopyObj", "%a", 4, 0, "store_ind", 0], [1, "ArrayRebase1Var", "", 1, 0, "stack", 0], [1, "Assert", "", 1, 0, "stack", 0], [7, "RaiseEvent", "%a %4", -1, 0, "call", 0], [5, "PrintObject", "%c %2", -1, 0, "io", 0], [5, "PrintFile", "%c %2", -1, 0, "io", 0], [5, "WriteFile", "%c %2", -1, 0, "io", 0], [5, "InputFile", "%c %2", -1, 0, "io", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "GetRecFxStr3", "", 3, 0, "io", 0], [1, "GetRecFxStr4", "", 4, 0, "io", 0], [1, "PutRecFxStr3", "", 3, 0, "io", 0], [1, "PutRecFxStr4", "", 4, 0, "io", 0], [3, "GetRecOwn3", "%s", 3, 0, "io", 0], [3, "GetRecOwn4", "%s", 4, 0, "io", 0], [3, "PutRecOwn3", "%s", 3, 0, "io", 0], [3, "PutRecOwn4", "%s", 4, 0, "io", 0], [2, "LitI2_Byte", "%1", 0, 1, "load_lit", 0], [1, "CBoolVarNull", "", 4, 1, "convert", 0], [2, "LargeBos", "%1", 0, 0, "nop", 0], [0, "InvalidExcode", "", 0, 0, "", 0], [5, "ImpAdCallNonVirt", "%a %2", -1, 0, "call", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [3, "DestructRecord", "%a", 0, 0, "stack", 0], [3, "VCallFPR8", "%2", -1, 0, "call", 1], [3, "ThisVCallHidden", "%2", -1, 0, "call", 0], [1, "ZeroRetVal", "", 0, 0, "store_frame", 0], [1, "ZeroRetValVar", "", 0, 0, "store_frame", 0], [5, "ExitProcCbHresult", "%}", 0, 0, "return", 0], [7, "ExitProcFrameCbHresult", "%a %4", 0, 0, "return", 0], [3, "EraseDestrKeepData", "%s", 1, 0, "stack", 0], [5, "CDargRefUdt", "%a %2", 0, 4, "convert", 0], [5, "CVarRefUdt", "%a %2", 0, 4, "convert", 0], [5, "CVarUdt", "%a %2", 0, 0, "convert", 0], [3, "StUdtVar", "%s", 4, 0, "store_ind", 0], [3, "StAryVar", "%c", 1, 0, "store_ind", 0], [3, "CopyBytesZero", "%2", -1, 0, "stack", 0], [5, "FLdZeroAry", "%a %2", 0, 1, "load_lit", 0], [3, "FStVarZero", "%a", 0, 0, "store_frame", 0], [7, "CVarAryUdt", "%a %4", 1, 0, "convert", 0], [7, "RedimVarUdt", "%a %4", -1, 0, "stack", 0], [7, "RedimPreserveVarUdt", "%a %4", -1, 0, "stack", 0], [5, "VarLateMemLdRfVar", "%a %2", -1, 1, "call", 0], [7, "VarLateMemCallLdRfVar", "%a %4", -1, 1, "call", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [5, "VarLateMemLdVar", "%a %2", -1, 4, "call", 0], [7, "VarLateMemCallLdVar", "%a %4", -1, 4, "call", 0], [3, "VarLateMemSt", "%c", -1, 0, "call", 0], [5, "VarLateMemCallSt", "%c %c", -1, 0, "call", 0], [5, "VarLateMemStAd", "%c %c", -1, 0, "call", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0]]];
+var pcode_opcodes_default = [[[2, "LargeBos", "%1", 0, 0, "nop", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [2, "LargeBos", "%1", 0, 0, "nop", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [3, "FLdRfVar", "%a", 0, 1, "load_frame", 0], [3, "ImpAdLdRf", "%c", 0, 1, "load_ind", 0], [3, "MemLdRfVar", "%2", 0, 1, "load_mem", 0], [5, "FMemLdRf", "%a %2", 0, 1, "load_mem", 0], [3, "FLdPr=", "%a", 0, 1, "load_frame", 0], [5, "ImpAdCallHresult", "::call %c(%a)", -1, 0, "call", 0], [5, "ImpAdCallFPR4", "%x", -1, 0, "call", 1], [5, "ImpAdCallI2", "%x", -1, 1, "call", 0], [5, "ImpAdCallCy", "%x", -1, 2, "call", 0], [5, "VCallHresult", "%v", -1, 0, "call", 0], [3, "VCallFPR8", "%2", -1, 0, "call", 1], [3, "VCallAd", "%2", -1, 1, "call", 0], [5, "ThisVCallHresult", "%2 %c", -1, 0, "call", 0], [3, "ThisVCall", "%2", -1, 1, "call", 0], [3, "ThisVCallAd", "%2", -1, 1, "call", 0], [1, "ExitProcHresult", "%}", 0, 0, "return", 0], [1, "ExitProc", "%}", 0, 0, "return", 0], [1, "ExitProcI2", "", 0, 0, "return", 0], [1, "ExitProcR4", "", 0, 0, "return", 0], [1, "ExitProcR8", "", 0, 0, "return", 0], [1, "ExitProcCy", "", 0, 0, "return", 0], [3, "FStAdFunc", "%a", 1, 0, "store_frame", 0], [3, "FFree1Ad", "%a", 0, 0, "stack", 0], [3, "LitStr", "%s", 0, 1, "load_lit", 0], [3, "BranchF", "%l", 1, 0, "branch", 0], [3, "BranchT", "%l", 1, 0, "branch", 0], [3, "Branch", "%l", 0, 0, "branch", 0], [3, "CRec2Ansi", "%s", 0, 0, "convert", 0], [3, "CRec2Uni", "%s", 0, 0, "convert", 0], [1, "FLdPrThis", "", 0, 1, "load_frame", 0], [3, "ImpAdLdPr", "[%c]", 0, 1, "load_ind", 0], [3, "FStStrNoPop", "%a", 0, 0, "store_frame", 0], [3, "NewIfNullPr", "%t", 1, 1, "stack", 0], [1, "PopAdLdVar", "", 1, 1, "stack", 0], [3, "AryDescTemp", "%a", 0, 1, "stack", 0], [3, "LitVar_Missing", "%a", 0, 4, "load_lit", 0], [5, "LitVarI2", "%a %2", 0, 4, "load_lit", 0], [-1, "FFreeAd", "", -1, 0, "stack", 0], [1, "ConcatStr", "", 2, 1, "arith", 0], [3, "PopTmpLdAd2", "%a", 0, 1, "stack", 0], [5, "LateIdSt", "%4", -1, 0, "call", 0], [3, "AryUnlock", "%a", 1, 0, "stack", 0], [3, "AryLock", "%a", 1, 0, "stack", 0], [3, "FFree1Str", "%a", 0, 0, "stack", 0], [3, "PopTmpLdAd8", "%a", 0, 1, "stack", 0], [3, "FStStr", "%a", 1, 0, "store_frame", 0], [-1, "FFreeStr", "", -1, 0, "stack", 0], [3, "LdFixedStr", "%2", 1, 1, "stack", 0], [1, "CStr2Ansi", "", 1, 1, "convert", 0], [3, "FFree1Var", "%a", 0, 0, "stack", 0], [-1, "FFreeVar", "", -1, 0, "stack", 0], [1, "PopFPR4", "", 0, 1, "stack", 0], [3, "CopyBytes", "%2", -1, 0, "stack", 0], [1, "PopFPR8", "", 0, 2, "stack", 0], [5, "LitVarStr", "%a %s", 0, 4, "load_lit", 0], [1, "Ary1StStrCopy", "", 3, 0, "store_ind", 0], [1, "GetLastError", "", 0, 1, "stack", 0], [3, "CastAd", "%c", 1, 1, "convert", 0], [3, "FLdZeroAd", "%a", 0, 1, "load_lit", 0], [3, "CVarCy", "%a", 2, 4, "convert", 0], [1, "Ary1LdRf", "", 2, 1, "load_ind", 0], [1, "Ary1LdPr", "", 2, 1, "load_ind", 0], [1, "CR4Var", "", 4, 0, "convert", 1], [3, "FStStrCopy", "%a", 1, 0, "store_frame", 0], [3, "CVarI2", "%a", 1, 4, "convert", 0], [1, "Error", "", 1, 0, "stack", 0], [3, "CVarStr", "%a", 1, 4, "convert", 0], [3, "StFixedStr", "%l %a", 1, 0, "store_frame", 0], [3, "ILdPr", "%a", 0, 1, "load_ind", 0], [1, "PopAdLd4", "", 1, 1, "stack", 0], [1, "FnLenStr", "", 1, 1, "stack", 0], [3, "OnErrorGoto", "%l", 0, 0, "branch", 0], [1, "FnLBound", "", 1, 1, "stack", 0], [5, "CVarRef", "%a %2", 0, 4, "convert", 0], [3, "FStVarCopyObj", "%a", 4, 0, "store_frame", 0], [3, "MidStr", "%2", 3, 1, "stack", 0], [1, "CI4Str", "", 1, 1, "convert", 0], [3, "FLdZeroAd", "%a", 0, 1, "load_lit", 0], [1, "Ary1StVar", "", 6, 0, "store_ind", 0], [1, "CBoolCy", "", 2, 1, "convert", 0], [5, "FMemStStrCopy", "%a %2", 1, 0, "store_mem", 0], [1, "CI2Var", "", 4, 1, "convert", 0], [3, "NewIfNullAd", "%c", 1, 1, "stack", 0], [5, "LateMemLdVar", "%a %2", -1, -1, "call", 0], [3, "MemLdPr", "%2", 1, 1, "load_mem", 0], [3, "PopTmpLdAdStr", "%a", 0, 1, "stack", 0], [1, "Erase", "", -1, 0, "stack", 0], [3, "FStAdFuncNoPop", "%a", 0, 0, "store_frame", 0], [3, "BranchFVar", "%l", 4, 0, "branch", 0], [1, "HardType", "", 1, 1, "convert", 0], [5, "ImpAdCallI4", "%x", -1, 1, "call", 0], [5, "FMemLdPr", "%a %2", 0, 1, "load_mem", 0], [1, "CStrVarTmp", "", 4, 1, "convert", 0], [7, "LateIdLdVar", "%a %4", -1, -1, "call", 0], [3, "IStDarg", "%a", 1, 0, "store_ind", 0], [3, "LitVar_TRUE", "%a", 0, 1, "load_lit", 0], [5, "NextI2", "%a %l", 0, 0, "branch", 0], [5, "NextStepI2", "%a %l", 1, 0, "branch", 0], [5, "NextI4", "%a %l", 0, 0, "branch", 0], [5, "NextStepI4", "%a %l", 1, 0, "branch", 0], [5, "NextStepR4", "%a %l", 0, 0, "branch", 0], [5, "NextStepR8", "%a %l", 0, 0, "branch", 0], [5, "NextStepCy", "%a %l", 2, 0, "branch", 0], [3, "FLdI2", "%a", 0, 1, "load_frame", 0], [3, "ILdRf", "%a", 0, 1, "load_ind", 0], [3, "FLdR8", "%a", 0, 2, "load_frame", 0], [3, "FLdFPR4", "%a", 0, 0, "load_frame", 1], [3, "FLdFPR8", "%a", 0, 0, "load_frame", 1], [3, "FStI2", "%a", 1, 0, "store_frame", 0], [3, "FStR4", "%a", 1, 0, "store_frame", 0], [3, "FStR8", "%a", 2, 0, "store_frame", 0], [3, "FStFPR4", "%a", 0, 0, "store_frame", 0], [3, "FStFPR8", "%a", 0, 0, "store_frame", 0], [3, "ImpAdLdI2", "%c", 0, 1, "load_ind", 0], [3, "ImpAdLdI4", "%c", 0, 1, "load_ind", 0], [3, "ImpAdLdCy", "%c", 0, 2, "load_ind", 0], [3, "ImpAdLdFPR4", "%c", 0, 0, "load_ind", 1], [3, "ImpAdLdFPR8", "%c", 0, 0, "load_ind", 1], [3, "ImpAdStI2", "%c", 1, 0, "store_ind", 0], [3, "ImpAdStR4", "%c", 1, 0, "store_ind", 0], [3, "ImpAdStCy", "%c", 2, 0, "store_ind", 0], [3, "ImpAdStFPR4", "%c", 0, 0, "store_ind", 0], [3, "ImpAdStFPR8", "%c", 0, 0, "store_ind", 0], [3, "ILdI2", "%a", 0, 1, "load_ind", 0], [3, "ILdI4", "%a", 0, 1, "load_ind", 0], [3, "ILdR8", "%a", 0, 2, "load_ind", 0], [3, "ILdFPR4", "%a", 0, 0, "load_ind", 1], [3, "ILdFPR8", "%a", 0, 0, "load_ind", 1], [3, "IStI2", "%a", 1, 0, "store_ind", 0], [3, "IStI4", "%a", 1, 0, "store_ind", 0], [3, "IStR8", "%a", 2, 0, "store_ind", 0], [3, "IStFPR4", "%a", 0, 0, "store_ind", 0], [3, "IStFPR8", "%a", 0, 0, "store_ind", 0], [3, "MemLdI2", "%2", 1, 1, "load_mem", 0], [3, "MemLdStr", "%2", 1, 1, "load_mem", 0], [3, "MemLdR8", "%2", 1, 2, "load_mem", 0], [3, "MemLdFPR4", "%2", 1, 0, "load_mem", 1], [3, "MemLdFPR8", "%2", 1, 0, "load_mem", 1], [3, "MemStI2", "%2", 2, 0, "store_mem", 0], [3, "MemStI4", "%2", 2, 0, "store_mem", 0], [3, "MemStR8", "%2", 3, 0, "store_mem", 0], [3, "MemStFPR4", "%2", 1, 0, "store_mem", 0], [3, "MemStFPR8", "%2", 1, 0, "store_mem", 0], [5, "FMemLdI2", "%a %2", 0, 1, "load_mem", 0], [5, "FMemLdR4", "%a %2", 0, 1, "load_mem", 0], [5, "FMemLdCy", "%a %2", 0, 2, "load_mem", 0], [5, "FMemLdFPR4", "%a %2", 0, 0, "load_mem", 1], [5, "FMemLdFPR8", "%a %2", 0, 0, "load_mem", 1], [5, "FMemStI2", "%a %2", 1, 0, "store_mem", 0], [5, "FMemStI4", "%a %2", 1, 0, "store_mem", 0], [5, "FMemStR8", "%a %2", 2, 0, "store_mem", 0], [5, "FMemStFPR4", "%a %2", 0, 0, "store_mem", 0], [5, "FMemStFPR8", "%a %2", 0, 0, "store_mem", 0], [1, "Ary1LdI2", "", 2, 1, "load_ind", 0], [1, "Ary1LdI4", "", 2, 1, "load_ind", 0], [1, "Ary1LdCy", "", 2, 2, "load_ind", 0], [1, "Ary1LdFPR4", "", 2, 0, "load_ind", 1], [1, "Ary1LdFPR8", "", 2, 0, "load_ind", 1], [1, "Ary1StI2", "", 3, 0, "store_ind", 0], [1, "Ary1StI4", "", 3, 0, "store_ind", 0], [1, "Ary1StCy", "", 4, 0, "store_ind", 0], [1, "Ary1StFPR4", "", 2, 0, "store_ind", 0], [1, "Ary1StFPR8", "", 2, 0, "store_ind", 0], [3, "AryLdPr", "%2", 2, 1, "load_ind", 0], [3, "AryLdRf", "%2", 2, 1, "load_ind", 0], [1, "AddI2", "", 2, 1, "arith", 0], [1, "AddI4", "", 2, 1, "arith", 0], [1, "AddR8", "", 0, 0, "arith", 0], [1, "AddCy", "", 4, 2, "arith", 0], [1, "SubI2", "", 2, 1, "arith", 0], [1, "SubI4", "", 2, 1, "arith", 0], [1, "SubR4", "", 0, 0, "arith", 0], [1, "SubCy", "", 4, 2, "arith", 0], [1, "MulI2", "", 2, 1, "arith", 0], [1, "MulI4", "", 2, 1, "arith", 0], [1, "MulR8", "", 0, 0, "arith", 0], [1, "MulCy", "", 4, 2, "arith", 0], [1, "MulCyI2", "", 3, 2, "arith", 0], [1, "DivR8", "", 0, 0, "arith", 0], [1, "UMiI2", "", 1, 1, "unary", 0], [1, "UMiI4", "", 1, 1, "unary", 0], [1, "UMiR8", "", 0, 0, "unary", 0], [1, "UMiCy", "", 2, 2, "unary", 0], [1, "FnAbsI2", "", 1, 1, "unary", 0], [1, "FnAbsI4", "", 1, 1, "unary", 0], [1, "FnAbsR4", "", 0, 0, "unary", 0], [1, "FnAbsCy", "", 2, 2, "unary", 0], [1, "IDvI2", "", 2, 1, "arith", 0], [1, "IDvI4", "", 2, 1, "arith", 0], [1, "ModI2", "", 2, 1, "arith", 0], [1, "ModI4", "", 2, 1, "arith", 0], [1, "NotI4", "", 1, 1, "unary", 0], [1, "AndI4", "", 2, 1, "arith", 0], [1, "OrI4", "", 2, 1, "arith", 0], [1, "EqI2", "", 2, 1, "compare", 0], [1, "EqI4", "", 2, 1, "compare", 0], [1, "EqR4", "", 0, 1, "compare", 0], [1, "EqCy", "", 4, 1, "compare", 0], [1, "EqCyR8", "", 3, 1, "compare", 0], [1, "NeI2", "", 2, 1, "compare", 0], [1, "NeI4", "", 2, 1, "compare", 0], [1, "NeR8", "", 0, 1, "compare", 0], [1, "NeCy", "", 4, 1, "compare", 0], [1, "NeCyR8", "", 3, 1, "compare", 0], [1, "LtI2", "", 2, 1, "compare", 0], [1, "LtI4", "", 2, 1, "compare", 0], [1, "LtR8", "", 0, 1, "compare", 0], [1, "LtCy", "", 4, 1, "compare", 0], [1, "LtCyR8", "", 3, 1, "compare", 0], [1, "LeI2", "", 2, 1, "compare", 0], [1, "LeI4", "", 2, 1, "compare", 0], [1, "LeR8", "", 0, 1, "compare", 0], [1, "LeCy", "", 4, 1, "compare", 0], [1, "LeCyR8", "", 3, 1, "compare", 0], [1, "GtI2", "", 2, 1, "compare", 0], [1, "GtI4", "", 2, 1, "compare", 0], [1, "GtR4", "", 0, 1, "compare", 0], [1, "GtCy", "", 4, 1, "compare", 0], [1, "GtCyR8", "", 3, 1, "compare", 0], [1, "GeI2", "", 2, 1, "compare", 0], [1, "GeI4", "", 2, 1, "compare", 0], [1, "GeR8", "", 0, 1, "compare", 0], [1, "GeCy", "", 4, 1, "compare", 0], [1, "GeCyR8", "", 3, 1, "compare", 0], [1, "CI2I4", "", 1, 1, "convert", 0], [1, "CI2R8", "", 0, 0, "convert", 0], [1, "CI2Cy", "", 2, 1, "convert", 0], [1, "CI4UI1", "", 1, 1, "convert", 0], [1, "CI4R8", "", 0, 0, "convert", 0], [1, "CI4Cy", "", 2, 1, "convert", 0], [1, "CR4R4", "", 0, 0, "convert", 0], [1, "CR8I2", "", 1, 0, "convert", 1], [1, "CR8I4", "", 1, 0, "convert", 1], [1, "CR8R8", "", 0, 0, "convert", 0], [1, "CR8Cy", "", 2, 0, "convert", 1], [1, "CCyI2", "", 1, 2, "convert", 0], [1, "CCyI4", "", 1, 2, "convert", 0], [1, "CCyR4", "", 0, 2, "convert", 0], [1, "CDateR8", "", 0, 0, "convert", 0], [3, "LitI2", "%2", 0, 1, "load_lit", 0], [2, "LitI2_Byte", "%1", 0, 1, "load_lit", 0], [5, "LitI4", "%4", 0, 1, "load_lit", 0], [9, "LitCy", "%4 %4", 0, 2, "load_lit", 0], [5, "LitCy4", "%4", 0, 2, "load_lit", 0], [3, "LitI2FP", "%2", 0, 0, "load_lit", 1], [5, "LitR4FP", "%4", 0, 0, "load_lit", 1], [9, "LitDate", "%4 %4", 0, 2, "load_lit", 0], [1, "Lead0", "", 0, 0, "", 0], [1, "Lead1", "", 0, 0, "", 0], [1, "Lead2", "", 0, 0, "", 0], [1, "Lead3", "", 0, 0, "", 0], [1, "Lead4", "", 0, 0, "", 0]], [[1, "InvalidExcode", "", 0, 0, "", 0], [1, "ImpUI1", "", 2, 1, "arith", 0], [1, "ImpI4", "", 2, 1, "arith", 0], [1, "ImpI4", "", 2, 1, "arith", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [3, "ImpVar", "%a", 4, 4, "arith", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "EqvUI1", "", 2, 1, "arith", 0], [1, "EqvI4", "", 2, 1, "arith", 0], [1, "EqvI4", "", 2, 1, "arith", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [3, "EqvVar", "%a", 4, 4, "arith", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "XorI4", "", 2, 1, "arith", 0], [1, "XorI4", "", 2, 1, "arith", 0], [1, "XorI4", "", 2, 1, "arith", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [3, "XorVar", "%a", 4, 4, "arith", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "OrI2", "", 2, 1, "arith", 0], [1, "OrI2", "", 2, 1, "arith", 0], [1, "OrI2", "", 2, 1, "arith", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [3, "OrVar", "%a", 4, 4, "arith", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "AndUI1", "", 2, 1, "arith", 0], [1, "AndUI1", "", 2, 1, "arith", 0], [1, "AndUI1", "", 2, 1, "arith", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [3, "AndVar", "%a", 4, 4, "arith", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "EqI2", "", 2, 1, "compare", 0], [1, "EqI2", "", 2, 1, "compare", 0], [1, "EqI4", "", 2, 1, "compare", 0], [1, "EqR8", "", 0, 1, "compare", 0], [1, "EqR8", "", 0, 1, "compare", 0], [1, "EqCy", "", 4, 1, "compare", 0], [3, "EqVar", "%a", 4, 4, "compare", 0], [1, "EqStr", "", 2, 1, "compare", 0], [3, "EqTextVar", "%a", 4, 4, "compare", 0], [1, "EqTextStr", "", 2, 1, "compare", 0], [1, "EqVarBool", "", 4, 1, "compare", 0], [1, "EqTextVarBool", "", 4, 1, "compare", 0], [1, "EqCyR8", "", 2, 1, "compare", 0], [1, "NeUI1", "", 2, 1, "compare", 0], [1, "NeUI1", "", 2, 1, "compare", 0], [1, "NeI4", "", 2, 1, "compare", 0], [1, "NeR4", "", 0, 1, "compare", 0], [1, "NeR4", "", 0, 1, "compare", 0], [1, "NeCy", "", 4, 1, "compare", 0], [3, "NeVar", "%a", 4, 4, "compare", 0], [1, "NeStr", "", 2, 1, "compare", 0], [3, "NeTextVar", "%a", 4, 4, "compare", 0], [1, "NeTextStr", "", 2, 1, "compare", 0], [1, "NeVarBool", "", 4, 1, "compare", 0], [1, "NeTextVarBool", "", 4, 1, "compare", 0], [1, "NeCyR8", "", 2, 1, "compare", 0], [1, "LeUI1", "", 2, 1, "compare", 0], [1, "LeI2", "", 2, 1, "compare", 0], [1, "LeI4", "", 2, 1, "compare", 0], [1, "LeR4", "", 0, 1, "compare", 0], [1, "LeR4", "", 0, 1, "compare", 0], [1, "LeCy", "", 4, 1, "compare", 0], [3, "LeVar", "%a", 4, 4, "compare", 0], [1, "LeStr", "", 2, 1, "compare", 0], [3, "LeTextVar", "%a", 4, 4, "compare", 0], [1, "LeTextStr", "", 2, 1, "compare", 0], [1, "LeVarBool", "", 4, 1, "compare", 0], [1, "LeTextVarBool", "", 4, 1, "compare", 0], [1, "LeCyR8", "", 2, 1, "compare", 0], [1, "GeUI1", "", 2, 1, "compare", 0], [1, "GeI2", "", 2, 1, "compare", 0], [1, "GeI4", "", 2, 1, "compare", 0], [1, "GeR4", "", 0, 1, "compare", 0], [1, "GeR4", "", 0, 1, "compare", 0], [1, "GeCy", "", 4, 1, "compare", 0], [3, "GeVar", "%a", 4, 4, "compare", 0], [1, "GeStr", "", 2, 1, "compare", 0], [3, "GeTextVar", "%a", 4, 4, "compare", 0], [1, "GeTextStr", "", 2, 1, "compare", 0], [1, "GeVarBool", "", 4, 1, "compare", 0], [1, "GeTextVarBool", "", 4, 1, "compare", 0], [1, "GeCyR8", "", 2, 1, "compare", 0], [1, "LtUI1", "", 2, 1, "compare", 0], [1, "LtI2", "", 2, 1, "compare", 0], [1, "LtI4", "", 2, 1, "compare", 0], [1, "LtR4", "", 0, 1, "compare", 0], [1, "LtR4", "", 0, 1, "compare", 0], [1, "LtCy", "", 4, 1, "compare", 0], [3, "LtVar", "%a", 4, 4, "compare", 0], [1, "LtStr", "", 2, 1, "compare", 0], [3, "LtTextVar", "%a", 4, 4, "compare", 0], [1, "LtTextStr", "", 2, 1, "compare", 0], [1, "LtVarBool", "", 4, 1, "compare", 0], [1, "LtTextVarBool", "", 4, 1, "compare", 0], [1, "LtCyR8", "", 2, 1, "compare", 0], [1, "GtUI1", "", 2, 1, "compare", 0], [1, "GtI2", "", 2, 1, "compare", 0], [1, "GtI4", "", 2, 1, "compare", 0], [1, "GtR4", "", 0, 1, "compare", 0], [1, "GtR4", "", 0, 1, "compare", 0], [1, "GtCy", "", 4, 1, "compare", 0], [3, "GtVar", "%a", 4, 4, "compare", 0], [1, "GtStr", "", 2, 1, "compare", 0], [3, "GtTextVar", "%a", 4, 4, "compare", 0], [1, "GtTextStr", "", 2, 1, "compare", 0], [1, "GtVarBool", "", 4, 1, "compare", 0], [1, "GtTextVarBool", "", 4, 1, "compare", 0], [1, "GtCyR8", "", 2, 1, "compare", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [3, "LikeVar", "%a", 4, 4, "compare", 0], [1, "LikeStr", "", 2, 1, "compare", 0], [3, "LikeTextVar", "%a", 4, 4, "compare", 0], [1, "LikeTextStr", "", 2, 1, "compare", 0], [1, "LikeVarBool", "", 4, 1, "compare", 0], [1, "LikeTextVarBool", "", 4, 1, "compare", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "BetweenUI1", "", 3, 1, "compare", 0], [1, "BetweenI2", "", 3, 1, "compare", 0], [1, "BetweenI4", "", 3, 1, "compare", 0], [1, "BetweenR4", "", 0, 1, "compare", 0], [1, "BetweenR4", "", 0, 1, "compare", 0], [1, "BetweenCy", "", 6, 1, "compare", 0], [1, "BetweenVar", "", 12, 1, "compare", 0], [1, "BetweenStr", "", 3, 1, "compare", 0], [1, "BetweenTextVar", "", 12, 1, "compare", 0], [1, "BetweenTextStr", "", 3, 1, "compare", 0], [1, "AddUI1", "", 2, 1, "arith", 0], [1, "AddI2", "", 2, 1, "arith", 0], [1, "AddI4", "", 2, 1, "arith", 0], [1, "AddR4", "", 0, 0, "arith", 0], [1, "AddR4", "", 0, 0, "arith", 0], [1, "AddCy", "", 4, 2, "arith", 0], [3, "AddVar", "%a", 4, 4, "arith", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "SubUI1", "", 2, 1, "arith", 0], [1, "SubI2", "", 2, 1, "arith", 0], [1, "SubI4", "", 2, 1, "arith", 0], [1, "SubR4", "", 0, 0, "arith", 0], [1, "SubR4", "", 0, 0, "arith", 0], [1, "SubCy", "", 4, 2, "arith", 0], [3, "SubVar", "%a", 4, 4, "arith", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "ModUI1", "", 2, 1, "arith", 0], [1, "ModI2", "", 2, 1, "arith", 0], [1, "ModI4", "", 2, 1, "arith", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [3, "ModVar", "%a", 4, 4, "arith", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "IDvUI1", "", 2, 1, "arith", 0], [1, "IDvI2", "", 2, 1, "arith", 0], [1, "IDvI4", "", 2, 1, "arith", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [3, "IDvVar", "%a", 4, 4, "arith", 0], [1, "Unknown", "", 0, 0, "", 0], [1, "MulUI1", "", 2, 1, "arith", 0], [1, "MulI2", "", 2, 1, "arith", 0], [1, "MulI4", "", 2, 1, "arith", 0], [1, "MulR4", "", 0, 0, "arith", 0], [1, "MulR4", "", 0, 0, "arith", 0], [1, "MulCy", "", 4, 2, "arith", 0], [3, "MulVar", "%a", 4, 4, "arith", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "DivR8", "", 0, 0, "arith", 0], [1, "DivR8", "", 0, 0, "arith", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [3, "DivVar", "%a", 4, 4, "arith", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "NotUI1", "", 1, 1, "unary", 0], [1, "NotI4", "", 1, 1, "unary", 0], [1, "NotI4", "", 1, 1, "unary", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [3, "NotVar", "%a", 4, 4, "unary", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "UMiI2", "", 1, 1, "unary", 0], [1, "UMiI2", "", 1, 1, "unary", 0], [1, "UMiR4", "", 0, 0, "unary", 0], [1, "UMiR4", "", 0, 0, "unary", 0], [1, "UMiCy", "", 2, 2, "unary", 0], [3, "UMiVar", "%a", 4, 4, "unary", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [3, "PwrVar", "%a", 4, 4, "arith", 0], [1, "PwrR8R8", "", 0, 0, "arith", 0], [1, "PwrR8I2", "", 1, 0, "arith", 0], [1, "MulCyI2", "", 3, 2, "arith", 0], [1, "ObjIs", "", 2, 1, "compare", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "FnAbsI2", "", 1, 1, "unary", 0], [1, "FnAbsI4", "", 1, 1, "unary", 0], [1, "FnAbsR4", "", 0, 0, "unary", 0], [1, "FnAbsR4", "", 0, 0, "unary", 0], [1, "FnAbsCy", "", 2, 2, "unary", 0], [3, "FnAbsVar", "%a", 4, 4, "unary", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "FnFixR8", "", 0, 0, "unary", 0], [1, "FnFixR8", "", 0, 0, "unary", 0], [1, "FnFixCy", "", 2, 2, "unary", 0], [3, "FnFixVar", "%a", 4, 4, "unary", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "FnIntR8", "", 0, 0, "unary", 0], [1, "FnIntR8", "", 0, 0, "unary", 0], [1, "FnIntCy", "", 2, 2, "unary", 0], [3, "FnIntVar", "%a", 4, 4, "unary", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [3, "FnLenVar", "%a", 4, 1, "stack", 0], [1, "FnLenStr", "", 1, 1, "stack", 0], [3, "FnLenBVar", "%a", 4, 1, "stack", 0], [1, "FnLenBStr", "", 1, 1, "stack", 0], [3, "ConcatVar", "%a", 4, 4, "arith", 0], [1, "ConcatStr", "", 2, 1, "arith", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "FnSgnUI1", "", 1, 1, "unary", 0], [1, "FnSgnUI1", "", 1, 1, "unary", 0], [1, "FnSgnI4", "", 1, 1, "unary", 0], [1, "FnSgnR8", "", 0, 0, "unary", 0], [1, "FnSgnR4", "", 0, 0, "unary", 0], [1, "FnSgnCy", "", 2, 2, "unary", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "SeekFile", "", 2, 0, "call", 0], [1, "NameFile", "", 2, 0, "call", 0], [1, "CStrI2", "", 1, 1, "convert", 0], [1, "CStrUI1", "", 1, 1, "convert", 0], [1, "CStrI4", "", 1, 1, "convert", 0], [1, "CStrR4", "", 0, 1, "convert", 0]], [[1, "CStrR8", "", 0, 1, "convert", 0], [1, "CStrCy", "", 2, 1, "convert", 0], [1, "CStrVar", "", 4, 1, "convert", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "CCyI2", "", 1, 2, "convert", 0], [1, "CCyI2", "", 1, 2, "convert", 0], [1, "CCyI4", "", 1, 2, "convert", 0], [1, "CCyR4", "", 0, 2, "convert", 0], [1, "CCyR4", "", 0, 2, "convert", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "CCyVar", "", 4, 2, "convert", 0], [1, "CCyStr", "", 1, 2, "convert", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "CUI1I2", "", 1, 1, "convert", 0], [1, "CUI1I4", "", 1, 1, "convert", 0], [1, "CUI1R4", "", 0, 1, "convert", 0], [1, "CUI1R4", "", 0, 1, "convert", 0], [1, "CUI1Cy", "", 2, 1, "convert", 0], [1, "CUI1Var", "", 4, 1, "convert", 0], [1, "CUI1Str", "", 1, 1, "convert", 0], [1, "CI2UI1", "", 1, 1, "convert", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "CI2I4", "", 1, 1, "convert", 0], [1, "CI2R8", "", 0, 1, "convert", 0], [1, "CI2R8", "", 0, 1, "convert", 0], [1, "CI2Cy", "", 2, 1, "convert", 0], [1, "CI2Var", "", 4, 1, "convert", 0], [1, "CI2Str", "", 1, 1, "convert", 0], [1, "CI4UI1", "", 1, 1, "convert", 0], [1, "CI4UI1", "", 1, 1, "convert", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "CI4R8", "", 0, 1, "convert", 0], [1, "CI4R8", "", 0, 1, "convert", 0], [1, "CI4Cy", "", 2, 1, "convert", 0], [1, "CI4Var", "", 4, 1, "convert", 0], [1, "CI4Str", "", 1, 1, "convert", 0], [1, "FnCSngI2", "", 1, 0, "convert", 1], [1, "FnCSngI2", "", 1, 0, "convert", 1], [1, "CR4I4", "", 1, 0, "convert", 1], [1, "CR4R8", "", 0, 0, "convert", 0], [1, "CR4R8", "", 0, 0, "convert", 0], [1, "CR8Cy", "", 2, 0, "convert", 1], [1, "CR8Var", "", 4, 0, "convert", 1], [1, "CR4Str", "", 1, 0, "convert", 1], [1, "FnCSngI2", "", 1, 0, "convert", 1], [1, "FnCSngI2", "", 1, 0, "convert", 1], [1, "CR4I4", "", 1, 0, "convert", 1], [1, "CR8R4", "", 0, 0, "convert", 0], [1, "CR8R4", "", 0, 0, "convert", 0], [1, "CR8Cy", "", 2, 0, "convert", 1], [1, "CR8Var", "", 4, 0, "convert", 1], [1, "CR8Str", "", 1, 0, "convert", 1], [1, "CAdVar", "", 4, 1, "convert", 0], [1, "CRefVarAry", "", 4, 1, "convert", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "CUI1Bool", "", 1, 1, "convert", 0], [1, "FnCDblCy", "", 2, 0, "convert", 1], [1, "FnCDblR8", "", 0, 0, "convert", 0], [1, "FnCDblR8", "", 0, 0, "convert", 0], [1, "FnCSngI2", "", 1, 0, "convert", 1], [1, "FnCSngI2", "", 1, 0, "convert", 1], [1, "FnCSngI4", "", 1, 0, "convert", 1], [1, "CSng", "", 0, 0, "convert", 0], [1, "CSng", "", 0, 0, "convert", 0], [1, "FnCSngCy", "", 2, 0, "convert", 1], [1, "FnCSngVar", "", 4, 0, "convert", 1], [1, "FnCSngStr", "", 1, 0, "convert", 1], [1, "FnCByteVar", "", 4, 1, "convert", 0], [1, "FnCIntVar", "", 4, 1, "convert", 0], [1, "FnCLngVar", "", 4, 1, "convert", 0], [1, "CDateR8", "", 0, 0, "convert", 0], [1, "FnCDblVar", "", 4, 0, "convert", 1], [1, "FnCCurVar", "", 4, 2, "convert", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "FnCStrVar", "", 4, 1, "convert", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "FnCBoolVar", "", 4, 1, "convert", 0], [1, "FnCDateVar", "", 4, 0, "convert", 1], [1, "FnCDateVar", "", 4, 0, "convert", 1], [1, "CBoolUI1", "", 1, 1, "convert", 0], [1, "CBoolUI1", "", 1, 1, "convert", 0], [1, "CBoolI4", "", 1, 1, "convert", 0], [1, "CBoolR4", "", 0, 1, "convert", 0], [1, "CBoolR4", "", 0, 1, "convert", 0], [1, "CBoolCy", "", 2, 1, "convert", 0], [1, "CBoolVar", "", 4, 1, "convert", 0], [1, "CBoolStr", "", 1, 1, "convert", 0], [1, "CStr2Uni", "", 1, 1, "convert", 0], [1, "CStrAry2Uni", "", 1, 1, "convert", 0], [1, "CStr2Ansi", "", 1, 1, "convert", 0], [1, "CStrAry2Ansi", "", 1, 1, "convert", 0], [1, "PopAdLd4", "", 1, 1, "stack", 0], [3, "CRecAnsi2Uni", "%s", 0, 0, "convert", 0], [3, "CRecUni2Ansi", "%s", 0, 0, "convert", 0], [3, "CStr2Vec", "%a", 0, 0, "convert", 0], [3, "CVar2Vec", "%a", 0, 0, "convert", 0], [5, "CVec2Var", "%a %a", 0, 0, "convert", 0], [1, "SetLastError", "", 0, 1, "stack", 0], [1, "LitNothing", "", 0, 1, "load_lit", 0], [3, "LitVar_Null", "%a", 0, 0, "store_frame", 0], [3, "LitVar_TRUE", "%a", 0, 0, "store_frame", 0], [3, "LitVar_FALSE", "%a", 0, 0, "store_frame", 0], [3, "LitVar_Empty", "%a", 0, 0, "store_frame", 0], [3, "LitVar_Missing", "%a", 0, 4, "load_lit", 0], [5, "VCallHresult", "%v", -1, 0, "call", 0], [5, "ThisVCallHresult", "%2 %c", -1, 0, "call", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "ExitProcHresult", "", 0, 0, "return", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [3, "CheckTypeVar", "%c", 4, 1, "compare", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "CUnkVar", "", 4, 1, "convert", 0], [3, "CVarUnk", "%a", 1, 4, "convert", 0], [1, "LdPrUnkVar", "", 0, 1, "load_frame", 0], [9, "FLdLateIdUnkVar", "%a %4 %a", 0, 1, "load_frame", 0], [1, "GetRec3", "", 3, 0, "io", 0], [1, "GetRec4", "", 4, 0, "io", 0], [1, "PutRec3", "", 3, 0, "io", 0], [1, "PutRec4", "", 4, 0, "io", 0], [-1, "GetRecOwner3", "", -1, 0, "io", 0], [-1, "GetRecOwner4", "", -1, 0, "io", 0], [-1, "PutRecOwner3", "", -1, 0, "io", 0], [-1, "PutRecOwner4", "", -1, 0, "io", 0], [1, "Input", "", 2, 0, "io", 0], [1, "InputDone", "", 0, 0, "io", 0], [1, "InputItemUI1", "", 1, 0, "io", 0], [1, "InputItemI2", "", 1, 0, "io", 0], [1, "InputItemI4", "", 1, 0, "io", 0], [1, "InputItemR4", "", 1, 0, "io", 0], [1, "InputItemR8", "", 1, 0, "io", 0], [1, "InputItemCy", "", 1, 0, "io", 0], [1, "InputItemVar", "", 1, 0, "io", 0], [1, "InputItemStr", "", 1, 0, "io", 0], [1, "InputItemBool", "", 1, 0, "io", 0], [1, "InputItemDate", "", 1, 0, "io", 0], [1, "PopFPR4", "", 0, 1, "stack", 0], [1, "PopFPR8", "", 0, 2, "stack", 0], [1, "PopAd", "", 1, 0, "stack", 0], [1, "PopAdLdVar", "", 1, 1, "stack", 0], [3, "AryLdPr", "%2", 2, 1, "load_ind", 0], [3, "AryLdRf", "%2", 2, 1, "load_ind", 0], [5, "ParmAry1St", "%a %a", 0, 0, "stack", 0], [1, "Ary1LdUI1", "", 2, 1, "load_ind", 0], [1, "Ary1LdI2", "", 2, 1, "load_ind", 0], [1, "Ary1LdI4", "", 2, 1, "load_ind", 0], [1, "Ary1LdI4", "", 2, 1, "load_ind", 0], [1, "Ary1LdR8", "", 2, 2, "load_ind", 0], [1, "Ary1LdR8", "", 2, 2, "load_ind", 0], [1, "Ary1LdRfVar", "", 2, 1, "load_ind", 0], [1, "Ary1LdI4", "", 2, 1, "load_ind", 0], [1, "Ary1LdI4", "", 2, 1, "load_ind", 0], [1, "Ary1LdFPR4", "", 2, 0, "load_ind", 1], [1, "Ary1LdFPR8", "", 2, 0, "load_ind", 1], [1, "Ary1LdPr", "", 2, 1, "load_ind", 0], [1, "Ary1LdRf", "", 2, 1, "load_ind", 0], [1, "Ary1LdVar", "", 2, 4, "load_ind", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "Ary1StUI1", "", 3, 0, "store_ind", 0], [1, "Ary1StI2", "", 3, 0, "store_ind", 0], [1, "Ary1StR4", "", 3, 0, "store_ind", 0], [1, "Ary1StR4", "", 3, 0, "store_ind", 0], [1, "Ary1StCy", "", 4, 0, "store_ind", 0], [1, "Ary1StCy", "", 4, 0, "store_ind", 0], [1, "Ary1StVar", "", 6, 0, "store_ind", 0], [1, "Ary1StStr", "", 3, 0, "store_ind", 0], [1, "Ary1StAd", "", 3, 0, "store_ind", 0], [1, "Ary1StFPR4", "", 2, 0, "store_ind", 0], [1, "Ary1StFPR8", "", 2, 0, "store_ind", 0], [1, "Ary1StVarAd", "", 3, 0, "store_ind", 0], [1, "Ary1StVarAdFunc", "", 3, 0, "store_ind", 0], [1, "Ary1StVarUnk", "", 3, 0, "store_ind", 0], [1, "Ary1StVarUnkFunc", "", 3, 0, "store_ind", 0], [1, "Ary1StAdFunc", "", 3, 0, "store_ind", 0], [1, "Ary1StVarCopy", "", 6, 0, "store_ind", 0], [1, "Ary1StStrCopy", "", 3, 0, "store_ind", 0], [3, "Ary1LdRfVarg", "%2", 2, 1, "load_ind", 0], [1, "Ary1LdVarg", "", 2, 4, "load_ind", 0], [1, "Ary1LdRfVargParam", "", 2, 1, "load_ind", 0], [1, "Ary1StVarg", "", 6, 0, "store_ind", 0], [1, "Ary1StVargCopy", "", 6, 0, "store_ind", 0], [1, "Ary1StVargAd", "", 3, 0, "store_ind", 0], [1, "Ary1StVargAdFunc", "", 3, 0, "store_ind", 0], [1, "Ary1StVargUnk", "", 3, 0, "store_ind", 0], [1, "Ary1StVargUnkFunc", "", 3, 0, "store_ind", 0], [1, "MidVar", "", 3, 1, "stack", 0], [3, "MidBStr", "%2", 3, 1, "stack", 0], [1, "MidBVar", "", 3, 1, "stack", 0], [3, "MidBStrB", "%2", 3, 1, "stack", 0], [1, "LineInputVar", "", 1, 1, "io", 0], [1, "LineInputStr", "", 1, 1, "io", 0], [1, "Error", "", 1, 0, "stack", 0], [1, "Stop", "", 0, 0, "stack", 0], [1, "Erase", "", -1, 0, "stack", 0], [2, "LargeBos", "%1", 0, 0, "nop", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "End", "", 0, 0, "stack", 0], [1, "Return", "", 0, 0, "branch", 0], [1, "FnLBound", "", 1, 1, "stack", 0], [1, "FnUBound", "", 1, 1, "stack", 0], [1, "ExitProcUI1", "", 0, 0, "return", 0], [1, "ExitProcI2", "", 0, 0, "return", 0], [1, "ExitProcStr", "", 0, 0, "return", 0], [1, "ExitProcR4", "", 0, 0, "return", 0], [1, "ExitProcR8", "", 0, 0, "return", 0], [1, "ExitProcCy", "", 0, 0, "return", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "ExitProcStr", "", 0, 0, "return", 0], [1, "ExitProcStr", "", 0, 0, "return", 0], [1, "ExitProcStr", "", 0, 0, "return", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [3, "FLdUI1", "%a", 0, 1, "load_frame", 0], [3, "FLdI2", "%a", 0, 1, "load_frame", 0], [3, "FLdR4", "%a", 0, 1, "load_frame", 0], [3, "FLdR4", "%a", 0, 1, "load_frame", 0], [3, "FLdR8", "%a", 0, 2, "load_frame", 0], [3, "FLdR8", "%a", 0, 2, "load_frame", 0], [3, "FLdRfVar", "%a", 0, 1, "load_frame", 0], [3, "FLdR4", "%a", 0, 1, "load_frame", 0], [3, "FLdR4", "%a", 0, 1, "load_frame", 0], [3, "FLdFPR4", "%a", 0, 0, "load_frame", 1], [3, "FLdFPR8", "%a", 0, 0, "load_frame", 1], [3, "FLdPr", "%a", 0, 1, "load_frame", 0], [3, "FLdRfVar", "%a", 0, 1, "load_frame", 0], [3, "FLdVar", "%a", 0, 4, "load_frame", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [3, "FStUI1", "%a", 1, 0, "store_frame", 0], [3, "FStI2", "%a", 1, 0, "store_frame", 0], [3, "FStR4", "%a", 1, 0, "store_frame", 0], [3, "FStR4", "%a", 1, 0, "store_frame", 0], [3, "FStR8", "%a", 2, 0, "store_frame", 0], [3, "FStR8", "%a", 2, 0, "store_frame", 0], [3, "FStVar", "%a", 4, 0, "store_frame", 0], [3, "FStStr", "%a", 1, 0, "store_frame", 0], [3, "FStAd", "%a", 1, 0, "store_frame", 0], [3, "FStFPR4", "%a", 0, 0, "store_frame", 0], [3, "FStFPR8", "%a", 0, 0, "store_frame", 0], [3, "FStVarAd", "%a", 1, 0, "store_frame", 0], [3, "FStVarAdFunc", "%a", 1, 0, "store_frame", 0], [3, "FStVarUnk", "%a", 1, 0, "store_frame", 0], [3, "FStVarUnkFunc", "%a", 1, 0, "store_frame", 0], [3, "FStAdFunc", "%a", 1, 0, "store_frame", 0]], [[3, "FStVarCopy", "%a", 4, 0, "store_frame", 0], [3, "FStStrCopy", "%a", 1, 0, "store_frame", 0], [1, "HardType", "", 1, 1, "convert", 0], [3, "Branch", "%l", 0, 0, "branch", 0], [3, "BranchF", "%l", 1, 0, "branch", 0], [3, "BranchFVar", "%l", 4, 0, "branch", 0], [3, "BranchFVarFree", "%l", 4, 0, "branch", 0], [3, "BranchT", "%l", 1, 0, "branch", 0], [3, "BranchTVar", "%l", 4, 0, "branch", 0], [3, "BranchTVarFree", "%l", 4, 0, "branch", 0], [3, "Gosub", "%l", 0, 0, "branch", 0], [3, "OnErrorGoto", "%l", 0, 0, "branch", 0], [3, "Resume", "%l", 0, 0, "branch", 0], [3, "AryLock", "%a", 1, 0, "stack", 0], [3, "AryUnlock", "%a", 1, 0, "stack", 0], [3, "AryDescTemp", "%a", 0, 1, "stack", 0], [3, "ILdUI1", "%a", 0, 1, "load_ind", 0], [3, "ILdI2", "%a", 0, 1, "load_ind", 0], [3, "ILdAd", "%a", 0, 1, "load_ind", 0], [3, "ILdAd", "%a", 0, 1, "load_ind", 0], [3, "ILdR8", "%a", 0, 2, "load_ind", 0], [3, "ILdR8", "%a", 0, 2, "load_ind", 0], [5, "ILdRfDarg", "%a", 0, 1, "load_ind", 0], [3, "ILdAd", "%a", 0, 1, "load_ind", 0], [3, "ILdAd", "%a", 0, 1, "load_ind", 0], [3, "ILdFPR4", "%a", 0, 0, "load_ind", 1], [3, "ILdFPR8", "%a", 0, 0, "load_ind", 1], [3, "ILdPr", "%a", 0, 1, "load_ind", 0], [3, "FLdR4", "%a", 0, 1, "load_ind", 0], [3, "ILdDarg", "%a", 0, 4, "load_ind", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [3, "IStUI1", "%a", 1, 0, "store_ind", 0], [3, "IStI2", "%a", 1, 0, "store_ind", 0], [3, "IStI4", "%a", 1, 0, "store_ind", 0], [3, "IStI4", "%a", 1, 0, "store_ind", 0], [3, "IStR8", "%a", 2, 0, "store_ind", 0], [3, "IStR8", "%a", 2, 0, "store_ind", 0], [3, "IStDarg", "%a", 1, 0, "store_ind", 0], [3, "IStStr", "%a", 1, 0, "store_ind", 0], [3, "IStAd", "%a", 1, 0, "store_ind", 0], [3, "IStFPR4", "%a", 0, 0, "store_ind", 0], [3, "IStFPR8", "%a", 0, 0, "store_ind", 0], [3, "IStDargAd", "%a", 1, 0, "store_ind", 0], [3, "IStDargAdFunc", "%a", 1, 0, "store_ind", 0], [3, "IStDargUnk", "%a", 1, 0, "store_ind", 0], [3, "IStDargUnkFunc", "%a", 1, 0, "store_ind", 0], [3, "IStAdFunc", "%a", 1, 0, "store_ind", 0], [3, "IStDargCopy", "%a", 4, 0, "store_ind", 0], [3, "IStStrCopy", "%a", 1, 0, "store_ind", 0], [1, "PrintChan", "", 1, 0, "io", 0], [1, "WriteChan", "", 1, 0, "io", 0], [1, "PrintComma", "", 0, 0, "io", 0], [1, "PrintEos", "", 0, 0, "io", 0], [1, "PrintNL", "", 0, 0, "io", 0], [1, "PrintItemComma", "", 1, 0, "io", 0], [1, "PrintItemSemi", "", 1, 0, "io", 0], [1, "PrintItemNL", "", 1, 0, "io", 0], [3, "PrintObj", "%a", 1, 0, "io", 0], [1, "PrintSpc", "", 1, 0, "io", 0], [1, "PrintTab", "", 1, 0, "io", 0], [1, "Close", "", 1, 0, "io", 0], [1, "CloseAll", "", 0, 0, "io", 0], [3, "FLdZeroAd", "%a", 0, 1, "load_lit", 0], [3, "IWMemLdUI1", "%2", 1, 1, "load_mem", 0], [3, "IWMemLdI2", "%2", 1, 1, "load_mem", 0], [3, "IWMemLdI4", "%2", 1, 1, "load_mem", 0], [3, "IWMemLdI4", "%2", 1, 1, "load_mem", 0], [3, "IWMemLdCy", "%2", 1, 2, "load_mem", 0], [3, "IWMemLdCy", "%2", 1, 2, "load_mem", 0], [5, "IWMemLdRfDarg", "%a %2", 0, 1, "load_mem", 0], [3, "IWMemLdI4", "%2", 1, 1, "load_mem", 0], [3, "IWMemLdI4", "%2", 1, 1, "load_mem", 0], [3, "IWMemLdFPR4", "%2", 1, 0, "load_mem", 1], [3, "IWMemLdFPR8", "%2", 1, 0, "load_mem", 1], [3, "IWMemLdPr", "%2", 1, 1, "load_mem", 0], [3, "IWMemLdRf", "%2", 1, 1, "load_mem", 0], [3, "IWMemLdDarg", "%2", 1, 4, "load_mem", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [3, "IWMemStUI1", "%2", 2, 0, "store_mem", 0], [3, "IWMemStI2", "%2", 2, 0, "store_mem", 0], [3, "IWMemStR4", "%2", 2, 0, "store_mem", 0], [3, "IWMemStR4", "%2", 2, 0, "store_mem", 0], [3, "IWMemStCy", "%2", 3, 0, "store_mem", 0], [3, "IWMemStCy", "%2", 3, 0, "store_mem", 0], [3, "IWMemStDarg", "%2", 5, 0, "store_mem", 0], [3, "IWMemStStr", "%2", 2, 0, "store_mem", 0], [3, "IWMemStAd", "%2", 2, 0, "store_mem", 0], [3, "IWMemStFPR4", "%2", 1, 0, "store_mem", 0], [3, "IWMemStFPR8", "%2", 1, 0, "store_mem", 0], [3, "IWMemStDargAd", "%2", 2, 0, "store_mem", 0], [3, "IWMemStDargAdFunc", "%2", 2, 0, "store_mem", 0], [3, "IWMemStDargUnk", "%2", 2, 0, "store_mem", 0], [3, "IWMemStDargUnkFunc", "%2", 2, 0, "store_mem", 0], [3, "IWMemStAdFunc", "%2", 2, 0, "store_mem", 0], [3, "IWMemStDargCopy", "%2", 5, 0, "store_mem", 0], [3, "IWMemStStrCopy", "%2", 2, 0, "store_mem", 0], [3, "FLdZeroAd", "%a", 0, 1, "load_lit", 0], [3, "FStVarNoPop", "%a", 0, 0, "store_frame", 0], [3, "FStStrNoPop", "%a", 0, 0, "store_frame", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [3, "CVarUI1", "%a", 1, 0, "convert", 0], [3, "CVarI2", "%a", 1, 4, "convert", 0], [3, "CVarI4", "%a", 1, 0, "convert", 0], [3, "CVarR4", "%a", 0, 0, "convert", 0], [3, "CVarR8", "%a", 0, 0, "convert", 0], [3, "CVarCy", "%a", 2, 4, "convert", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [3, "CVarStr", "%a", 1, 4, "convert", 0], [3, "CVarAd", "%a", 1, 0, "convert", 0], [3, "MemLdUI1", "%2", 1, 1, "load_mem", 0], [3, "MemLdI2", "%2", 1, 1, "load_mem", 0], [3, "MemLdR4", "%2", 1, 1, "load_mem", 0], [3, "MemLdR4", "%2", 1, 1, "load_mem", 0], [3, "MemLdR8", "%2", 1, 2, "load_mem", 0], [3, "MemLdR8", "%2", 1, 2, "load_mem", 0], [3, "MemLdRfVar", "%2", 1, 1, "load_mem", 0], [3, "MemLdR4", "%2", 1, 1, "load_mem", 0], [3, "MemLdR4", "%2", 1, 1, "load_mem", 0], [3, "MemLdFPR4", "%2", 1, 0, "load_mem", 1], [3, "MemLdFPR8", "%2", 1, 0, "load_mem", 1], [3, "MemLdPr", "%2", 1, 1, "load_mem", 0], [3, "MemLdRfVar", "%2", 1, 1, "load_mem", 0], [3, "MemLdVar", "%2", 1, 4, "load_mem", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [3, "MemStUI1", "%2", 2, 0, "store_mem", 0], [3, "MemStI2", "%2", 2, 0, "store_mem", 0], [3, "MemStR4", "%2", 2, 0, "store_mem", 0], [3, "MemStR4", "%2", 2, 0, "store_mem", 0], [3, "MemStCy", "%2", 3, 0, "store_mem", 0], [3, "MemStCy", "%2", 3, 0, "store_mem", 0], [3, "MemStVar", "%2", 5, 0, "store_mem", 0], [3, "MemStStr", "%2", 2, 0, "store_mem", 0], [3, "MemStAd", "%2", 2, 0, "store_mem", 0], [3, "MemStFPR4", "%2", 1, 0, "store_mem", 0], [3, "MemStFPR8", "%2", 1, 0, "store_mem", 0], [3, "MemStVarAd", "%2", 2, 0, "store_mem", 0], [3, "MemStVarAdFunc", "%2", 2, 0, "store_mem", 0], [3, "MemStVarUnk", "%2", 2, 0, "store_mem", 0], [3, "MemStVarUnkFunc", "%2", 2, 0, "store_mem", 0], [3, "MemStAdFunc", "%2", 2, 0, "store_mem", 0], [3, "MemStVarCopy", "%2", 5, 0, "store_mem", 0], [3, "MemStStrCopy", "%2", 2, 0, "store_mem", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [3, "CDargRef", "%a", 0, 4, "convert", 0], [5, "CVarRef", "%a", 0, 4, "convert", 0], [3, "ExitProcCb", "%a", 0, 0, "return", 0], [3, "ExitProcCbStack", "%a", 0, 0, "return", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [3, "FFree1Var", "%a", 0, 0, "stack", 0], [3, "FFree1Str", "%a", 0, 0, "stack", 0], [3, "FFree1Ad", "%a", 0, 0, "stack", 0], [3, "FStAdNoPop", "%a", 0, 0, "store_frame", 0], [3, "FStAdFuncNoPop", "%a", 0, 0, "store_frame", 0], [1, "FLdPrThis", "", 0, 1, "load_frame", 0], [1, "LdPrVar", "", 0, 1, "load_frame", 0], [3, "ImpAdLdUI1", "%c", 0, 1, "load_ind", 0], [3, "ImpAdLdI2", "%c", 0, 1, "load_ind", 0], [3, "ImpAdLdStr", "%c", 0, 1, "load_ind", 0], [3, "ImpAdLdStr", "%c", 0, 1, "load_ind", 0], [3, "ImpAdLdCy", "%c", 0, 2, "load_ind", 0], [3, "ImpAdLdCy", "%c", 0, 2, "load_ind", 0], [3, "ImpAdLdRf", "%c", 0, 1, "load_ind", 0], [3, "ImpAdLdStr", "%c", 0, 1, "load_ind", 0], [3, "ImpAdLdStr", "%c", 0, 1, "load_ind", 0], [3, "ImpAdLdFPR4", "%c", 0, 0, "load_ind", 1], [3, "ImpAdLdFPR8", "%c", 0, 0, "load_ind", 1], [3, "ImpAdLdPr", "%c", 0, 1, "load_ind", 0], [3, "ImpAdLdRf", "%c", 0, 1, "load_ind", 0], [3, "ImpAdLdVar", "%c", 0, 4, "load_ind", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [3, "ImpAdStUI1", "%c", 1, 0, "store_ind", 0], [3, "ImpAdStI2", "%c", 1, 0, "store_ind", 0], [3, "ImpAdStR4", "%c", 1, 0, "store_ind", 0], [3, "ImpAdStR4", "%c", 1, 0, "store_ind", 0], [3, "ImpAdStR8", "%c", 2, 0, "store_ind", 0], [3, "ImpAdStR8", "%c", 2, 0, "store_ind", 0], [3, "ImpAdStVar", "%c", 4, 0, "store_ind", 0], [3, "ImpAdStStr", "%c", 1, 0, "store_ind", 0], [3, "ImpAdStAd", "%c", 1, 0, "store_ind", 0], [3, "ImpAdStFPR4", "%c", 0, 0, "store_ind", 0], [3, "ImpAdStFPR8", "%c", 0, 0, "store_ind", 0], [3, "ImpAdStVarAd", "%c", 1, 0, "store_ind", 0], [3, "ImpAdStVarAdFunc", "%c", 1, 0, "store_ind", 0], [3, "ImpAdStVarUnk", "%c", 1, 0, "store_ind", 0], [3, "ImpAdStVarUnkFunc", "%c", 1, 0, "store_ind", 0], [3, "ImpAdStAdFunc", "%c", 1, 0, "store_ind", 0], [3, "ImpAdStVarCopy", "%c", 4, 0, "store_ind", 0], [3, "ImpAdStStrCopy", "%c", 1, 0, "store_ind", 0], [3, "PopTmpLdAd1", "%a", 0, 1, "stack", 0], [3, "PopTmpLdAd2", "%a", 0, 1, "stack", 0], [3, "PopTmpLdAdStr", "%a", 0, 1, "stack", 0], [3, "PopTmpLdAd8", "%a", 0, 1, "stack", 0], [3, "PopTmpLdAdVar", "%a", 0, 1, "stack", 0], [3, "PopTmpLdAdStr", "%a", 0, 1, "stack", 0], [3, "PopTmpLdAdFPR4", "%a", 0, 1, "stack", 0], [3, "PopTmpLdAdFPR8", "%a", 0, 1, "stack", 0], [3, "CopyBytes", "%2", -1, 0, "stack", 0], [5, "ExitForCollObj", "%a %l", 0, 0, "branch", 0], [5, "ExitForCollObj", "%a %l", 0, 0, "branch", 0], [5, "ExitForCollObj", "%a %l", 0, 0, "branch", 0], [5, "ExitForAryVar", "%a %l", 0, 0, "branch", 0], [5, "ExitForVar", "%a %l", 0, 0, "branch", 0], [5, "FMemLdUI1", "%a %2", 0, 1, "load_mem", 0], [5, "FMemLdI2", "%a %2", 0, 1, "load_mem", 0], [5, "FMemLdR4", "%a %2", 0, 1, "load_mem", 0], [5, "FMemLdR4", "%a %2", 0, 1, "load_mem", 0], [5, "FMemLdR8", "%a %2", 0, 2, "load_mem", 0], [5, "FMemLdR8", "%a %2", 0, 2, "load_mem", 0], [5, "FMemLdRf", "%a %2", 0, 1, "load_mem", 0], [5, "FMemLdR4", "%a %2", 0, 1, "load_mem", 0], [5, "FMemLdR4", "%a %2", 0, 1, "load_mem", 0], [5, "FMemLdFPR4", "%a %2", 0, 0, "load_mem", 1], [5, "FMemLdFPR8", "%a %2", 0, 0, "load_mem", 1], [5, "FMemLdPr", "%a %2", 0, 1, "load_mem", 0], [5, "FMemLdRf", "%a %2", 0, 1, "load_mem", 0], [5, "FMemLdVar", "%a %2", 0, 4, "load_mem", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [5, "FMemStUI1", "%a %2", 1, 0, "store_mem", 0], [5, "FMemStI2", "%a %2", 1, 0, "store_mem", 0], [5, "FMemStR4", "%a %2", 1, 0, "store_mem", 0], [5, "FMemStR4", "%a %2", 1, 0, "store_mem", 0], [5, "FMemStR8", "%a %2", 2, 0, "store_mem", 0], [5, "FMemStR8", "%a %2", 2, 0, "store_mem", 0], [5, "FMemStVar", "%a %2", 4, 0, "store_mem", 0], [5, "FMemStStr", "%a %2", 1, 0, "store_mem", 0], [5, "FMemStAd", "%a %2", 1, 0, "store_mem", 0], [5, "FMemStFPR4", "%a %2", 0, 0, "store_mem", 0], [5, "FMemStFPR8", "%a %2", 0, 0, "store_mem", 0], [5, "FMemStVarAd", "%a %2", 1, 0, "store_mem", 0], [5, "FMemStVarAdFunc", "%a %2", 1, 0, "store_mem", 0], [5, "FMemStVarUnk", "%a %2", 1, 0, "store_mem", 0], [5, "FMemStVarUnkFunc", "%a %2", 1, 0, "store_mem", 0], [5, "FMemStAdFunc", "%a %2", 1, 0, "store_mem", 0], [5, "FMemStVarCopy", "%a %2", 4, 0, "store_mem", 0], [5, "FMemStStrCopy", "%a %2", 1, 0, "store_mem", 0], [3, "CastAd", "%c", 1, 1, "convert", 0], [3, "CastAdVar", "%c", 4, 1, "convert", 0], [3, "New", "%c", 0, 1, "stack", 0], [3, "NewIfNullRf", "%c", 1, 1, "stack", 0], [3, "NewIfNullAd", "%c", 1, 1, "stack", 0], [3, "NewIfNullPr", "%c", 1, 1, "stack", 0], [3, "CVarBoolI2", "%a", 1, 0, "convert", 0], [3, "CVarDateVar", "%a", 4, 0, "convert", 0], [3, "CVarErrI4", "%a", 1, 0, "convert", 0], [3, "CVarDate", "%a", 0, 0, "convert", 0], [3, "CVarAryVarg", "%a", 1, 0, "convert", 0], [1, "CStrVarTmp", "", 4, 1, "convert", 0], [3, "CStrVarVal", "%s", 4, 1, "convert", 0], [5, "DestructOFrame", "%a %2", -1, 0, "stack", 0]], [[3, "ThisVCallUI1", "%2", -1, 1, "call", 0], [3, "ThisVCallI2", "%2", -1, 1, "call", 0], [3, "ThisVCallI2", "%2", -1, 1, "call", 0], [3, "ThisVCallR4", "%2", -1, 1, "call", 0], [3, "ThisVCallR8", "%2", -1, 2, "call", 0], [3, "ThisVCallCy", "%2", -1, 2, "call", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [3, "ThisVCallI2", "%2", -1, 1, "call", 0], [3, "ThisVCallI2", "%2", -1, 1, "call", 0], [3, "ThisVCallHidden", "%2", -1, 0, "call", 0], [3, "ThisVCallHidden", "%2", -1, 0, "call", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [3, "ThisVCallHidden", "%2", -1, 0, "call", 0], [5, "ThisVCallCbFrame", "%a %2", -1, 0, "call", 0], [3, "StLsetFixStr", "%c", 1, 0, "store_frame", 0], [3, "StFixedStrFree", "%c", 1, 0, "store_frame", 0], [3, "VCallUI1", "%2", -1, 1, "call", 0], [3, "VCallStr", "%2", -1, 1, "call", 0], [3, "VCallStr", "%2", -1, 1, "call", 0], [3, "VCallR4", "%2", -1, 1, "call", 0], [3, "VCallR8", "%2", -1, 2, "call", 0], [3, "VCallCy", "%2", -1, 2, "call", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [3, "VCallStr", "%2", -1, 1, "call", 0], [3, "VCallStr", "%2", -1, 1, "call", 0], [3, "VCallFPR8", "%2", -1, 0, "call", 1], [3, "VCallFPR8", "%2", -1, 0, "call", 1], [1, "InvalidExcode", "", 0, 0, "", 0], [3, "VCallFPR8", "%2", -1, 0, "call", 1], [5, "VCallCbFrame", "%2 %2", -1, 0, "call", 0], [3, "StFixedStrR", "%c", 1, 0, "store_frame", 0], [3, "StFixedStrRFree", "%c", 1, 0, "store_frame", 0], [5, "ImpAdCallUI1", "%c %c", -1, 1, "call", 0], [5, "ImpAdCallI4", "%c %c", -1, 1, "call", 0], [5, "ImpAdCallI4", "%c %c", -1, 1, "call", 0], [5, "ImpAdCallR4", "%c %c", -1, 1, "call", 0], [5, "ImpAdCallR8", "%c %c", -1, 2, "call", 0], [5, "ImpAdCallCy", "%c %c", -1, 2, "call", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [5, "ImpAdCallI4", "%c %c", -1, 1, "call", 0], [5, "ImpAdCallI4", "%c %c", -1, 1, "call", 0], [5, "ImpAdCallFPR4", "%c %c", -1, 0, "call", 1], [5, "ImpAdCallFPR4", "%c %c", -1, 0, "call", 1], [1, "InvalidExcode", "", 0, 0, "", 0], [5, "ImpAdCallFPR4", "%c %c", -1, 0, "call", 1], [9, "ImpAdCallCbFrame", "%a %4 %2", -1, 0, "call", 0], [3, "LdStkRf", "%2", 0, 1, "stack", 0], [3, "LdFrameRf", "%a", 0, 1, "load_frame", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [5, "LitVarUI1", "%a %2", 0, 0, "load_lit", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "SetVarVar", "", 4, 0, "store_ind", 0], [1, "SetVarVarFunc", "", 4, 0, "store_ind", 0], [5, "ImpAdCallHresult", "%c %c", -1, 0, "call", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [3, "OpenFile", "%2", -1, 0, "io", 0], [3, "LockFile", "%2", -1, 0, "io", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [3, "EraseDestruct", "%s", 1, 0, "stack", 0], [3, "LdFixedStr", "%c", 0, 1, "load_frame", 0], [5, "ForUI1", "%a %2", 2, 0, "branch", 0], [5, "ForI2", "%a %2", 2, 0, "branch", 0], [5, "ForI4", "%a %2", 2, 0, "branch", 0], [5, "ForR4", "%a %2", 0, 0, "branch", 0], [5, "ForR8", "%a %2", 0, 0, "branch", 0], [5, "ForCy", "%a %2", 4, 0, "branch", 0], [5, "ForVar", "%a %2", 8, 0, "branch", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [5, "ForStepUI1", "%a %2", 3, 0, "branch", 0], [5, "ForStepI2", "%a %2", 3, 0, "branch", 0], [5, "ForStepI4", "%a %2", 3, 0, "branch", 0], [5, "ForStepR4", "%a %2", 0, 0, "branch", 0], [5, "ForStepR8", "%a %2", 0, 0, "branch", 0], [5, "ForStepCy", "%a %2", 6, 0, "branch", 0], [5, "ForStepVar", "%a %2", 12, 0, "branch", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [5, "ForEachCollVar", "%a %2", 1, 0, "branch", 0], [5, "NextEachCollVar", "%a %2", 0, 0, "branch", 0], [5, "ForEachCollAd", "%a %2", 1, 0, "branch", 0], [5, "NextEachCollAd", "%a %2", 0, 0, "branch", 0], [7, "ForEachAryVar", "%a %s %l", 1, 0, "branch", 0], [7, "NextEachAryVar", "%a %s %l", 0, 0, "branch", 0], [5, "NextUI1", "%a %2", 0, 0, "branch", 0], [5, "NextI2", "%a %2", 0, 0, "branch", 0], [5, "NextI4", "%a %2", 0, 0, "branch", 0], [5, "NextStepR4", "%a %2", 0, 0, "branch", 0], [5, "NextR8", "%a %2", 0, 0, "branch", 0], [5, "NextStepCy", "%a %2", 0, 0, "branch", 0], [5, "NextStepVar", "%a %2", 0, 0, "branch", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [5, "NextStepUI1", "%a %2", 0, 0, "branch", 0], [5, "NextStepI2", "%a %2", 0, 0, "branch", 0], [5, "NextStepI4", "%a %2", 0, 0, "branch", 0], [5, "NextStepR4", "%a %2", 0, 0, "branch", 0], [5, "NextR8", "%a %2", 0, 0, "branch", 0], [5, "NextStepCy", "%a %2", 0, 0, "branch", 0], [5, "NextStepVar", "%a %2", 0, 0, "branch", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [7, "ForEachCollObj", "%a %s %l", 1, 0, "branch", 0], [5, "ForEachVar", "%a %2", 1, 0, "branch", 0], [5, "ForEachVarFree", "%a %2", 1, 0, "branch", 0], [7, "NextEachCollObj", "%a %s %l", 0, 0, "branch", 0], [5, "NextEachVar", "%a %l", -1, 0, "branch", 0], [3, "CheckType", "%c", 1, 1, "compare", 0], [9, "Redim", "%a %4 %2", -1, 0, "stack", 0], [9, "RedimPreserve", "%a %4 %2", -1, 0, "stack", 0], [5, "RedimVar", "%a %2", -1, 0, "stack", 0], [5, "RedimPreserveVar", "%a %2", -1, 0, "stack", 0], [5, "FDupVar", "%a %2", 0, 4, "load_frame", 0], [5, "FDupStr", "%a %2", 0, 1, "load_frame", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [-1, "OnGosub", "", 1, 0, "branch", 0], [-1, "OnGoto", "", 1, 0, "branch", 0], [1, "AddRef", "", 1, 1, "stack", 0], [5, "LateMemCall", "%c %c", -1, 0, "call", 0], [5, "LateMemLdVar", "%a %2", -1, 4, "call", 0], [7, "LateMemCallLdVar", "%a %4", -1, 4, "call", 0], [3, "LateMemSt", "%c", -1, 0, "call", 0], [5, "LateMemCallSt", "%c %c", -1, 0, "call", 0], [5, "LateMemStAd", "%c %c", -1, 0, "call", 0], [5, "ExitProcFrameCb", "%a %2", 0, 0, "return", 0], [5, "ExitProcFrameCbStack", "%a %2", 0, 0, "return", 0], [7, "LateIdCall", "%a %4", -1, 0, "call", 0], [7, "LateIdLdVar", "%a %4", -1, 4, "call", 0], [9, "LateIdCallLdVar", "%a %4 %2", -1, 4, "call", 0], [5, "LateIdSt", "%4", -1, 0, "call", 0], [7, "LateIdCallSt", "%a %4", -1, 0, "call", 0], [7, "LateIdStAd", "%a %4", -1, 0, "call", 0], [-1, "LateMemNamedCall", "%s %2", -1, 0, "call", 0], [-1, "LateMemNamedCallLdVar", "%a %s %2", -1, 4, "call", 0], [-1, "LateMemNamedCallSt", "%s %2", -1, 0, "call", 0], [-1, "LateMemNamedStAd", "%s %2", -1, 0, "call", 0], [-1, "LateIdNamedCall", "%4 %2", -1, 0, "call", 0], [-1, "LateIdNamedCallLdVar", "%a %4 %2", -1, 4, "call", 0], [-1, "LateIdNamedCallSt", "%4 %2", -1, 0, "call", 0], [-1, "LateIdNamedStAd", "%4 %2", -1, 0, "call", 0], [5, "VarIndexLdVar", "%a %2", -1, 4, "load_ind", 0], [5, "VarIndexLdRfVar", "%a %2", -1, 1, "load_ind", 0], [3, "VarIndexSt", "%a", -1, 0, "store_ind", 0], [3, "VarIndexStAd", "%a", -1, 0, "store_ind", 0], [-1, "FFreeVar", "", -1, 0, "stack", 0], [-1, "FFreeStr", "", -1, 0, "stack", 0], [-1, "FFreeAd", "", -1, 0, "stack", 0], [3, "LitI2", "%2", 0, 1, "load_lit", 0], [3, "LitI2FP", "%2", 0, 0, "load_lit", 1], [5, "LitCy4", "%4", 0, 2, "load_lit", 0], [5, "LitI4", "%4", 0, 1, "load_lit", 0], [5, "LitI4", "%4", 0, 1, "load_lit", 0], [5, "LitR4FP", "%4", 0, 0, "load_lit", 1], [9, "LitR8", "%4 %4", 0, 2, "load_lit", 0], [9, "LitR8", "%4 %4", 0, 2, "load_lit", 0], [9, "LitR8FP", "%4 %4", 0, 0, "load_lit", 1], [9, "LitR8FP", "%4 %4", 0, 0, "load_lit", 1], [3, "LitStr", "%s", 0, 1, "load_lit", 0], [5, "LitVarI2", "%a %2", 0, 0, "load_lit", 0], [7, "LitVarI4", "%a %4", 0, 0, "load_lit", 0], [7, "LitVarR4", "%a %4", 0, 0, "load_lit", 0], [11, "LitVarCy", "%a %4 %4", 0, 0, "load_lit", 0], [11, "LitVarR8", "%a %4 %4", 0, 0, "load_lit", 0], [11, "LitVarDate", "%a %4 %4", 0, 0, "load_lit", 0], [5, "LitVarStr", "%a %2", 0, 0, "load_lit", 0], [1, "CStrBool", "", 1, 1, "convert", 0], [1, "CStrDate", "", 0, 1, "convert", 0], [1, "CDateStr", "", 1, 0, "convert", 1], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "FreeStrNoPop", "", 0, 0, "stack", 0], [1, "FreeVarNoPop", "", 0, 0, "stack", 0], [1, "FreeAdNoPop", "", 0, 0, "stack", 0], [1, "EraseNoPop", "", 0, 0, "stack", 0], [3, "WMemLdUI1", "%2", 0, 1, "load_mem", 0], [3, "WMemLdI2", "%2", 0, 1, "load_mem", 0], [3, "WMemLdStr", "%2", 0, 1, "load_mem", 0], [3, "WMemLdStr", "%2", 0, 1, "load_mem", 0], [3, "WMemLdCy", "%2", 0, 2, "load_mem", 0], [3, "WMemLdCy", "%2", 0, 2, "load_mem", 0], [3, "WMemLdRfVar", "%2", 0, 1, "load_mem", 0], [3, "WMemLdStr", "%2", 0, 1, "load_mem", 0], [3, "WMemLdStr", "%2", 0, 1, "load_mem", 0], [3, "WMemLdFPR4", "%2", 0, 0, "load_mem", 1], [3, "WMemLdFPR8", "%2", 0, 0, "load_mem", 1], [3, "IWMemLdPr", "%2", 0, 1, "load_mem", 0], [3, "WMemLdRfVar", "%2", 0, 1, "load_mem", 0], [3, "WMemLdVar", "%2", 0, 4, "load_mem", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [3, "WMemStUI1", "%2", 1, 0, "store_mem", 0], [3, "WMemStI2", "%2", 1, 0, "store_mem", 0], [3, "WMemStR4", "%2", 1, 0, "store_mem", 0], [3, "WMemStR4", "%2", 1, 0, "store_mem", 0], [3, "WMemStR8", "%2", 2, 0, "store_mem", 0], [3, "WMemStR8", "%2", 2, 0, "store_mem", 0], [3, "WMemStVar", "%2", 4, 0, "store_mem", 0], [3, "WMemStStr", "%2", 1, 0, "store_mem", 0], [3, "WMemStAd", "%a", 1, 0, "store_mem", 0], [3, "WMemStFPR4", "%2", 0, 0, "store_mem", 0], [3, "WMemStFPR8", "%2", 0, 0, "store_mem", 0], [3, "WMemStVarAd", "%a", 1, 0, "store_mem", 0], [3, "WMemStVarAdFunc", "%a", 1, 0, "store_mem", 0], [3, "WMemStVarUnk", "%a", 1, 0, "store_mem", 0], [3, "WMemStVarUnkFunc", "%a", 1, 0, "store_mem", 0], [3, "WMemStAdFunc", "%a", 1, 0, "store_mem", 0], [3, "WMemStVarCopy", "%2", 4, 0, "store_mem", 0], [3, "WMemStStrCopy", "%2", 1, 0, "store_mem", 0], [7, "VarIndexLdRfVarLock", "%a %4", -1, 1, "load_ind", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [3, "AssignRecord", "%s", 2, 0, "stack", 0], [5, "DestructAnsiOFrame", "%a %2", -1, 0, "stack", 0], [3, "FStVarZero", "%a", 0, 0, "store_frame", 0], [3, "FStVarCopyObj", "%a", 4, 0, "store_frame", 0], [1, "VerifyVarObj", "", 4, 4, "stack", 0], [1, "VerifyPVarObj", "", 1, 1, "stack", 0], [1, "FnInStrB4", "", 4, 1, "stack", 0], [3, "FnInStrB4Var", "%a", 4, 0, "stack", 0], [1, "FnInStr4", "", 4, 1, "stack", 0], [3, "FnInStr4Var", "%a", 4, 0, "stack", 0], [1, "FnStrComp3", "", 3, 1, "stack", 0]], [[3, "FnStrComp3Var", "%a", 3, 0, "stack", 0], [1, "StAryMove", "", 2, 0, "store_ind", 0], [1, "StAryCopy", "", 2, 0, "store_ind", 0], [3, "StAryRecMove", "%s", 2, 0, "store_ind", 0], [3, "StAryRecCopy", "%s", 2, 0, "store_ind", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [5, "AryInRecLdPr", "%a %2", 2, 1, "load_ind", 0], [5, "AryInRecLdRf", "%a %2", 2, 1, "load_ind", 0], [1, "CExtInstUnk", "", 1, 1, "convert", 0], [3, "IStVarCopyObj", "%a", 4, 0, "store_ind", 0], [1, "ArrayRebase1Var", "", 1, 0, "stack", 0], [1, "Assert", "", 1, 0, "stack", 0], [7, "RaiseEvent", "%a %4", -1, 0, "call", 0], [5, "PrintObject", "%c %2", -1, 0, "io", 0], [5, "PrintFile", "%c %2", -1, 0, "io", 0], [5, "WriteFile", "%c %2", -1, 0, "io", 0], [5, "InputFile", "%c %2", -1, 0, "io", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "GetRecFxStr3", "", 3, 0, "io", 0], [1, "GetRecFxStr4", "", 4, 0, "io", 0], [1, "PutRecFxStr3", "", 3, 0, "io", 0], [1, "PutRecFxStr4", "", 4, 0, "io", 0], [3, "GetRecOwn3", "%s", 3, 0, "io", 0], [3, "GetRecOwn4", "%s", 4, 0, "io", 0], [3, "PutRecOwn3", "%s", 3, 0, "io", 0], [3, "PutRecOwn4", "%s", 4, 0, "io", 0], [2, "LitI2_Byte", "%1", 0, 1, "load_lit", 0], [1, "CBoolVarNull", "", 4, 1, "convert", 0], [2, "LargeBos", "%1", 0, 0, "nop", 0], [0, "InvalidExcode", "", 0, 0, "", 0], [5, "ImpAdCallNonVirt", "%a %2", -1, 0, "call", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [3, "DestructRecord", "%a", 0, 0, "stack", 0], [3, "VCallFPR8", "%2", -1, 0, "call", 1], [3, "ThisVCallHidden", "%2", -1, 0, "call", 0], [1, "ZeroRetVal", "", 0, 0, "store_frame", 0], [1, "ZeroRetValVar", "", 0, 0, "store_frame", 0], [5, "ExitProcCbHresult", "%}", 0, 0, "return", 0], [7, "ExitProcFrameCbHresult", "%a %4", 0, 0, "return", 0], [3, "EraseDestrKeepData", "%s", 1, 0, "stack", 0], [5, "CDargRefUdt", "%a %2", 0, 4, "convert", 0], [5, "CVarRefUdt", "%a %2", 0, 4, "convert", 0], [5, "CVarUdt", "%a %2", 0, 0, "convert", 0], [3, "StUdtVar", "%s", 4, 0, "store_ind", 0], [3, "StAryVar", "%c", 1, 0, "store_ind", 0], [3, "CopyBytesZero", "%2", -1, 0, "stack", 0], [5, "FLdZeroAry", "%a %2", 0, 1, "load_lit", 0], [3, "FStVarZero", "%a", 0, 0, "store_frame", 0], [7, "CVarAryUdt", "%a %4", 1, 0, "convert", 0], [7, "RedimVarUdt", "%a %4", -1, 0, "stack", 0], [7, "RedimPreserveVarUdt", "%a %4", -1, 0, "stack", 0], [5, "VarLateMemLdRfVar", "%a %2", -1, 1, "call", 0], [7, "VarLateMemCallLdRfVar", "%a %4", -1, 1, "call", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [5, "VarLateMemLdVar", "%a %2", -1, 4, "call", 0], [7, "VarLateMemCallLdVar", "%a %4", -1, 4, "call", 0], [3, "VarLateMemSt", "%c", -1, 0, "call", 0], [5, "VarLateMemCallSt", "%c %c", -1, 0, "call", 0], [5, "VarLateMemStAd", "%c %c", -1, 0, "call", 0], [1, "InvalidExcode", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0], [0, "Unknown", "", 0, 0, "", 0]]];
 
 // src/core/pcode/pcode.ts
 var TABLES = pcode_opcodes_default;
@@ -12794,7 +17334,7 @@ function rtmiFromEntry(img, p) {
 function pcodeProcs(img, project) {
   objectInfos = new Set(project.objects.map((o) => o.infoVA).filter((v) => !!v));
   const byRtmi = /* @__PURE__ */ new Map();
-  const add2 = (rtmi, name, obj, kind, ctl, event) => {
+  const add3 = (rtmi, name, obj, kind, ctl, event) => {
     if (!rtmi || byRtmi.has(rtmi)) return;
     const size = img.u16(rtmi + 8);
     const va = rtmi - size;
@@ -12824,18 +17364,18 @@ function pcodeProcs(img, project) {
     for (const c of o.controls) for (const e of c.events) {
       const r = rtmiFromEntry(img, e.stubVA);
       const self = ["Form", "MDIForm", "UserControl", "Class", "PropertyPage", "UserDocument"].includes(c.className);
-      if (r) add2(r, `${self ? c.className : c.name}_${e.name}`, o.index, "event", c.name, e.name);
+      if (r) add3(r, `${self ? c.className : c.name}_${e.name}`, o.index, "event", c.name, e.name);
     }
     if (o.pcodeMethodsVA && img.isMapped(o.pcodeMethodsVA)) {
       for (let i2 = 0; i2 < o.pcodeMethodCount && i2 < 4096; i2++) {
         const r = rtmiFromEntry(img, img.u32(o.pcodeMethodsVA + i2 * 4));
-        if (r) add2(r, o.methodNames[i2] ?? `Proc_${o.index}_${i2}_${hex(r - img.u16(r + 8))}`, o.index, "method");
+        if (r) add3(r, o.methodNames[i2] ?? `Proc_${o.index}_${i2}_${hex(r - img.u16(r + 8))}`, o.index, "method");
       }
     }
   }
   if (project.subMainVA) {
     const r = rtmiFromEntry(img, project.subMainVA);
-    if (r) add2(r, "Main", -1, "main");
+    if (r) add3(r, "Main", -1, "main");
   }
   const procs = [...byRtmi.values()];
   for (const p of procs) disassemble(img, project, p);
@@ -13551,8 +18091,8 @@ var Session = class {
   // --- overview ---------------------------------------------------------------
   overview() {
     const p = this.project;
-    const kinds = {};
-    for (const o of p.objects) kinds[o.kind] = (kinds[o.kind] ?? 0) + 1;
+    const kinds2 = {};
+    for (const o of p.objects) kinds2[o.kind] = (kinds2[o.kind] ?? 0) + 1;
     const funcKinds = {};
     for (const f of this.an.funcs) funcKinds[f.kind] = (funcKinds[f.kind] ?? 0) + 1;
     const usage = /* @__PURE__ */ new Map();
@@ -13584,7 +18124,7 @@ var Session = class {
       subMain: p.subMainVA,
       pathInformation: p.pathInformation,
       threading: p.threadFlags,
-      objects: kinds,
+      objects: kinds2,
       funcKinds,
       functions: this.an.funcs.length,
       instructions: this.an.stats.instructions,
@@ -13664,12 +18204,13 @@ var Session = class {
     return {
       title: f.fullName,
       header: r.header,
-      lines: this.withComments(r.lines.map((l) => ({ text: l.text, va: l.va, indent: l.indent, kind: l.kind }))),
+      lines: this.withComments(r.lines.map((l) => ({ text: l.text, va: l.va, indent: l.indent, kind: l.kind, ...l.issues ? { issues: l.issues } : {} }))),
       va: f.va,
       end: f.end,
       obj: f.obj,
       errors: r.errors,
-      footer: `End ${kw}`
+      footer: `End ${kw}`,
+      ...r.fields ? { fields: r.fields } : {}
     };
   }
   withComments(lines) {
@@ -14185,9 +18726,15 @@ function decodeAt(img, va) {
 var import_iconv_lite = __toESM(require_lib());
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {
+  HOSTED,
+  INTERFACES_BY_GUID,
+  INTERFACES_BY_NAME,
   Image,
   NativeDecompiler,
   Session,
+  VB_CLASSES_BY_CLSID,
+  VB_CLASSES_BY_EVENT_GUID,
+  VB_CLASSES_BY_NAME,
   Zip,
   ZipDeflate,
   ZipPassThrough,
@@ -14200,6 +18747,10 @@ var import_iconv_lite = __toESM(require_lib());
   loadTypeLibFromFile,
   lookupMember,
   parseForm,
+  probeString,
+  runtimeOrdinalName,
+  symbolName,
   unzipSync,
+  vbRuntimeName,
   zipSync
 });

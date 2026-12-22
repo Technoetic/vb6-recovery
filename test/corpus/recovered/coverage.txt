@@ -1,0 +1,1462 @@
+==> ByVals.bas
+Attribute VB_Name = "ByVals"
+' Recovered for static review. Signatures, types and behavior require validation.
+Public Type Record_3 ' 80 bytes, only the fields that the code uses
+    m_28 As Variant
+End Type
+Public global_4071D0 As Variant
+Public global_4071E0 As Record_3 ' record of 80 bytes
+
+' 0x00402F48
+Public Function Proc_6_1_402F48() As String ' types inferred from the code
+    Proc_6_1_402F48 = "t"
+End Function
+
+' 0x0040335C
+Public Function Proc_6_0_40335C(ByVal arg_C As Variant) As Long ' types inferred from the code
+    Proc_6_0_40335C = VarType(arg_C)
+End Function
+
+' 0x004038A8
+Public Function Proc_6_2_4038A8(arg_C As Variant, arg_10() As Variant, arg_14) As Long ' no call shows whether it returns a value; parameter types not recorded
+    Dim var_98 As Variant
+    Dim var_9C As Long
+    Dim var_B4(2) As String
+    Dim var_D0(2) As Integer
+    Dim var_EC(2) As Currency
+    var_9C = Proc_6_0_40335C(global_4071D0) + Proc_6_0_40335C(global_407030) + Proc_6_0_40335C(arg_10(1)) + Proc_6_0_40335C(arg_14.m_28) + Proc_6_0_40335C(global_4071E0.m_28) + Proc_6_0_40335C(global_407048.m_28) + Proc_6_0_40335C(arg_C) + Proc_6_0_40335C(var_98)
+    var_B4(1) = "lit"
+    var_B4(2) = Proc_6_1_402F48
+    var_D0(1) = 5
+    var_EC(1) = 2.5@
+    Proc_6_2_4038A8 = var_9C
+End Function
+
+' 0x004040E0
+Public Function Proc_6_3_4040E0(ByVal arg_C As Currency, ByVal arg_14 As Double, ByVal arg_1C As Variant, ByVal arg_2C As Variant, ByVal arg_3C As Single, ByVal arg_40 As Integer) As Long ' types inferred from the code; arg_14: Double or Date
+    Dim var_AC As Long
+    If arg_C = arg_14 Then
+        var_AC = 1
+    End If
+    If arg_C <> arg_14 Then
+        var_AC = 2
+    End If
+    If arg_C < arg_14 Then
+        var_AC = 3
+    End If
+    If arg_C <= arg_14 Then
+        var_AC = 4
+    End If
+    If arg_C > arg_14 Then
+        var_AC = 5
+    End If
+    If arg_C >= arg_14 Then
+        var_AC = 6
+    End If
+    If arg_1C = arg_2C Then
+        var_AC = 7
+    End If
+    If arg_1C <> arg_2C Then
+        var_AC = 8
+    End If
+    If arg_1C < arg_2C Then
+        var_AC = 9
+    End If
+    If arg_1C <= arg_2C Then
+        var_AC = 10
+    End If
+    If arg_1C > arg_2C Then
+        var_AC = 11
+    End If
+    If arg_1C >= arg_2C Then
+        var_AC = 12
+    End If
+    If arg_1C Like arg_2C Then
+        var_AC = 13
+    End If
+    arg_3C = arg_3C
+    arg_40 = CInt(arg_1C)
+    arg_C = CCur(arg_1C)
+    var_AC = var_AC + CByte(arg_1C) + LenB(arg_1C) + InStr(arg_1C, arg_2C) + InStrB(arg_1C, arg_2C) + StrComp(arg_1C, arg_2C, 1)
+    Proc_6_3_4040E0 = var_AC
+End Function
+
+==> Canvas.frm
+VERSION 5.00
+Begin VB.Form Canvas
+   Caption         =   "Canvas"
+   ClientLeft      =   60
+   ClientTop       =   450
+   ClientWidth     =   4680
+   ClientHeight    =   3090
+   BeginProperty Font
+      Name            =   "MS Sans Serif"
+      Size            =   8
+      Charset         =   0
+      Weight          =   400
+      Underline       =   0  'Underline
+      Italic          =   0  'Italic
+      Strikethrough   =   0  'Strikethrough
+   EndProperty
+   ScaleMode       =   1
+   LinkTopic       =   "Canvas"
+End
+Attribute VB_GlobalNameSpace = False
+Attribute VB_Creatable = False
+Attribute VB_PredeclaredId = True
+Attribute VB_Exposed = False
+Attribute VB_Name = "Canvas"
+' Recovered for static review. Signatures, types and behavior require validation.
+
+' 0x00403638
+Public Sub Draw(ByVal i As Integer, ByVal s As String, ByVal v As Variant)
+    Print i; s, v
+    Print
+    Print Spc(2); i; Tab(5); s;
+    Print i,
+    Print s
+    Print v; i
+    Printer.Print s
+End Sub
+
+==> Conv.bas
+Attribute VB_Name = "Conv"
+' Recovered for static review. Signatures, types and behavior require validation.
+
+' 0x0040673C
+Public Function Proc_2_0_40673C(ByVal arg_C As Byte, ByVal arg_10 As Integer, ByVal arg_14 As Long, ByVal arg_18 As Single, ByVal arg_1C As Double, ByVal arg_24 As Currency, ByVal arg_2C As Date, ByVal arg_34 As String, ByVal arg_38 As Variant, ByVal arg_48 As Boolean) As Double ' types inferred from the code
+    Dim var_A8 As Double
+    Dim var_B8 As Variant
+    Dim var_BC As String
+    Dim var_BE As Boolean
+    Dim var_C8 As Currency
+    Dim var_D0 As Date
+    Dim var_D2 As Integer
+    Dim var_D8 As Long
+    Dim var_DC As Single
+    Dim var_DE As Byte
+    var_DE = arg_C
+    var_D2 = arg_C
+    var_D8 = arg_C
+    var_DC = arg_C
+    var_A8 = arg_C
+    var_C8 = arg_C
+    var_BC = arg_C
+    var_B8 = arg_C
+    var_BE = arg_C
+    var_A8 = var_A8 + arg_C + arg_C
+    var_B8 = arg_C
+    var_BC = arg_C
+    var_DE = arg_10
+    var_D2 = arg_10
+    var_D8 = arg_10
+    var_DC = arg_10
+    var_A8 = arg_10
+    var_C8 = arg_10
+    var_BC = arg_10
+    var_B8 = arg_10
+    var_BE = arg_10
+    var_A8 = var_A8 + arg_10 + arg_10
+    var_B8 = arg_10
+    var_BC = arg_10
+    var_DE = arg_14
+    var_D2 = arg_14
+    var_D8 = arg_14
+    var_DC = arg_14
+    var_A8 = arg_14
+    var_C8 = arg_14
+    var_BC = arg_14
+    var_B8 = arg_14
+    var_BE = arg_14
+    var_A8 = var_A8 + arg_14 + arg_14
+    var_B8 = arg_14
+    var_BC = arg_14
+    var_DE = arg_18
+    var_D2 = arg_18
+    var_D8 = arg_18
+    var_DC = arg_18
+    var_A8 = arg_18
+    var_C8 = arg_18
+    var_BC = arg_18
+    var_B8 = arg_18
+    var_BE = arg_18
+    var_A8 = var_A8 + Int(arg_18) + Fix(arg_18)
+    var_B8 = arg_18
+    var_BC = arg_18
+    var_DE = arg_1C
+    var_D2 = arg_1C
+    var_D8 = arg_1C
+    var_DC = arg_1C
+    var_A8 = arg_1C
+    var_C8 = arg_1C
+    var_BC = arg_1C
+    var_B8 = arg_1C
+    var_BE = arg_1C
+    var_A8 = var_A8 + Int(arg_1C) + Fix(arg_1C)
+    var_B8 = arg_1C
+    var_BC = arg_1C
+    var_DE = arg_24
+    var_D2 = arg_24
+    var_D8 = arg_24
+    var_DC = arg_24
+    var_A8 = arg_24
+    var_C8 = arg_24
+    var_BC = arg_24
+    var_B8 = arg_24
+    var_BE = arg_24
+    var_A8 = var_A8 + Int(arg_24) + Fix(arg_24)
+    var_B8 = arg_24
+    var_BC = arg_24
+    var_DE = CByte(arg_38)
+    var_D2 = CInt(arg_38)
+    var_D8 = CLng(arg_38)
+    var_DC = CSng(arg_38)
+    var_A8 = CDbl(arg_38)
+    var_C8 = CCur(arg_38)
+    var_BC = CStr(arg_38)
+    var_B8 = arg_38
+    var_BE = CBool(arg_38)
+    var_A8 = var_A8 + Int(arg_38) + Fix(arg_38)
+    var_B8 = arg_38
+    var_BC = arg_38
+    var_DE = arg_48
+    var_D2 = arg_48
+    var_D8 = arg_48
+    var_DC = arg_48
+    var_A8 = arg_48
+    var_C8 = arg_48
+    var_BC = arg_48
+    var_B8 = arg_48
+    var_BE = arg_48
+    var_A8 = var_A8 + arg_48 + arg_48
+    var_B8 = arg_48
+    var_BC = arg_48
+    var_D0 = arg_1C
+    var_D0 = CDate(arg_38)
+    var_BC = arg_2C
+    var_B8 = arg_2C
+    var_A8 = arg_2C
+    var_D2 = arg_34
+    var_D8 = arg_34
+    var_DC = arg_34
+    var_A8 = arg_34
+    var_C8 = arg_34
+    var_DE = arg_34
+    var_BE = arg_34
+    var_B8 = CVErr(5)
+    var_B8 = Empty
+    var_B8 = Null
+    var_BC = Str(arg_14) & Hex(arg_14) & Oct(arg_14)
+    Proc_2_0_40673C = var_A8 + var_D2 + var_D8 + var_DC + var_C8 + var_DE
+End Function
+
+==> Globals.bas
+Attribute VB_Name = "Globals"
+' Recovered for static review. Signatures, types and behavior require validation.
+Public Type Record_1 ' 80 bytes, only the fields that the code uses
+    m_0 As Byte
+    m_2 As Integer
+    m_4 As Long
+    m_8 As Single
+    m_C As Double
+    m_14 As Currency
+    m_1C As Date
+    m_24 As String
+    m_28 As Variant
+    m_38 As Boolean
+End Type
+Public global_407008 As Byte
+Public global_40700A As Integer
+Public global_40700C As Long
+Public global_407010 As Single
+Public global_407014 As Double
+Public global_40701C As Currency
+Public global_407024 As Date
+Public global_40702C As String
+Public global_407030 As Variant
+Public global_407040 As Boolean
+Public global_407044 As Object ' class not recorded
+Public global_407048 As Record_1 ' record of 80 bytes
+Public global_40709C(3) As Long
+
+==> Holder.cls
+VERSION 1.0 CLASS
+BEGIN
+  MultiUse = -1  'True
+END
+Attribute VB_Name = "Holder"
+' Recovered for static review. Signatures, types and behavior require validation.
+Private m_34 As Byte
+Private m_36 As Integer
+Private m_38 As Long
+Private m_3C As Single
+Private m_40 As Double
+Private m_48 As Currency
+Private m_50 As Date
+Private m_58 As String
+Private m_5C As Variant
+Private m_6C As Boolean
+Private m_70 As Holder ' or Object
+
+' 0x00402C3C
+Public Sub SetI(ByVal x As Integer)
+    m_36 = x
+End Sub
+
+' 0x00402DA4
+Public Sub SetB(ByVal x As Byte)
+    m_34 = x
+End Sub
+
+' 0x00402DE0
+Public Sub SetL(ByVal x As Long)
+    m_38 = x
+End Sub
+
+' 0x00402E1C
+Public Sub SetF(ByVal x As Boolean)
+    m_6C = x
+End Sub
+
+' 0x00402E58
+Public Sub SetT(ByVal x As Date)
+    m_50 = x
+End Sub
+
+' 0x00402E94
+Public Sub SetC(ByVal x As Currency)
+    m_48 = x
+End Sub
+
+' 0x00402ED0
+Public Sub SetD(ByVal x As Double)
+    m_40 = x
+End Sub
+
+' 0x00402F0C
+Public Sub SetS(ByVal x As Single)
+    m_3C = x
+End Sub
+
+' 0x00402F84
+Public Function GetL() As Long
+    GetL = m_38
+End Function
+
+' 0x00403004
+Public Function GetS() As Single
+    GetS = m_3C
+End Function
+
+' 0x00403044
+Public Function GetI() As Integer
+    GetI = m_36
+End Function
+
+' 0x00403104
+Public Function GetF() As Boolean
+    GetF = m_6C
+End Function
+
+' 0x00403144
+Public Function GetT() As Date
+    GetT = m_50
+End Function
+
+' 0x00403184
+Public Function GetC() As Currency
+    GetC = m_48
+End Function
+
+' 0x004031C4
+Public Function GetD() As Double
+    GetD = m_40
+End Function
+
+' 0x00403244
+Public Function GetB() As Byte
+    GetB = m_34
+End Function
+
+' 0x00403314
+Public Function GetStr() As String
+    GetStr = m_58
+End Function
+
+' 0x004033A4
+Public Sub SetStr(ByVal x As String)
+    m_58 = x
+End Sub
+
+' 0x004033EC
+Public Function GetV() As Variant
+    GetV = m_5C
+End Function
+
+' 0x00403434
+Public Sub SetV(ByVal x As Variant)
+    m_5C = x
+End Sub
+
+' 0x00404DEC
+Public Function Round() As Double
+    Dim var_94 As Double
+    SetB 3
+    m_34 = GetB
+    var_94 = var_94 + GetB + m_34
+    SetI 300
+    m_36 = GetI
+    var_94 = var_94 + GetI + m_36
+    SetL 70000
+    m_38 = GetL
+    var_94 = var_94 + GetL + m_38
+    SetS 1.5
+    m_3C = GetS
+    var_94 = var_94 + GetS + m_3C
+    SetD 2.25
+    m_40 = GetD
+    var_94 = var_94 + GetD + m_40
+    SetC 3.5@
+    m_48 = GetC
+    var_94 = var_94 + GetC + m_48
+    SetT 37623
+    m_50 = GetT
+    SetStr "ab"
+    m_58 = GetStr
+    SetV 7
+    m_5C = GetV
+    var_94 = var_94 + GetV + m_5C
+    SetF True
+    m_6C = GetF
+    Set m_70 = Me
+    Round = var_94
+End Function
+
+==> Misc.bas
+Attribute VB_Name = "Misc"
+' Recovered for static review. Signatures, types and behavior require validation.
+
+' 0x004035D8
+Public Sub Proc_4_3_4035D8(ByVal arg_C As Long) ' types inferred from the code
+    If arg_C = 1 Then
+        Stop
+    End If
+    If arg_C = 2 Then
+        End
+    End If
+    If arg_C = 3 Then
+        Error 5
+    End If
+End Sub
+
+' 0x004037CC
+Public Function Proc_4_1_4037CC(ByVal arg_10 As Object, arg_14 As Variant) As Variant ' types inferred from the code; arg_10: Object, class not recorded
+    Dim var_A8 As Variant
+    var_A8 = arg_14.Count
+    arg_14.Name = "x"
+    Set arg_14.Item = arg_10
+    var_A8 = arg_14.Item(1)
+    arg_14.Add 1, "k"
+    var_A8 = arg_14(1)
+    arg_14(2) = 5
+    Set var_A8 = arg_10
+    Set Proc_4_1_4037CC = arg_10
+End Function
+
+' 0x00403BB0
+Public Sub Proc_4_0_403BB0(ByVal arg_C As String) ' types inferred from the code
+    Dim var_8A As Byte
+    Dim var_8C As Integer
+    Dim var_90 As Long
+    Dim var_94 As Single
+    Dim var_9C As Double
+    Dim var_A4 As Currency
+    Dim var_AC As Date
+    Dim var_B0 As String
+    Dim var_C0 As Variant
+    Dim var_C2 As Boolean
+    Dim var_D2 As String * 8
+    Dim var_F8 ' record of 36 bytes
+    Open arg_C For Output As #1
+    Print #1, var_8C; var_90, var_94; Spc(2); var_9C; Tab(4); var_A4
+    Print #1,
+    Print #1, var_B0;
+    Write #1, var_8A, var_8C, var_90, var_94, var_9C, var_A4, var_AC, var_B0, var_C0, var_C2
+    Close #1
+    Open arg_C For Input As #1
+    Input #1, var_8A, var_8C, var_90, var_94, var_9C, var_A4, var_AC, var_B0, var_C0, var_C2
+    Line Input #1, var_B0
+    Close #1
+    Open arg_C For Random As #2 Len = 64
+    Put #2, 1, var_D2
+    Get #2, 1, var_D2
+    Put #2, 2, var_F8
+    Get #2, 2, var_F8
+    Put #2, , var_D2
+    Get #2, , var_D2
+    Lock #2, 1
+    Unlock #2, 1
+    Close #2
+    Name arg_C As arg_C & ".bak"
+End Sub
+
+' 0x00403F0C
+Public Sub Proc_4_2_403F0C() ' types inferred from the code
+    Dim var_88() As Integer
+    Dim var_98 As Variant
+    Dim var_9C() As String
+    Dim var_A0() ' elements of 80 bytes
+    Dim var_A4() As Object
+    Dim var_BC(2) As Currency
+    Dim var_D8 As New Collection
+    Dim var_14C As New Holder
+    ReDim var_88(5)
+    ReDim Preserve var_88(10)
+    ReDim var_98(3)
+    ReDim Preserve var_98(4)
+    ReDim var_9C(2)
+    ReDim var_A0(2)
+    ReDim Preserve var_A0(3)
+    ReDim var_A4(1)
+    Erase var_88
+    Erase var_9C
+    Erase var_A0
+    Erase var_A4
+    Erase var_BC
+    var_88 = var_88
+    var_98 = var_88
+    var_D8.Add 1
+    var_14C.Round
+End Sub
+
+==> More.bas
+Attribute VB_Name = "More"
+' Recovered for static review. Signatures, types and behavior require validation.
+' Unverified signature: Private Declare Function RtlMoveMemory Lib "kernel32" (...)
+' In the calls ByVal marks a value. An argument without it passes an address (ByRef).
+Public global_40719C As Object ' class not recorded
+Public global_4071A0 As Variant ' or Object
+Public global_4071B0 As IUnknown ' or Object
+Public global_4071B4 As String * 8
+
+' 0x00402C04
+Public Sub Proc_5_12_402C04(arg_C As Object) ' types inferred from the code; arg_C: Object, class not recorded
+    Set arg_C = Nothing
+End Sub
+
+' 0x00402C78
+Public Sub Proc_5_10_402C78(arg_C As String) ' types inferred from the code
+    arg_C = arg_C & "x"
+End Sub
+
+' 0x00402CB4
+Public Sub Proc_5_9_402CB4(arg_C As Single) ' types inferred from the code
+    arg_C = arg_C + 1
+End Sub
+
+' 0x00402CF0
+Public Sub Proc_5_8_402CF0(arg_C As Double) ' types inferred from the code
+    arg_C = arg_C + 1
+End Sub
+
+' 0x00402D2C
+Public Sub Proc_5_7_402D2C(arg_C As Integer) ' types inferred from the code
+    arg_C = arg_C + 1
+End Sub
+
+' 0x00402D68
+Public Function Proc_5_2_402D68() As Collection ' types inferred from the code; result: Collection or Object
+    Set Proc_5_2_402D68 = New Collection
+End Function
+
+' 0x00403084
+Public Function Proc_5_3_403084() As Variant ' types inferred from the code
+    Set Proc_5_3_403084 = New Collection
+End Function
+
+' 0x00403204
+Public Sub Proc_5_6_403204(arg_C As Byte) ' types inferred from the code
+    arg_C = arg_C + 1
+End Sub
+
+' 0x00403288
+Public Sub Proc_5_13_403288(arg_C) ' parameter types not recorded
+    arg_C.m_0 = arg_C.m_0 + 1
+End Sub
+
+' 0x004032CC
+Public Sub Proc_5_11_4032CC(arg_C As Variant) ' types inferred from the code
+    arg_C = arg_C + 1
+End Sub
+
+' 0x00403520
+Public Function Proc_5_5_403520() ' result of 80 bytes, type not recorded
+    Proc_5_5_403520.m_4 = 2
+End Function
+
+' 0x0040357C
+Public Function Proc_5_4_40357C() ' result of 36 bytes, type not recorded
+    Proc_5_4_40357C.m_0 = 1
+End Function
+
+' 0x00405EB8
+Public Function Proc_5_14_405EB8(arg_C As Object, arg_10 As Variant, arg_14 As IUnknown, arg_18() As Object, arg_1C() As Variant) As Long ' types inferred from the code
+    Dim var_8C As Object ' class not recorded
+    Dim var_9C As Variant ' or Object
+    Dim var_A0 As IUnknown ' or Object
+    Dim var_B8(2) As Variant
+    Dim var_D4(2) As Object
+    Dim var_118 As Variant
+    Set var_8C = arg_C
+    Set arg_C = var_8C
+    Set var_8C = Proc_5_2_402D68
+    Set arg_C = Proc_5_2_402D68
+    Set global_40719C = arg_C
+    Set global_40719C = Proc_5_2_402D68
+    Set global_407044 = var_8C
+    Set global_407044 = Proc_5_2_402D68
+    Set arg_18(1) = var_8C
+    Set arg_18(2) = Proc_5_2_402D68
+    Set var_D4(1) = var_8C
+    Set var_8C = arg_18(1)
+    Set var_9C = arg_C
+    Set arg_10 = arg_C
+    Set var_9C = Proc_5_2_402D68
+    Set arg_10 = Proc_5_2_402D68
+    Set global_4071A0 = arg_C
+    Set global_4071A0 = Proc_5_2_402D68
+    Set global_407030 = arg_C
+    Set global_407030 = Proc_5_2_402D68
+    Set arg_1C(1) = arg_C
+    Set arg_1C(2) = Proc_5_2_402D68
+    Set var_B8(1) = arg_C
+    Set var_9C = Proc_5_3_403084
+    Set arg_10 = Proc_5_3_403084
+    Set global_4071A0 = Proc_5_3_403084
+    Set arg_1C(1) = Proc_5_3_403084
+    Set var_A0 = arg_C
+    Set arg_14 = arg_C
+    Set global_4071B0 = arg_C
+    Set var_9C = var_A0
+    Set arg_10 = arg_14
+    Set global_4071A0 = arg_14
+    Set arg_1C(1) = arg_14
+    Set var_B8(2) = var_A0
+    Set var_9C = Nothing
+    Set arg_14 = Nothing
+    var_9C = arg_10
+    arg_10 = var_9C
+    global_4071A0 = var_9C
+    var_9C = global_4071A0
+    global_407030 = arg_10
+    arg_10 = global_407030
+    arg_1C(1) = arg_10
+    arg_10 = arg_1C(1)
+    var_B8(1) = arg_10
+    var_9C = var_B8(1)
+    If arg_10 Then
+        Proc_5_14_405EB8 = 1
+    End If
+    If arg_10 And var_9C Then
+        Proc_5_14_405EB8 = 2
+    End If
+    Do While var_9C
+        var_9C = Empty
+    Loop
+    If arg_10.Count Then
+        Proc_5_14_405EB8 = 3
+    End If
+    For Each var_118 In arg_1C
+        If var_118 Is Nothing Then
+            Exit For
+        End If
+    Next var_118
+    For Each var_118 In arg_10
+        Proc_5_14_405EB8 = Proc_5_14_405EB8 + 1
+    Next var_118
+    Mid(var_9C, 1, 1) = "x"
+    MidB(var_9C, 1, 2) = "y"
+    var_9C = 1.5@
+    var_9C = #1/1/2000#
+    var_9C = 1.5!
+    var_9C = CByte(7)
+    var_9C = 2.5
+    var_9C = "s"
+    var_9C = True
+    var_9C = 300
+    var_9C = 70000
+    var_9C = 2 ^ 3
+    var_9C = var_9C ^ 2
+End Function
+
+' 0x004062D0
+Public Function Proc_5_15_4062D0() As Double ' types inferred from the code
+    Dim var_94 As Double
+    Dim var_96 As Byte
+    Dim var_98 As Integer
+    Dim var_9C As Single
+    Dim var_A0 As String
+    Dim var_B0 As Variant
+    Dim var_D4 ' record of 36 bytes
+    Dim var_124 ' record, type not recorded
+    Dim var_2C4() ' elements of 36 bytes
+    Dim var_2C8() ' element type not recorded
+    Dim var_2CC() ' element type not recorded
+    Dim var_2D0 As String
+    Dim var_2DC As String * 4
+    Proc_5_6_403204 1
+    Proc_5_7_402D2C 2
+    Proc_5_8_402CF0 3.5
+    Proc_5_9_402CB4 1.5
+    Proc_5_10_402C78 "a"
+    Proc_5_11_4032CC 4
+    Proc_5_12_402C04 Nothing
+    Proc_5_6_403204 CByte(var_96 + 1)
+    Proc_5_7_402D2C var_98 * 2
+    Proc_5_8_402CF0 var_94 / 2
+    Proc_5_9_402CB4 var_9C + 1
+    Proc_5_10_402C78 var_A0 & "b"
+    Proc_5_11_4032CC var_B0 + 1
+    Proc_5_6_403204 (var_96)
+    Proc_5_7_402D2C (var_98)
+    Proc_5_8_402CF0 (var_94)
+    Proc_5_10_402C78 (var_A0)
+    Proc_5_11_4032CC (var_B0)
+    Proc_5_13_403288 Proc_5_4_40357C
+    var_D4 = Proc_5_4_40357C
+    var_124 = Proc_5_5_403520
+    RtlMoveMemory var_D4, var_D4, ByVal 8
+    RtlMoveMemory var_124, var_124, ByVal 8
+    ReDim var_2C4(2)
+    var_2C8 = var_2C4
+    var_2C4 = var_2C8
+    var_2CC = "abc"
+    var_2D0 = var_2CC
+    var_B0 = var_2CC
+    var_2CC = var_B0
+    var_2D0 = StrConv(var_2CC, 64)
+    global_4071B4 = "fixed"
+    var_A0 = global_4071B4
+    global_4071B4 = "l"
+    RSet global_4071B4 = "r"
+    var_2DC = var_A0
+    var_A0 = var_2DC
+    var_2DC = global_4071B4
+    var_94 = var_94 ^ var_98
+    var_94 = 2 ^ var_98
+    Line Input #1, var_B0
+    Proc_5_15_4062D0 = var_94
+End Function
+
+==> Program.bas
+Attribute VB_Name = "Program"
+' Recovered for static review. Signatures, types and behavior require validation.
+
+' 0x00405B4C
+Public Sub Main() ' types inferred from the code
+    Dim var_D4 ' record of 80 bytes
+    Dim var_D8 As Holder
+    Dim var_E0 As Double
+    Dim var_E4() As Byte
+    Dim var_E6 As Byte
+    Dim var_EC() As Integer
+    Dim var_EE As Integer ' or Boolean
+    Dim var_F4() As Long
+    Dim var_F8 As Long
+    Dim var_FC() As Single
+    Dim var_100 As Single
+    Dim var_104() As Double
+    Dim var_10C As Double
+    Dim var_110() As Currency
+    Dim var_118 As Currency
+    Dim var_11C() As Date
+    Dim var_124 As Date
+    Dim var_128() As String
+    Dim var_12C As String
+    Dim var_130() As Variant
+    Dim var_140 As Variant
+    Dim var_174() As Boolean
+    Dim var_176 As Boolean
+    ReDim var_E4(3)
+    var_E6 = Proc_1_0_405560(3, 3, var_E6, var_E4, var_D4)
+    ReDim var_EC(3)
+    var_EE = Proc_1_1_405064(300, 300, var_EE, var_EC, var_D4)
+    ReDim var_F4(3)
+    var_F8 = Proc_1_2_4052E0(70000, 70000, var_F8, var_F4, var_D4)
+    ReDim var_FC(3)
+    var_100 = Proc_1_3_4044D0(1.5, 1.5, var_100, var_FC, var_D4)
+    ReDim var_104(3)
+    var_10C = Proc_1_4_404944(2.25, 2.25, var_10C, var_104, var_D4)
+    ReDim var_110(3)
+    var_118 = Proc_1_5_404708(3.5@, 3.5@, var_118, var_110, var_D4)
+    ReDim var_11C(3)
+    var_124 = Proc_1_6_403A1C(37623, 37623, var_124, var_11C, var_D4)
+    ReDim var_128(3)
+    var_12C = Proc_1_7_404B88("ab", "ab", var_12C, var_128, var_D4)
+    ReDim var_130(3)
+    var_140 = Proc_1_8_40584C(7, 7, var_140, var_130, var_D4)
+    ReDim var_174(3)
+    var_176 = Proc_1_9_403D54(True, True, var_176, var_174, var_D4)
+    var_E0 = Proc_2_0_40673C(1, 2, 3, 4, 5, 6, CDate(Now), "7", 8, True)
+    var_E0 = var_E0 + Proc_3_0_4042C8("a", "b", "c", "d")
+    Set var_D8 = New Holder
+    var_E0 = var_E0 + var_D8.Round
+    Proc_4_0_403BB0 "x.txt"
+    Proc_4_2_403F0C
+    Proc_4_3_4035D8 0
+End Sub
+
+==> Project.vbp
+Type=Exe
+Module=Globals; Globals.bas
+Module=TypedOps; TypedOps.bas
+Module=Conv; Conv.bas
+Module=Texts; Texts.bas
+Module=Misc; Misc.bas
+Module=More; More.bas
+Module=ByVals; ByVals.bas
+Module=Texts2; Texts2.bas
+Module=Program; Program.bas
+Form=Canvas.frm
+Class=Holder; Holder.cls
+Name="Coverage"
+Startup="Sub Main"
+
+==> Texts.bas
+Attribute VB_Name = "Texts"
+' Recovered for static review. Signatures, types and behavior require validation.
+Option Compare Text
+
+' 0x004042C8
+Public Function Proc_3_0_4042C8(ByVal arg_C As String, ByVal arg_10 As String, ByVal arg_14 As Variant, ByVal arg_24 As Variant) As Long ' types inferred from the code
+    Dim var_B4 As Long
+    Dim var_B6 As Boolean
+    var_B6 = arg_C = arg_10 Or arg_C <> arg_10 Or arg_C < arg_10 Or arg_C <= arg_10 Or arg_C > arg_10 Or arg_C >= arg_10 Or arg_C Like arg_10
+    If var_B6 Then
+        var_B4 = 1
+    End If
+    If arg_14 = arg_24 Or arg_14 <> arg_24 Or arg_14 < arg_24 Or arg_14 <= arg_24 Or arg_14 > arg_24 Or arg_14 >= arg_24 Or arg_14 Like arg_24 Then
+        var_B4 = var_B4 + 2
+    End If
+    var_B4 = var_B4 - ((arg_14 = arg_24) + (arg_14 < arg_24) + (arg_14 > arg_24))
+    Select Case arg_C
+        Case "a" To "m"
+            var_B4 = var_B4 + 4
+    End Select
+    Select Case arg_14
+        Case "a" To "m"
+            var_B4 = var_B4 + 8
+    End Select
+    var_B4 = var_B4 + StrComp(arg_C, arg_10, 1) + InStr(1, arg_C, arg_10, 1)
+    Proc_3_0_4042C8 = var_B4
+End Function
+
+==> Texts2.bas
+Attribute VB_Name = "Texts2"
+' Recovered for static review. Signatures, types and behavior require validation.
+Option Compare Text
+
+' 0x004036F4
+Public Function Proc_7_0_4036F4(ByVal arg_C As Variant, ByVal arg_1C As Variant) As Long ' types inferred from the code
+    Dim var_AC As Long
+    If arg_C = arg_1C Then
+        var_AC = 1
+    End If
+    If arg_C <> arg_1C Then
+        var_AC = 2
+    End If
+    If arg_C < arg_1C Then
+        var_AC = 3
+    End If
+    If arg_C <= arg_1C Then
+        var_AC = 4
+    End If
+    If arg_C > arg_1C Then
+        var_AC = 5
+    End If
+    If arg_C >= arg_1C Then
+        var_AC = 6
+    End If
+    If arg_C Like arg_1C Then
+        var_AC = 7
+    End If
+    Proc_7_0_4036F4 = var_AC
+End Function
+
+==> TypedOps.bas
+Attribute VB_Name = "TypedOps"
+' Recovered for static review. Signatures, types and behavior require validation.
+Public Type Record_2 ' 80 bytes, only the fields that the code uses
+    m_0 As Byte
+    m_2 As Integer
+    m_4 As Long
+    m_8 As Single
+    m_C As Double
+    m_14 As Currency
+    m_1C As Date
+    m_24 As String
+    m_28 As Variant
+    m_38 As Boolean
+End Type
+Public global_4070C0 As Byte
+Public global_4070C2 As Integer
+Public global_4070C4 As Long
+Public global_4070C8 As Single
+Public global_4070CC As Double
+Public global_4070D4 As Currency
+Public global_4070DC As Date
+Public global_4070E4 As String
+Public global_4070E8 As Variant
+Public global_4070F8 As Boolean
+Public global_4070FC As Record_2 ' record of 80 bytes
+
+' 0x00403A1C
+Public Function Proc_1_6_403A1C(ByVal arg_C As Double, ByVal arg_14 As Double, arg_1C As Date, arg_20() As Date, arg_24) As Date ' result is Double or Date; parameter types not recorded
+    Dim var_94 As Date
+    Dim var_9C As Date
+    Dim var_9E As Boolean
+    Dim var_BC(3) As Date
+    var_94 = arg_C + 1
+    var_9C = arg_14 - 1
+    var_9E = arg_C = arg_14 Or arg_C <> arg_14 Or arg_C < arg_14 Or arg_C <= arg_14 Or arg_C > arg_14 Or arg_C >= arg_14
+    arg_1C = var_94
+    var_9C = arg_1C
+    global_4070DC = var_94
+    var_9C = global_4070DC
+    global_407024 = var_9C
+    var_94 = global_407024
+    arg_20(1) = var_94
+    var_9C = arg_20(1)
+    var_BC(2) = var_9C
+    var_94 = var_BC(2)
+    arg_24.m_1C = var_94
+    var_9C = arg_24.m_1C
+    global_4070FC.m_1C = var_9C
+    var_94 = global_4070FC.m_1C
+    global_407048.m_1C = var_94
+    var_9C = global_407048.m_1C
+    With arg_24
+        .m_1C = var_9C
+        var_94 = .m_1C
+    End With
+    With global_4070FC
+        .m_1C = var_94
+        var_9C = .m_1C
+    End With
+    With global_407048
+        .m_1C = var_9C
+        var_94 = .m_1C
+    End With
+    Proc_1_6_403A1C = var_94
+End Function
+
+' 0x00403D54
+Public Function Proc_1_9_403D54(ByVal arg_C As Boolean, ByVal arg_10 As Boolean, arg_14 As Boolean, arg_18() As Boolean, arg_1C) As Boolean ' result is Integer or Boolean; parameter types not recorded
+    Dim var_88 As Boolean
+    Dim var_8A As Boolean
+    Dim var_8C As Boolean
+    Dim var_A8(3) As Boolean
+    var_88 = arg_C And arg_10
+    var_8A = Not arg_C
+    var_88 = arg_C Or arg_10
+    var_8A = arg_C Xor arg_10
+    var_88 = arg_C Eqv arg_10
+    var_8A = arg_C Imp arg_10
+    var_8C = arg_C = arg_10 Or arg_C <> arg_10 Or arg_C < arg_10 Or arg_C <= arg_10 Or arg_C > arg_10 Or arg_C >= arg_10
+    arg_14 = var_88
+    var_8A = arg_14
+    global_4070F8 = var_88
+    var_8A = global_4070F8
+    global_407040 = var_8A
+    var_88 = global_407040
+    arg_18(1) = var_88
+    var_8A = arg_18(1)
+    var_A8(2) = var_8A
+    var_88 = var_A8(2)
+    arg_1C.m_38 = var_88
+    var_8A = arg_1C.m_38
+    global_4070FC.m_38 = var_8A
+    var_88 = global_4070FC.m_38
+    global_407048.m_38 = var_88
+    var_8A = global_407048.m_38
+    With arg_1C
+        .m_38 = var_8A
+        var_88 = .m_38
+    End With
+    With global_4070FC
+        .m_38 = var_88
+        var_8A = .m_38
+    End With
+    With global_407048
+        .m_38 = var_8A
+        var_88 = .m_38
+    End With
+    Proc_1_9_403D54 = var_88
+End Function
+
+' 0x004044D0
+Public Function Proc_1_3_4044D0(ByVal arg_C As Single, ByVal arg_10 As Single, arg_14 As Single, arg_18() As Single, arg_1C) As Single ' parameter types not recorded
+    Dim var_8C As Single
+    Dim var_90 As Single
+    Dim var_92 As Boolean
+    Dim var_98 As Long
+    Dim var_B0(3) As Single
+    var_8C = arg_C + arg_10
+    var_90 = arg_C - arg_10
+    var_8C = var_8C * var_90
+    var_90 = -arg_C
+    var_90 = Abs(arg_C) + Sgn(arg_10)
+    var_8C = arg_C / arg_10
+    var_92 = arg_C = arg_10 Or arg_C <> arg_10 Or arg_C < arg_10 Or arg_C <= arg_10 Or arg_C > arg_10 Or arg_C >= arg_10
+    arg_14 = var_8C
+    var_90 = arg_14
+    global_4070C8 = var_8C
+    var_90 = global_4070C8
+    global_407010 = var_90
+    var_8C = global_407010
+    arg_18(1) = var_8C
+    var_90 = arg_18(1)
+    var_B0(2) = var_90
+    var_8C = var_B0(2)
+    arg_1C.m_8 = var_8C
+    var_90 = arg_1C.m_8
+    global_4070FC.m_8 = var_90
+    var_8C = global_4070FC.m_8
+    global_407048.m_8 = var_8C
+    var_90 = global_407048.m_8
+    With arg_1C
+        .m_8 = var_90
+        var_8C = .m_8
+    End With
+    With global_4070FC
+        .m_8 = var_8C
+        var_90 = .m_8
+    End With
+    With global_407048
+        .m_8 = var_90
+        var_8C = .m_8
+    End With
+    Select Case var_8C
+        Case arg_C To arg_10
+            var_98 = 1
+        Case Is < arg_10
+            var_98 = 2
+    End Select
+    For var_8C = arg_C To arg_10 Step 1
+        var_98 = var_98 + 1
+    Next var_8C
+    For var_90 = arg_C To arg_10
+        var_98 = var_98 + 1
+    Next var_90
+    Proc_1_3_4044D0 = var_8C + var_90
+End Function
+
+' 0x00404708
+Public Function Proc_1_5_404708(ByVal arg_C As Currency, ByVal arg_14 As Currency, arg_1C As Currency, arg_20() As Currency, arg_24) As Currency ' parameter types not recorded
+    Dim var_94 As Currency
+    Dim var_9C As Currency
+    Dim var_9E As Boolean
+    Dim var_A4 As Long
+    Dim var_BC(3) As Currency
+    var_94 = arg_C + arg_14
+    var_9C = arg_C - arg_14
+    var_94 = var_94 * var_9C
+    var_9C = -arg_C
+    var_9C = Abs(arg_C) + Sgn(arg_14)
+    var_94 = CDbl(arg_C) / CDbl(arg_14)
+    var_9E = arg_C = arg_14 Or arg_C <> arg_14 Or arg_C < arg_14 Or arg_C <= arg_14 Or arg_C > arg_14 Or arg_C >= arg_14
+    arg_1C = var_94
+    var_9C = arg_1C
+    global_4070D4 = var_94
+    var_9C = global_4070D4
+    global_40701C = var_9C
+    var_94 = global_40701C
+    arg_20(1) = var_94
+    var_9C = arg_20(1)
+    var_BC(2) = var_9C
+    var_94 = var_BC(2)
+    arg_24.m_14 = var_94
+    var_9C = arg_24.m_14
+    global_4070FC.m_14 = var_9C
+    var_94 = global_4070FC.m_14
+    global_407048.m_14 = var_94
+    var_9C = global_407048.m_14
+    With arg_24
+        .m_14 = var_9C
+        var_94 = .m_14
+    End With
+    With global_4070FC
+        .m_14 = var_94
+        var_9C = .m_14
+    End With
+    With global_407048
+        .m_14 = var_9C
+        var_94 = .m_14
+    End With
+    Select Case var_94
+        Case arg_C To arg_14
+            var_A4 = 1
+        Case Is < arg_14
+            var_A4 = 2
+    End Select
+    For var_94 = arg_C To arg_14 Step 1
+        var_A4 = var_A4 + 1
+    Next var_94
+    For var_9C = arg_C To arg_14
+        var_A4 = var_A4 + 1
+    Next var_9C
+    Proc_1_5_404708 = var_94 + var_9C
+End Function
+
+' 0x00404944
+Public Function Proc_1_4_404944(ByVal arg_C As Double, ByVal arg_14 As Double, arg_1C As Double, arg_20() As Double, arg_24) As Double ' result is Double or Date; parameter types not recorded
+    Dim var_94 As Double
+    Dim var_9C As Double
+    Dim var_9E As Boolean
+    Dim var_A4 As Long
+    Dim var_BC(3) As Double
+    var_94 = arg_C + arg_14
+    var_9C = arg_C - arg_14
+    var_94 = var_94 * var_9C
+    var_9C = -arg_C
+    var_9C = Abs(arg_C) + Sgn(arg_14)
+    var_94 = arg_C / arg_14
+    var_9C = arg_C ^ 2
+    var_9E = arg_C = arg_14 Or arg_C <> arg_14 Or arg_C < arg_14 Or arg_C <= arg_14 Or arg_C > arg_14 Or arg_C >= arg_14
+    arg_1C = var_94
+    var_9C = arg_1C
+    global_4070CC = var_94
+    var_9C = global_4070CC
+    global_407014 = var_9C
+    var_94 = global_407014
+    arg_20(1) = var_94
+    var_9C = arg_20(1)
+    var_BC(2) = var_9C
+    var_94 = var_BC(2)
+    arg_24.m_C = var_94
+    var_9C = arg_24.m_C
+    global_4070FC.m_C = var_9C
+    var_94 = global_4070FC.m_C
+    global_407048.m_C = var_94
+    var_9C = global_407048.m_C
+    With arg_24
+        .m_C = var_9C
+        var_94 = .m_C
+    End With
+    With global_4070FC
+        .m_C = var_94
+        var_9C = .m_C
+    End With
+    With global_407048
+        .m_C = var_9C
+        var_94 = .m_C
+    End With
+    Select Case var_94
+        Case arg_C To arg_14
+            var_A4 = 1
+        Case Is < arg_14
+            var_A4 = 2
+    End Select
+    For var_94 = arg_C To arg_14 Step 1
+        var_A4 = var_A4 + 1
+    Next var_94
+    For var_9C = arg_C To arg_14
+        var_A4 = var_A4 + 1
+    Next var_9C
+    Proc_1_4_404944 = var_94 + var_9C
+End Function
+
+' 0x00404B88
+Public Function Proc_1_7_404B88(ByVal arg_C As String, ByVal arg_10 As String, arg_14 As String, arg_18() As String, arg_1C) As String ' result of 4 bytes, type not recorded; parameter types not recorded
+    Dim var_94 As String
+    Dim var_98 As String
+    Dim var_9A As Boolean
+    Dim var_A0 As Long
+    Dim var_B8(3) As String
+    var_94 = arg_C & arg_10
+    var_98 = Mid$(arg_C, 1, 1) & Left$(arg_10, 1)
+    var_A0 = Len(arg_C) + LenB(arg_C) + InStr(arg_C, arg_10) + InStrB(arg_C, arg_10) + StrComp(arg_C, arg_10)
+    Mid(var_94, 1, 1) = "z"
+    MidB(var_94, 1, 2) = "y"
+    var_9A = arg_C Like arg_10
+    var_9A = arg_C = arg_10 Or arg_C <> arg_10 Or arg_C < arg_10 Or arg_C <= arg_10 Or arg_C > arg_10 Or arg_C >= arg_10
+    arg_14 = var_94
+    var_98 = arg_14
+    global_4070E4 = var_94
+    var_98 = global_4070E4
+    global_40702C = var_98
+    var_94 = global_40702C
+    arg_18(1) = var_94
+    var_98 = arg_18(1)
+    var_B8(2) = var_98
+    var_94 = var_B8(2)
+    arg_1C.m_24 = var_94
+    var_98 = arg_1C.m_24
+    global_4070FC.m_24 = var_98
+    var_94 = global_4070FC.m_24
+    global_407048.m_24 = var_94
+    var_98 = global_407048.m_24
+    With arg_1C
+        .m_24 = var_98
+        var_94 = .m_24
+    End With
+    With global_4070FC
+        .m_24 = var_94
+        var_98 = .m_24
+    End With
+    With global_407048
+        .m_24 = var_98
+        var_94 = .m_24
+    End With
+    Proc_1_7_404B88 = var_94
+End Function
+
+' 0x00405064
+Public Function Proc_1_1_405064(ByVal arg_C As Integer, ByVal arg_10 As Integer, arg_14 As Integer, arg_18() As Integer, arg_1C) As Integer ' result is Integer or Boolean; parameter types not recorded
+    Dim var_88 As Integer
+    Dim var_8A As Integer
+    Dim var_8C As Boolean
+    Dim var_90 As Long
+    Dim var_A8(3) As Integer
+    var_88 = arg_C + arg_10
+    var_8A = arg_C - arg_10
+    var_88 = var_88 * var_8A
+    var_8A = -arg_C
+    var_8A = Abs(arg_C) + Sgn(arg_10)
+    var_88 = arg_C \ arg_10
+    var_88 = arg_C Mod arg_10
+    var_8A = arg_C And arg_10
+    var_8A = arg_C Or arg_10
+    var_8A = arg_C Xor arg_10
+    var_8A = arg_C Eqv arg_10
+    var_8A = arg_C Imp arg_10
+    var_8A = Not arg_C
+    var_8C = arg_C = arg_10 Or arg_C <> arg_10 Or arg_C < arg_10 Or arg_C <= arg_10 Or arg_C > arg_10 Or arg_C >= arg_10
+    arg_14 = var_88
+    var_8A = arg_14
+    global_4070C2 = var_88
+    var_8A = global_4070C2
+    global_40700A = var_8A
+    var_88 = global_40700A
+    arg_18(1) = var_88
+    var_8A = arg_18(1)
+    var_A8(2) = var_8A
+    var_88 = var_A8(2)
+    arg_1C.m_2 = var_88
+    var_8A = arg_1C.m_2
+    global_4070FC.m_2 = var_8A
+    var_88 = global_4070FC.m_2
+    global_407048.m_2 = var_88
+    var_8A = global_407048.m_2
+    With arg_1C
+        .m_2 = var_8A
+        var_88 = .m_2
+    End With
+    With global_4070FC
+        .m_2 = var_88
+        var_8A = .m_2
+    End With
+    With global_407048
+        .m_2 = var_8A
+        var_88 = .m_2
+    End With
+    Select Case var_88
+        Case arg_C To arg_10
+            var_90 = 1
+        Case Is < arg_10
+            var_90 = 2
+    End Select
+    For var_88 = arg_C To arg_10 Step 1
+        var_90 = var_90 + 1
+    Next var_88
+    For var_8A = arg_C To arg_10
+        var_90 = var_90 + 1
+    Next var_8A
+    Proc_1_1_405064 = var_88 + var_8A
+End Function
+
+' 0x004052E0
+Public Function Proc_1_2_4052E0(ByVal arg_C As Long, ByVal arg_10 As Long, arg_14 As Long, arg_18() As Long, arg_1C) As Long ' result of 4 bytes, type not recorded; parameter types not recorded
+    Dim var_8C As Long
+    Dim var_90 As Long
+    Dim var_92 As Boolean
+    Dim var_98 As Long
+    Dim var_B0(3) As Long
+    var_8C = arg_C + arg_10
+    var_90 = arg_C - arg_10
+    var_8C = var_8C * var_90
+    var_90 = -arg_C
+    var_90 = Abs(arg_C) + Sgn(arg_10)
+    var_8C = arg_C \ arg_10
+    var_8C = arg_C Mod arg_10
+    var_90 = arg_C And arg_10
+    var_90 = arg_C Or arg_10
+    var_90 = arg_C Xor arg_10
+    var_90 = arg_C Eqv arg_10
+    var_90 = arg_C Imp arg_10
+    var_90 = Not arg_C
+    var_92 = arg_C = arg_10 Or arg_C <> arg_10 Or arg_C < arg_10 Or arg_C <= arg_10 Or arg_C > arg_10 Or arg_C >= arg_10
+    arg_14 = var_8C
+    var_90 = arg_14
+    global_4070C4 = var_8C
+    var_90 = global_4070C4
+    global_40700C = var_90
+    var_8C = global_40700C
+    arg_18(1) = var_8C
+    var_90 = arg_18(1)
+    var_B0(2) = var_90
+    var_8C = var_B0(2)
+    arg_1C.m_4 = var_8C
+    var_90 = arg_1C.m_4
+    global_4070FC.m_4 = var_90
+    var_8C = global_4070FC.m_4
+    global_407048.m_4 = var_8C
+    var_90 = global_407048.m_4
+    With arg_1C
+        .m_4 = var_90
+        var_8C = .m_4
+    End With
+    With global_4070FC
+        .m_4 = var_8C
+        var_90 = .m_4
+    End With
+    With global_407048
+        .m_4 = var_90
+        var_8C = .m_4
+    End With
+    Select Case var_8C
+        Case arg_C To arg_10
+            var_98 = 1
+        Case Is < arg_10
+            var_98 = 2
+    End Select
+    For var_8C = arg_C To arg_10 Step 1
+        var_98 = var_98 + 1
+    Next var_8C
+    For var_90 = arg_C To arg_10
+        var_98 = var_98 + 1
+    Next var_90
+    Proc_1_2_4052E0 = var_8C + var_90
+End Function
+
+' 0x00405560
+Public Function Proc_1_0_405560(ByVal arg_C As Byte, ByVal arg_10 As Byte, arg_14 As Byte, arg_18() As Byte, arg_1C) As Byte ' parameter types not recorded
+    Dim var_88 As Byte
+    Dim var_8A As Byte
+    Dim var_8C As Boolean
+    Dim var_90 As Long
+    Dim var_A8(3) As Byte
+    var_88 = arg_C + arg_10
+    var_8A = arg_C - arg_10
+    var_88 = var_88 * var_8A
+    var_8A = -arg_C
+    var_88 = arg_C \ arg_10
+    var_88 = arg_C Mod arg_10
+    var_8A = arg_C And arg_10
+    var_8A = arg_C Or arg_10
+    var_8A = arg_C Xor arg_10
+    var_8A = arg_C Eqv arg_10
+    var_8A = arg_C Imp arg_10
+    var_8A = Not arg_C
+    var_8C = arg_C = arg_10 Or arg_C <> arg_10 Or arg_C < arg_10 Or arg_C <= arg_10 Or arg_C > arg_10 Or arg_C >= arg_10
+    arg_14 = var_88
+    var_8A = arg_14
+    global_4070C0 = var_88
+    var_8A = global_4070C0
+    global_407008 = var_8A
+    var_88 = global_407008
+    arg_18(1) = var_88
+    var_8A = arg_18(1)
+    var_A8(2) = var_8A
+    var_88 = var_A8(2)
+    arg_1C.m_0 = var_88
+    var_8A = arg_1C.m_0
+    global_4070FC.m_0 = var_8A
+    var_88 = global_4070FC.m_0
+    global_407048.m_0 = var_88
+    var_8A = global_407048.m_0
+    With arg_1C
+        .m_0 = var_8A
+        var_88 = .m_0
+    End With
+    With global_4070FC
+        .m_0 = var_88
+        var_8A = .m_0
+    End With
+    With global_407048
+        .m_0 = var_8A
+        var_88 = .m_0
+    End With
+    Select Case var_88
+        Case arg_C To arg_10
+            var_90 = 1
+        Case Is < arg_10
+            var_90 = 2
+    End Select
+    For var_88 = arg_C To arg_10 Step 1
+        var_90 = var_90 + 1
+    Next var_88
+    For var_8A = arg_C To arg_10
+        var_90 = var_90 + 1
+    Next var_8A
+    Proc_1_0_405560 = var_88 + var_8A
+End Function
+
+' 0x0040584C
+Public Function Proc_1_8_40584C(ByVal arg_10 As Variant, ByVal arg_20 As Variant, arg_30 As Variant, arg_34() As Variant, arg_38) As Variant ' parameter types not recorded
+    Dim var_C4 As Variant
+    Dim var_D4 As Variant
+    Dim var_D6 As Boolean
+    Dim var_DC As Long
+    Dim var_F4(3) As Variant
+    var_C4 = arg_10 + arg_20
+    var_D4 = arg_10 - arg_20
+    var_C4 = var_C4 * var_D4
+    var_D4 = -arg_10
+    var_D4 = Abs(arg_10) + Sgn(arg_20)
+    var_C4 = arg_10 / arg_20
+    var_C4 = arg_10 Mod arg_20
+    var_D4 = arg_10 And arg_20
+    var_D4 = arg_10 Or arg_20
+    var_D4 = arg_10 Xor arg_20
+    var_D4 = arg_10 Eqv arg_20
+    var_D4 = arg_10 Imp arg_20
+    var_D4 = Not arg_10
+    var_D4 = arg_10 ^ 2
+    var_D6 = arg_10 = arg_20 Or arg_10 <> arg_20 Or arg_10 < arg_20 Or arg_10 <= arg_20 Or arg_10 > arg_20 Or arg_10 >= arg_20
+    If arg_10 Then
+        var_DC = 1
+    End If
+    If arg_10 = arg_20 Then
+        var_DC = 2
+    End If
+    arg_30 = var_C4
+    var_D4 = arg_30
+    global_4070E8 = var_C4
+    var_D4 = global_4070E8
+    global_407030 = var_D4
+    var_C4 = global_407030
+    arg_34(1) = var_C4
+    var_D4 = arg_34(1)
+    var_F4(2) = var_D4
+    var_C4 = var_F4(2)
+    arg_38.m_28 = var_C4
+    var_D4 = arg_38.m_28
+    global_4070FC.m_28 = var_D4
+    var_C4 = global_4070FC.m_28
+    global_407048.m_28 = var_C4
+    var_D4 = global_407048.m_28
+    With arg_38
+        .m_28 = var_D4
+        var_C4 = .m_28
+    End With
+    With global_4070FC
+        .m_28 = var_C4
+        var_D4 = .m_28
+    End With
+    With global_407048
+        .m_28 = var_D4
+        var_C4 = .m_28
+    End With
+    Proc_1_8_40584C = var_C4 + var_D4
+End Function

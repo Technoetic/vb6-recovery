@@ -1,0 +1,151 @@
+==> Layout.frm
+VERSION 5.00
+Begin VB.Form Layout
+   Caption         =   "Layout"
+   ClientLeft      =   60
+   ClientTop       =   450
+   ClientWidth     =   6000
+   ClientHeight    =   4095
+   BeginProperty Font
+      Name            =   "MS Sans Serif"
+      Size            =   8
+      Charset         =   0
+      Weight          =   400
+      Underline       =   0  'Underline
+      Italic          =   0  'Italic
+      Strikethrough   =   0  'Strikethrough
+   EndProperty
+   ScaleMode       =   1
+   LinkTopic       =   "Layout"
+   StartUpPosition =   3
+   Begin VB.Timer Ticker
+      Interval        =   1000
+      Left            =   5040
+      Top             =   3480
+   End
+   Begin VB.CommandButton Hidden
+      Caption         =   "Hidden"
+      BeginProperty Font
+         Name            =   "MS Sans Serif"
+         Size            =   8
+         Charset         =   0
+         Weight          =   400
+         Underline       =   0  'Underline
+         Italic          =   0  'Italic
+         Strikethrough   =   0  'Strikethrough
+      EndProperty
+      Height          =   495
+      Left            =   -1200
+      Top             =   -600
+      Width           =   1215
+      TabIndex        =   0
+   End
+   Begin VB.CommandButton Far
+      Caption         =   "Far"
+      BeginProperty Font
+         Name            =   "MS Sans Serif"
+         Size            =   8
+         Charset         =   0
+         Weight          =   400
+         Underline       =   0  'Underline
+         Italic          =   0  'Italic
+         Strikethrough   =   0  'Strikethrough
+      EndProperty
+      Height          =   495
+      Left            =   40000
+      Top             =   36000
+      Width           =   33000
+      TabIndex        =   1
+   End
+   Begin VB.PictureBox Holder
+      BeginProperty Font
+         Name            =   "MS Sans Serif"
+         Size            =   8
+         Charset         =   0
+         Weight          =   400
+         Underline       =   0  'Underline
+         Italic          =   0  'Italic
+         Strikethrough   =   0  'Strikethrough
+      EndProperty
+      Height          =   1215
+      Left            =   120
+      Top             =   2400
+      Width           =   2175
+      TabIndex        =   3
+      ScaleMode       =   1
+      Begin VB.TextBox Inner
+         BeginProperty Font
+            Name            =   "MS Sans Serif"
+            Size            =   8
+            Charset         =   0
+            Weight          =   400
+            Underline       =   0  'Underline
+            Italic          =   0  'Italic
+            Strikethrough   =   0  'Strikethrough
+         EndProperty
+         Height          =   285
+         Left            =   60
+         Top             =   60
+         Width           =   1935
+         Text            =   "Inner"
+         TabIndex        =   4
+      End
+   End
+   Begin VB.Label Wide
+      Caption         =   "Wide"
+      BeginProperty Font
+         Name            =   "MS Sans Serif"
+         Size            =   8
+         Charset         =   0
+         Weight          =   400
+         Underline       =   0  'Underline
+         Italic          =   0  'Italic
+         Strikethrough   =   0  'Strikethrough
+      EndProperty
+      Height          =   255
+      Left            =   120
+      Top             =   120
+      Width           =   5775
+      TabIndex        =   2
+   End
+   Begin VB.Line Diagonal
+      X1              =   120
+      Y1              =   240
+      X2              =   2400
+      Y2              =   1200
+   End
+   Begin VB.Shape Box
+      Height          =   735
+      Left            =   2640
+      Top             =   1320
+      Width           =   975
+   End
+End
+Attribute VB_GlobalNameSpace = False
+Attribute VB_Creatable = False
+Attribute VB_PredeclaredId = True
+Attribute VB_Exposed = False
+Attribute VB_Name = "Layout"
+' Recovered for static review. Signatures, types and behavior require validation.
+
+' 0x00401E20
+Private Sub Ticker_Timer()
+    Me.Method_30C.X2 = Me.Method_30C.X2 + 1
+    Me.Hidden.Left = Me.Far.Left - Me.Wide.Width
+End Sub
+
+==> Program.bas
+Attribute VB_Name = "Program"
+' Recovered for static review. Signatures, types and behavior require validation.
+
+' 0x00401D6C
+Public Sub Main() ' types inferred from the code
+    Layout.Show
+End Sub
+
+==> Project.vbp
+Type=Exe
+Module=Program; Program.bas
+Form=Layout.frm
+Name="Geometry"
+Startup="Sub Main"

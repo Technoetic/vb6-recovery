@@ -1,0 +1,41 @@
+// Small wrong changes in the P-Code reader that concern block forms, headings and
+// declarations, and the entries a call refers to: [exact text, replacement, test files].
+export default {
+  'lib/pcode-structure.mjs':[
+    ["for (const k of ['body','after','exit'])","for (const k of ['after','exit'])",'pcode-blocks'],
+    ["const op=it.op==='next'?'for':'foreach';","const op='for';",'pcode-blocks'],
+    ["open.length=f;","",'pcode-blocks'],
+    ["/^(?:End|Exit (?:Sub|Function|Property))$/","/^(?:End|Exit (?:Sub|Function))$/",'pcode-blocks'],
+    ["'from','limit','step','list','item','counter','index'])","'from','limit','list','item','counter','index'])",'pcode-blocks'],
+    ["if (hard.has(x) || same","if (same",'pcode-blocks'],
+    ["if (it.value || it.number!==undefined","if (it.number!==undefined",'pcode-blocks'],
+    ["(p===undefined ? to===l.va : p===l.exit)","p===l.exit",'pcode-blocks'],
+    ["const leaves=(p,x)=>pair.get(x-1)<p || ","const leaves=(p,x)=>",'pcode-blocks'],
+    ["if (shut && l===last && x===l.next && refs[x].some(r=>r>=l.body && r<g)) shut=false;","",'pcode-blocks'],
+    ["if (result!==undefined) ok=tmp!==result;","if (result!==undefined) ok=true;",'pcode-blocks'],
+  ],
+  'lib/pcode.mjs':[
+    ["ExitProcR4:[-0x88,'Single']","ExitProcR4:[-0x88,'']",'pcode-heads'],
+    ["4:-0x88,8:-0x8C,16:-0x94}","4:-0x88,8:-0x90,16:-0x94}",'pcode-heads'],
+    ["else if (i.mn==='Return') b.tail='local-return';","",'pcode-heads'],
+    ["{ exits++;b.tail='return'; }","{ b.tail='return'; }",'pcode-heads'],
+    ["if (off<end) return null;end=off+f.size;","end=off+f.size;",'pcode-heads'],
+    ["off%Math.min(4,c.fixed?2:size)","off%Math.min(2,c.fixed?2:size)",'pcode-heads'],
+    ["...[...t.fields].sort((a,b)=>a[0]-b[0]).map(","...[...t.fields].map(",'pcode-heads'],
+    ["(stored && !readBack && f.kind","(stored && f.kind",'pcode-heads'],
+    ["if (taken.has(name) || !m","if (!m",'pcode-heads'],
+  ],
+  'lib/pcode-calls.mjs':[
+    ["const suffix={1:'Byte',8:''","const suffix={1:'',8:''",'pcode-bindings'],
+    ["slots:k[2]==='8'?2:1","slots:1",'pcode-bindings'],
+    ["if (c<32) return null;","",'pcode-bindings'],
+    ["variant>=4 && variant<=5","variant>=4",'pcode-bindings'],
+    ["u8(va+5)===0x0b && ","",'pcode-bindings'],
+    ["u8(stub+18)===0x50 && u8(stub+19)===0xb9","u8(stub+18)===0x50",'pcode-bindings'],
+    ["at:start+1};","at:start};",'pcode-bindings'],
+    ["inherited>=256+7","inherited>256+7",'pcode-bindings'],
+    ["if (!(id>0) || id>255","if (!(id>0) || id>254",'pcode-bindings'],
+    ["kind:['method','get','let','set']","kind:['method','get','set','let']",'pcode-bindings'],
+    ["if (u32(va)>3 || u32(va)&1) return null;","if (u32(va)>3) return null;",'pcode-bindings'],
+  ],
+};

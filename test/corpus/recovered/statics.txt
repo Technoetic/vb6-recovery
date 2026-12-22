@@ -1,0 +1,99 @@
+==> Holder.cls
+VERSION 1.0 CLASS
+BEGIN
+  MultiUse = -1  'True
+END
+Attribute VB_Name = "Holder"
+' Recovered for static review. Signatures, types and behavior require validation.
+Private m_34 As Long
+Private m_38 As String
+
+' 0x00401900
+Public Function Touch() As Long
+    Static static_0 As Long
+    Static static_4 As String
+    static_0 = static_0 + 1
+    static_4 = static_4 & "t"
+    m_34 = m_34 + static_0
+    m_38 = m_38 & static_4
+    Touch = m_34 + Len(m_38)
+End Function
+
+==> Other.bas
+Attribute VB_Name = "Other"
+' Recovered for static review. Signatures, types and behavior require validation.
+Public global_402054 As Long
+Public global_402058 As String
+
+==> Program.bas
+Attribute VB_Name = "Program"
+' Recovered for static review. Signatures, types and behavior require validation.
+Public Type Record_1 ' 16 bytes, only the fields that the code uses
+    m_0 As Long
+    m_4 As String
+    m_8 As Double
+End Type
+Public global_402008 As Double
+Public global_402010 As Long
+Public global_402014 As String
+Public global_402018 As Record_1 ' record of 16 bytes
+Public global_40202C(3) As Long
+
+' 0x00401878
+Public Function Proc_0_1_401878(ByVal arg_C As Long) As Long ' types inferred from the code
+    Static static_18 As Long
+    Static static_1C As String
+    static_18 = static_18 + arg_C
+    static_1C = static_1C & arg_C
+    Proc_0_1_401878 = static_18 + Len(static_1C)
+End Function
+
+' 0x004019B0
+Public Function Proc_0_0_4019B0() As Long ' types inferred from the code
+    Static static_0 As Long
+    Static static_4 As String
+    Static static_8 As Record_1 ' record of 16 bytes
+    static_0 = static_0 + 1
+    static_4 = static_4 & "x"
+    static_8.m_0 = static_8.m_0 + static_0
+    static_8.m_8 = static_8.m_8 + 0.5
+    Proc_0_0_4019B0 = static_0 + Len(static_4) + static_8.m_0
+End Function
+
+' 0x00401A68
+Public Sub Main() ' types inferred from the code
+    Dim var_88 As Long
+    Dim var_8C As Holder
+    For var_88 = 1 To 3
+        global_402008 = global_402008 + Proc_0_0_4019B0 + Proc_0_1_401878(var_88)
+        Proc_0_2_401B28
+    Next var_88
+    global_402054 = global_402054 + 1
+    global_402058 = global_402058 & "w"
+    Set var_8C = New Holder
+    var_8C.Touch
+    global_402008 = global_402008 + var_8C.Touch
+End Sub
+
+' 0x00401B28
+Public Sub Proc_0_2_401B28() ' types inferred from the code
+    global_402010 = global_402010 + 1
+    global_402014 = global_402014 & "y"
+    global_402018.m_0 = global_402010
+    global_402018.m_4 = global_402014
+    global_402018.m_8 = global_402018.m_8 * 2
+    global_40202C(1) = global_40202C(0) + global_402010
+    global_402008 = global_402008 + global_402018.m_8
+    With global_402018
+        .m_0 = .m_0 + 1
+        .m_4 = .m_4 & "z"
+    End With
+End Sub
+
+==> Project.vbp
+Type=Exe
+Module=Program; Program.bas
+Module=Other; Other.bas
+Class=Holder; Holder.cls
+Name="Statics"
+Startup="Sub Main"

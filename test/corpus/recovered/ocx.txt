@@ -1,0 +1,184 @@
+==> Knob.ctl
+VERSION 5.00
+Begin VB.UserControl Knob
+   ScaleMode       =   1
+   ClientLeft      =   0
+   ClientTop       =   0
+   ClientWidth     =   1500
+   ClientHeight    =   600
+   Begin VB.Label Readout
+      Caption         =   "0"
+      Height          =   255
+      Left            =   0
+      Top             =   0
+      Width           =   1500
+      TabIndex        =   0
+   End
+End
+Attribute VB_GlobalNameSpace = False
+Attribute VB_Creatable = False
+Attribute VB_PredeclaredId = True
+Attribute VB_Exposed = False
+Attribute VB_Name = "Knob"
+' Recovered for static review. Signatures, types and behavior require validation.
+Public Event Turned(ByVal Position As Long, ByVal Delta As Double)
+Public Event Reset()
+Private m_3C As Long
+
+' 0x110028AC
+Public Property Get Position() As Long
+    Position = m_3C
+End Property
+
+' 0x11002930
+Private Sub UserControl_Click()
+    Position = Position + 1
+End Sub
+
+' 0x110029C8
+Public Sub Zero()
+    m_3C = 0
+    RaiseEvent Event_2
+    UserControl.Refresh
+End Sub
+
+' 0x11002A1C
+Private Sub UserControl_Resize()
+    Me.Readout.Width = UserControl.ScaleWidth
+End Sub
+
+' 0x11002D48
+Public Property Let Position(ByVal p As Long)
+    Dim var_88 As Long
+    var_88 = m_3C
+    m_3C = p
+    Me.PropertyChanged "Position"
+    Me.Readout.Caption = p
+    RaiseEvent Event_1(p, p - var_88)
+End Property
+
+==> KnobPage.pag
+VERSION 5.00
+Begin VB.PropertyPage KnobPage
+   Caption         =   "Knob"
+   ScaleMode       =   1
+   ClientLeft      =   0
+   ClientTop       =   0
+   ClientWidth     =   3000
+   ClientHeight    =   1500
+   PaletteMode     =   0
+   Begin VB.TextBox PositionText
+      Height          =   375
+      Left            =   120
+      Top             =   120
+      Width           =   1215
+      Text            =   "0"
+      TabIndex        =   0
+   End
+End
+Attribute VB_GlobalNameSpace = False
+Attribute VB_Creatable = False
+Attribute VB_PredeclaredId = True
+Attribute VB_Exposed = False
+Attribute VB_Name = "KnobPage"
+' Recovered for static review. Signatures, types and behavior require validation.
+Private m_34 As Long
+
+' 0x110027EC
+Public Function Loads() As Long
+    Loads = m_34
+End Function
+
+' 0x11002AD4
+Private Sub PositionText_Change()
+    Me.Changed = True
+    PropertyPage.Caption = "Knob " & m_34
+End Sub
+
+' 0x11002CB4
+Private Sub PropertyPage_ApplyChanges()
+    Dim var_88 As Object
+    For Each var_88 In Me.SelectedControls
+        var_88.Position = Val(Me.PositionText.Text)
+    Next var_88
+End Sub
+
+' 0x11002E70
+Private Sub PropertyPage_SelectionChanged()
+    m_34 = m_34 + 1
+    Me.PositionText.Text = CStr(Me.SelectedControls.Item(0).Position)
+    Me.Changed = False
+End Sub
+
+==> Panel.ctl
+VERSION 5.00
+Begin VB.UserControl Panel
+   ScaleMode       =   1
+   ClientLeft      =   0
+   ClientTop       =   0
+   ClientWidth     =   3000
+   ClientHeight    =   1200
+   Begin OcxLib.Knob Knob1
+      Height          =   600
+      Left            =   120
+      Top             =   120
+      Width           =   1500
+      TabIndex        =   0
+      ' (ActiveX property bag not decoded)
+   End
+   Begin OcxLib.Knob Knob2
+      Height          =   600
+      Left            =   1680
+      Top             =   120
+      Width           =   1200
+      TabIndex        =   1
+      ' (ActiveX property bag not decoded)
+   End
+End
+Attribute VB_GlobalNameSpace = False
+Attribute VB_Creatable = False
+Attribute VB_PredeclaredId = True
+Attribute VB_Exposed = False
+Attribute VB_Name = "Panel"
+' Recovered for static review. Signatures, types and behavior require validation.
+Public Event Summary(ByVal Text As String)
+Private m_3C As Long
+
+' 0x11002770
+Private Sub Knob1_Reset()
+    m_3C = 0
+End Sub
+
+' 0x110028EC
+Private Sub Knob2_Turned(Index As Integer, ByVal Position As Long, ByVal Delta As Double)
+    m_3C = m_3C + Index
+End Sub
+
+' 0x11002A74
+Private Sub Knob2_Reset(Index As Integer)
+    Me.Knob2(Index).Zero
+End Sub
+
+' 0x11002B3C
+Private Sub Knob1_GotFocus()
+    Me.Knob1.Position = Me.Knob1.Position + 10
+End Sub
+
+' 0x11002BB0
+Public Function Turns() As Long
+    Turns = m_3C + Me.Knob2.Count
+    Me.Knob1.Zero
+End Function
+
+' 0x11002DDC
+Private Sub Knob1_Turned(ByVal Position As Long, ByVal Delta As Double)
+    m_3C = m_3C + 1
+    RaiseEvent Event_1("turned " & Position & " by " & Delta)
+End Sub
+
+==> Project.vbp
+Type=OleExe
+UserControl=Knob.ctl
+UserControl=Panel.ctl
+PropertyPage=KnobPage.pag
+Name="OcxLib"

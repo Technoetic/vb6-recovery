@@ -1,0 +1,808 @@
+diff --git a/src/core/analysis/analysis.ts b/src/core/analysis/analysis.ts
+index 9a77cc2..ebc9ad0 100644
+--- a/src/core/analysis/analysis.ts
++++ b/src/core/analysis/analysis.ts
+@@ -457,11 +457,13 @@ export function disassembleFunction(an: Analysis, f: Func): FuncCode {
+   const leaders = new Set<number>([f.va]);
+   const extraSucc = new Map<number, number[]>(); // jmp va -> extra successors (funclet return)
+   const seen = new Set<number>();
++  const tables = new Set<number>(); // jump tables behind the code: not instructions
++  const ends = new Set<number>(); // calls that do not come back (Return)
+   let record: ErrorRecord | undefined;
+   // SEH descriptor addresses (error handler / resume labels) from "mov [ebp-0x14|0x10], imm"
+   const visit = (start: number) => {
+     let va = start;
+-    while (inF(va) && !seen.has(va)) {
++    while (inF(va) && !seen.has(va) && !tables.has(va)) {
+       seen.add(va);
+       const i = decode(img.bytes, off0 + (va - f.va), va);
+       byVA.set(va, i);
+@@ -496,6 +498,7 @@ export function disassembleFunction(an: Analysis, f: Func): FuncCode {
+         // jump tables: jmp dword ptr [reg*4 + table]
+         const m = i.ops[0];
+         if (m?.t === 'm' && m.idx && m.sc === 4 && m.disp !== undefined && !m.base) {
++          if (inF(m.disp >>> 0) && !seen.has(m.disp >>> 0)) tables.add(m.disp >>> 0);
+           for (let k = 0; k < 1024; k++) {
+             const e = img.u32((m.disp >>> 0) + k * 4);
+             if (!inF(e)) break;
+@@ -508,6 +511,8 @@ export function disassembleFunction(an: Analysis, f: Func): FuncCode {
+         // no-return runtime helpers
+         leaders.add(va + i.len);
+       }
++      const o = i.ops[0], name = !isCall(i) ? undefined : o.t === 'm' && !o.base && !o.idx ? an.iatNames.get((o.disp ?? 0) >>> 0) : tgt !== undefined ? an.thunks.get(tgt) : undefined;
++      if (name === '__vbaGosubReturn') { ends.add(va); leaders.add(va + i.len); }
+       va += i.len;
+     }
+   };
+@@ -521,7 +526,7 @@ export function disassembleFunction(an: Analysis, f: Func): FuncCode {
+     if (!cur || leaders.has(i.va) || (k > 0 && insns[k - 1].va + insns[k - 1].len !== i.va)) {
+       if (cur) {
+         const last = cur.insns[cur.insns.length - 1];
+-        if (!isUncondJmp(last) && !isRet(last) && last.va + last.len === i.va) cur.succ.push(i.va);
++        if (!isUncondJmp(last) && !isRet(last) && !ends.has(last.va) && last.va + last.len === i.va) cur.succ.push(i.va);
+       }
+       cur = { start: i.va, end: i.va + i.len, insns: [], succ: [], kind: 'normal' };
+       blocks.push(cur);
+diff --git a/src/core/decompiler/ir.ts b/src/core/decompiler/ir.ts
+index 11fff9e..9df3cbd 100644
+--- a/src/core/decompiler/ir.ts
++++ b/src/core/decompiler/ir.ts
+@@ -22,7 +22,7 @@ export type Stmt =
+   | { k: 'assign'; va: number; dst: E; src: E; set?: boolean; temp?: boolean; inline?: boolean; idx?: number; useIdx?: number[]; vt?: string; snap?: boolean; sn?: number }
+   | { k: 'expr'; va: number; e: E }
+   | { k: 'text'; va: number; t: string }
+-  | { k: 'comment'; va: number; t: string };
++  | { k: 'comment'; va: number; t: string; issues?: string[] };
+ 
+ export const C = (v: number, t?: 'bool' | 'hex'): E => ({ k: 'c', v, t });
+ export const S = (v: string): E => ({ k: 's', v });
+@@ -110,6 +110,7 @@ export function printE(e: E, prec = 0): string {
+       return p < prec ? `(${s})` : s;
+     }
+     case 'u': {
++      if (e.op === '@on') return printE(e.e, prec); // the value On ... GoTo tests
+       if (e.op === 'Not') { const s = `Not ${printE(e.e, PREC.Not)}`; return PREC.Not < prec ? `(${s})` : s; }
+       if (e.op === '-') { const s = `-${printE(e.e, PREC.neg)}`; return PREC.neg < prec ? `(${s})` : s; }
+       return `${e.op}(${printE(e.e)})`;
+diff --git a/src/core/decompiler/native-jumps.ts b/src/core/decompiler/native-jumps.ts
+new file mode 100644
+index 0000000..dc946eb
+--- /dev/null
++++ b/src/core/decompiler/native-jumps.ts
+@@ -0,0 +1,125 @@
++// Jumps with several destinations: a jump through a table, and the tests that
++// follow the range check of On ... GoTo and On ... GoSub.
++
++import type { Block } from '../analysis/analysis';
++import type { Image } from '../pe/pe';
++import { C, E, Stmt, printE, unref, walkE } from './ir';
++
++type AssignStmt = Extract<Stmt, { k: 'assign' }>;
++
++export interface JumpTable {
++  guard: number; // the block that tests the range
++  other: number; // where values outside the table go
++  targets: number[]; // by index, from 0
++  map?: number; // address of the byte map in front of the table
++}
++
++/** One statement with several destinations. */
++export interface Switch {
++  value: E;
++  cases: Map<number, number>; // value -> block
++  other?: number; // every other value
++  on?: boolean; // On ... GoTo
++  labels?: string[]; // On ... GoSub
++  through?: AssignStmt[]; // the copies between the value and the jump
++  va: number;
++}
++
++const FULL: Record<string, string> = { al: 'eax', bl: 'ebx', cl: 'ecx', dl: 'edx' };
++export const isTableJump = (b: Block): boolean => {
++  const i = b.insns[b.insns.length - 1], m = i.ops[0];
++  return i.mn === 'jmp' && m?.t === 'm' && !!(m.idx || m.base);
++};
++
++/** The table behind "jmp [index*4 + table]", bounded by the test in front of it. */
++export function readTable(img: Image, b: Block, blocks: Map<number, Block>, from: number[]): JumpTable | undefined {
++  const m = b.insns[b.insns.length - 1].ops[0];
++  if (!m.idx || m.base || m.sc !== 4 || m.disp === undefined || from.length !== 1) return undefined;
++  const g = blocks.get(from[0]), test = g?.insns[g.insns.length - 1];
++  if (!g || !test || test.ops[0]?.t !== 'j') return undefined;
++  const to = test.ops[0].v!, next = test.va + test.len, inside = to === b.start;
++  // ja other / jbe table, and the same with one more in the comparison
++  const more = inside ? { jbe: 1, jna: 1, jb: 0, jnae: 0 }[test.mn] : { ja: 1, jnbe: 1, jae: 0, jnb: 0 }[test.mn];
++  if (more === undefined || (inside ? next : to) === b.start) return undefined;
++  let k = g.insns.length - 2;
++  while (k >= 0 && (g.insns[k].mn === 'mov' || g.insns[k].mn === 'lea')) k--;
++  const cmp = g.insns[k], lim = cmp?.mn === 'cmp' ? cmp.ops[1] : undefined;
++  let n = lim?.t === 'i' ? lim.v! : undefined;
++  if (lim?.t === 'r') for (let j = k - 1; j >= 0 && n === undefined; j--) {
++    const [d, s] = g.insns[j].ops;
++    if (d?.t !== 'r' || d.r !== lim.r) continue;
++    if (g.insns[j].mn !== 'mov' || s.t !== 'i') return undefined;
++    n = s.v!;
++  }
++  if (n === undefined || n < 0 || n + more > 1024) return undefined;
++  const load = b.insns.find(i => (i.mn === 'mov' || i.mn === 'movzx') && i.ops[0].t === 'r' && (FULL[i.ops[0].r!] ?? i.ops[0].r) === m.idx && i.ops[1].t === 'm' && i.ops[1].sz === 1);
++  const map = load && load.ops[1].base && !load.ops[1].idx ? (load.ops[1].disp ?? 0) >>> 0 : undefined;
++  if (load && map === undefined) return undefined;
++  const targets: number[] = [];
++  for (let i = 0; i < n + more; i++) {
++    if (map !== undefined && !img.isMapped(map + i)) return undefined;
++    const p = (m.disp >>> 0) + 4 * (map !== undefined ? img.u8(map + i) : i);
++    if (!img.isMapped(p) || !img.isMapped(p + 3)) return undefined;
++    const t = img.u32(p);
++    if (!blocks.has(t)) return undefined;
++    targets.push(t);
++  }
++  return { guard: g.start, other: inside ? next : to, targets, map };
++}
++
++/** x + constant, through copies. x is only given in a form that still holds: a variable written
++ *  on the way down (x = value: x = x - 10) no longer has the content it had. */
++export function offsetOf(e: E): { x: E; n: number; through: AssignStmt[] } {
++  const written = new Set<string>(), through: AssignStmt[] = [];
++  const stale = (x: E): boolean => {
++    let hit = false;
++    walkE(x, y => { if (hit) return; if (y.k === 'ref') { const d = y.def as AssignStmt; hit = d.temp ? stale(d.src) : written.has(printE(d.dst)); } else if (y.k === 'v') hit = written.has(y.n); });
++    return hit;
++  };
++  let n = 0, best = { x: e, n, through: [] as AssignStmt[] };
++  for (let g = 0; g < 64; g++) {
++    if (e.k === 'ref') {
++      const d = e.def as AssignStmt, u = unref(e);
++      if (!plusOf(u) && !stale(e)) break;
++      if (!d.temp) { written.add(printE(d.dst)); through.push(d); }
++      e = d.src;
++    } else {
++      const p = plusOf(e);
++      if (!p) break;
++      n += p.n; e = p.x;
++    }
++    if (!stale(e)) best = { x: e, n, through: [...through] };
++  }
++  return best;
++}
++function plusOf(u: E): { x: E; n: number } | undefined {
++  if (u.k === 'b' && (u.op === '+' || u.op === '-') && unref(u.r).k === 'c') { const c = (unref(u.r) as { v: number }).v; return { x: u.l, n: u.op === '+' ? c : -c }; }
++  if (u.k === 'b' && u.op === '+' && unref(u.l).k === 'c') return { x: u.r, n: (unref(u.l) as { v: number }).v };
++  if (u.k === 'a' && u.e.k === 'm') return { x: u.e.base, n: u.e.off | 0 }; // lea reg, [x + n]
++  return undefined;
++}
++
++/** The switch that a table makes, when the index is the value the guard compared. */
++export function tableSwitch(t: JumpTable, index: E | undefined, tested: { a?: E; b?: E } | undefined, va: number): Switch | undefined {
++  let i = index;
++  if (i && t.map !== undefined) {
++    const u = unref(i);
++    i = u.k === 'm' && (u.off >>> 0) === t.map ? u.base : undefined;
++  }
++  if (!i || !tested?.a || printE(unref(i)) !== printE(unref(tested.a))) return undefined;
++  const { x, n, through } = offsetOf(i);
++  const cases = new Map<number, number>();
++  t.targets.forEach((b, k) => { if (b !== t.other) cases.set(k - n, b); });
++  return { value: x, cases, other: t.other, va, through };
++}
++
++/** Case values as VB writes them: 1, 3 To 5. */
++export function caseList(values: number[]): string {
++  const v = [...values].sort((a, b) => a - b), out: string[] = [];
++  for (let k = 0; k < v.length; k++) {
++    let j = k;
++    while (v[j + 1] === v[j] + 1) j++;
++    if (j - k > 1) { out.push(`${printE(C(v[k]))} To ${printE(C(v[j]))}`); k = j; } else out.push(printE(C(v[k])));
++  }
++  return out.join(', ');
++}
+diff --git a/src/core/decompiler/native.ts b/src/core/decompiler/native.ts
+index ad84d04..08191fe 100644
+--- a/src/core/decompiler/native.ts
++++ b/src/core/decompiler/native.ts
+@@ -19,6 +19,7 @@ import { C, CALL, E, HIGH, RAW, S, Stmt, V, double, isPure, negate, printE, sing
+ import { isWhole, runtimeCall, RtCtx } from './runtime';
+ import { arrayElement } from './linear';
+ import { registerVariables, type RegVar } from './native-regs';
++import { caseList, isTableJump, offsetOf, readTable, tableSwitch, type JumpTable, type Switch } from './native-jumps';
+ import { INTERFACES_BY_GUID, lookupMember, IfaceInfo, VB_CLASSES_BY_NAME, KnownClass } from '../data/vbclasses';
+ import type { VBObject } from '../vb/structures';
+ import type { ParsedForm } from '../vb/forms';
+@@ -50,6 +51,7 @@ interface State {
+   flags: Flags;
+   pushes: number[]; // offsets of pending pushes (for arity fallback)
+   fcmp?: Flags; // last floating-point comparison, read back through the status word
++  at?: Record<string, { v: E; va: number; sn: number }>; // the instruction that loaded a register
+ }
+ 
+ const REG32: Record<string, string> = {
+@@ -331,6 +333,8 @@ export function hasHiddenRet(an: Analysis, f: Func): boolean {
+ 
+ const BOOLEAN_GETS = new WeakSet<E>(); // property values that the type library calls Boolean
+ const MISSING = 0x80020004 | 0; // DISP_E_PARAMNOTFOUND, the data of an omitted argument
++/** Functions that only depend on their arguments. */
++const QUIET = /^(C(Str|Int|Lng|Dbl|Sng|Cur|Date|Bool|Byte|Var|Dec|VErr)|LenB?|(Mid|Left|Right|L?Trim|RTrim|UCase|LCase|ChrW?|Hex|Oct|Str|Space|String|Format)\$?|InStr(Rev)?|StrComp|StrReverse|StrConv|Replace|Split|Join|Filter|AscW?|Val|Abs|Sgn|Int|Fix|Sqr|Sin|Cos|Tan|Atn|Exp|Log|Round|TypeName|VarType|Is[A-Z]\w+|[UL]Bound|Year|Month|Day|Hour|Minute|Second|Weekday|Date(Add|Diff|Part|Serial|Value)|Time(Serial|Value)|RGB|QBColor|Array|Format[A-Z]\w+|(Month|Weekday)Name)$/;
+ const STATUS: E = RAW('@status'); // ax after fnstsw
+ /** Marker for frame slots cleared by the prologue (variables, not literal temps). */
+ const ZERO_INIT: E = C(0);
+@@ -597,8 +601,19 @@ export class NativeDecompiler {
+       noiseBlock.add(alt.start);
+     }
+     this.noise = noiseBlock;
++    const from = new Map<number, number[]>();
++    for (const b of this.fc.blocks) if (!noiseBlock.has(b.start)) for (const t of this.succ.get(b.start) ?? []) { const l = from.get(t); if (l) l.push(b.start); else from.set(t, [b.start]); }
++    for (const b of this.fc.blocks) {
++      if (noiseBlock.has(b.start) || !isTableJump(b)) continue;
++      const t = readTable(img, b, this.blocks, from.get(b.start) ?? []);
++      if (t) { this.tables.set(b.start, t); this.succ.set(b.start, [...new Set(t.targets)].filter(x => !noiseBlock.has(x))); }
++      else this.unread.add(b.start);
++    }
+   }
+   noise = new Set<number>();
++  tables = new Map<number, JumpTable>(); // block that jumps through a table
++  unread = new Set<number>(); // the same, when the table or its bounds are not known
++  switches = new Map<number, Switch>();
+ 
+   // --- symbolic execution -------------------------------------------------------------
+   private initialState(): State {
+@@ -992,6 +1007,7 @@ export class NativeDecompiler {
+   /** The statement the compiler numbered last (procedures with Resume, line numbers or On Error Resume Next). */
+   stmtNo = 0;
+   at = 0; // block being executed
++  now = 0; // instruction being executed
+   resumeTo = new Map<number, number>();
+   blockSn = new Map<number, number>();
+   numbered = false;
+@@ -1336,6 +1352,7 @@ export class NativeDecompiler {
+     for (let k = 0; k < b.insns.length; k++) {
+       const i = b.insns[k];
+       this.nextInsn = b.insns[k + 1];
++      this.now = i.va;
+       try {
+         this.execInsn(i, st, b);
+       } catch (e) {
+@@ -1350,6 +1367,7 @@ export class NativeDecompiler {
+     if (!full) return;
+     if (full === 'esp' || (full === 'ebp' && this.ebpFrame)) return;
+     st.regs[full] = v;
++    (st.at ??= {})[full] = { v, va: this.now, sn: this.stmtNo };
+   }
+ 
+   private execInsn(i: Insn, st: State, b: Block) {
+@@ -2120,7 +2138,7 @@ export class NativeDecompiler {
+     this.numbered = !!this.fc.record && (this.fc.record.flags & 0x60) !== 0;
+     for (let pass = 0, final = false; !final; pass++) {
+       final = pass >= 3 && (stable || pass >= 12);
+-      this.stmts = []; this.retVals = []; this.lost.clear(); this.tmpCounter = 0; this.blockStmts.clear(); this.blockCond.clear(); this.consumed.clear(); this.tested.clear(); this.tags.clear();
++      this.stmts = []; this.retVals = []; this.lost.clear(); this.tmpCounter = 0; this.blockStmts.clear(); this.blockCond.clear(); this.consumed.clear(); this.tested.clear(); this.tags.clear(); this.switches.clear();
+       const newExit = new Map<number, Record<string, E | undefined>>();
+       this.elements.clear(); this.argArrays.clear(); this.unproven.clear(); this.pointers.clear();
+       this.stmtNo = 0;
+@@ -2133,10 +2151,10 @@ export class NativeDecompiler {
+         const preds = this.predsOf(start);
+         const known = this.espFrame ? preds.find(p => exitFull.has(p)) : undefined;
+         st.esp = start === this.f.va ? 0 : known !== undefined ? exitFull.get(known)!.esp : this.localsBottom;
+-        const chainPred = preds.length === 1 && (this.succ.get(preds[0]) ?? []).length === 1 && exitFull.has(preds[0]) ? preds[0] : undefined;
++        const chainPred = preds.length === 1 && ((this.succ.get(preds[0]) ?? []).length === 1 || this.tables.has(start)) && exitFull.has(preds[0]) ? preds[0] : undefined;
+         if (chainPred !== undefined) {
+           const ps = exitFull.get(chainPred)!;
+-          st = { regs: { ...ps.regs }, fcmp: ps.fcmp, esp: ps.esp, slots: new Map(ps.slots), fpu: [...ps.fpu], flags: { ...ps.flags }, pushes: [...ps.pushes] };
++          st = { regs: { ...ps.regs }, at: { ...ps.at }, fcmp: ps.fcmp, esp: ps.esp, slots: new Map(ps.slots), fpu: [...ps.fpu], flags: { ...ps.flags }, pushes: [...ps.pushes] };
+         } else {
+           const lookup = new Map([...exitRegs, ...newExit]);
+           st.regs = this.entryRegs(start, lookup, liveIn, pass > 0, regVarNeeded);
+@@ -2175,6 +2193,9 @@ export class NativeDecompiler {
+           }
+           else if (succ.length === 2) { cond = this.condition(cc, st); this.blockCond.set(start, { cond, taken, fall }); }
+         }
++        const table = this.tables.get(start), test = table && exitFull.get(table.guard)?.flags;
++        const sw = table && tableSwitch(table, st.regs[REG32[last.ops[0].idx!]], test?.k === 'cmp' ? test : undefined, last.va);
++        if (sw) { this.switches.set(start, sw); this.blockCond.set(start, { cond: sw.value, taken: start, fall: start }); }
+         const sub = this.gosubs.get(start);
+         if (sub !== undefined) {
+           const c = this.gosubCall(st);
+@@ -2204,7 +2225,7 @@ export class NativeDecompiler {
+           const live = liveIn.get(blk);
+           if (!live) continue;
+           const preds = this.predsOf(blk);
+-          if (preds.length === 1 && (this.succ.get(preds[0]) ?? []).length === 1) continue;
++          if (preds.length === 1 && ((this.succ.get(preds[0]) ?? []).length === 1 || this.tables.has(blk))) continue;
+           const merged = this.entryRegs(blk, raw, liveIn, false, new Map());
+           for (const r of live) {
+             const vals = preds.map(p => raw.get(p)?.[r]);
+@@ -2229,6 +2250,7 @@ export class NativeDecompiler {
+       this.blockStmts.set(b, [...list.filter(s => !r.includes(s)), ...r]);
+       this.succ.set(b, []); this.predCache = undefined;
+     }
++    this.foldSwitches();
+     this.detectReturn();
+     this.postProcess();
+     this.nameElements();
+@@ -2251,6 +2273,122 @@ export class NativeDecompiler {
+     };
+   }
+ 
++  /** One owner for each jump through a table (its range test) and for the tests after On ... GoTo. */
++  private foldSwitches() {
++    const drop = (b: number) => { this.noise.add(b); this.succ.delete(b); this.blockCond.delete(b); this.predCache = undefined; };
++    const list = (b: number, targets: number[]) => {
++      const names = [...new Set(targets)].map(t => { this.usedLabels.add(t); return this.labelNames.get(t) ?? 'Label_' + hex(t); });
++      const s: Stmt = { k: 'comment', va: this.lastVA(b), t: `jump through a table that could not be read${names.length ? ': ' + names.join(', ') : ''}`, issues: ['unproven-line'] };
++      this.stmts.push(s);
++      this.blockStmts.set(b, [...(this.blockStmts.get(b) ?? []), s]);
++      this.succ.set(b, []); this.predCache = undefined;
++    };
++    for (const b of this.unread) {
++      const m = this.blocks.get(b)!.insns[this.blocks.get(b)!.insns.length - 1].ops[0], targets: number[] = [];
++      for (let k = 0; m.idx && !m.base && k < 1024; k++) { const t = this.an.img.u32(((m.disp ?? 0) >>> 0) + 4 * k); if (!this.blocks.has(t)) break; targets.push(t); }
++      list(b, targets);
++    }
++    for (const [b, t] of this.tables) {
++      if (this.noise.has(b)) continue;
++      const sw = this.switches.get(b), c = this.blockCond.get(b);
++      if (!sw || !c) { list(b, t.targets); continue; }
++      const u = unref(offsetOf(sw.value).x);
++      if (u.k === 'u' && u.op === '@on' && Math.min(...sw.cases.keys()) > 0) sw.on = true;
++      if (this.visible(b).length) { if (!t.targets.includes(t.other)) sw.other = undefined; continue; }
++      this.switches.delete(b); this.switches.set(t.guard, sw);
++      drop(b);
++      this.blockCond.set(t.guard, { ...c, taken: t.guard, fall: t.guard });
++      this.succ.set(t.guard, [...new Set([...sw.cases.values(), t.other])]);
++    }
++    for (const a of [...this.blockCond.keys()]) if (!this.switches.has(a) && !this.noise.has(a)) this.foldOn(a, drop);
++    for (const [a, sw] of this.switches) if (sw.on) this.foldOnGosub(a, sw, drop);
++    const own = new Set<Stmt>([...this.switches.values()].flatMap(sw => sw.through ?? []));
++    if (!own.size) return;
++    const read = new Set<string>();
++    const look = (e: E) => walkE(e, x => { if (x.k === 'v') read.add(x.n); else if (x.k === 'ref' && !own.has(x.def)) read.add(printE((x.def as AssignStmt).dst)); else if (x.k === 'ref' && !(x.def as AssignStmt).temp) seen.add(x.def); });
++    const seen = new Set<Stmt>();
++    for (const [b, l] of this.blockStmts) if (!this.noise.has(b)) for (const s of l) if (s.k === 'assign' && !own.has(s)) { look(s.src); if (s.dst.k !== 'v') look(s.dst); } else if (s.k === 'expr') look(s.e);
++    for (const [, c] of this.blockCond) if (c) look(c.cond);
++    for (const s of own) if (s.k === 'assign' && !seen.has(s) && s.dst.k === 'v' && /^(var|reg)_/.test(s.dst.n) && !read.has(s.dst.n)) s.inline = true;
++  }
++  private visible(b: number) { return (this.blockStmts.get(b) ?? []).filter(s => !(s.k === 'assign' && s.inline)); }
++
++  /** The tests that compare the value of On ... GoTo with 1, 2, 3 ... */
++  private foldOn(a: number, drop: (b: number) => void) {
++    let mark: E | undefined;
++    const held = new Map<string, number>(); // names that hold the checked value plus a constant
++    const value = (e: E): number | undefined => {
++      const { x, n } = offsetOf(e), u = unref(x);
++      if (u.k === 'u' && u.op === '@on') { if (mark && mark !== u) held.clear(); mark = u; return n; }
++      const h = x.k === 'v' ? held.get(x.n) : undefined;
++      return h === undefined ? undefined : h + n;
++    };
++    const test = (b: number) => {
++      for (const s of this.blockStmts.get(b) ?? []) {
++        const n = s.k === 'assign' ? value(s.src) : undefined, d = s.k === 'assign' && s.dst.k === 'v' ? s.dst.n : '';
++        if (n !== undefined && d) held.set(d, n);
++        else if (b === a) held.delete(d);
++        else if (!(s.k === 'assign' && s.inline)) return undefined;
++      }
++      const c = this.blockCond.get(b), u = c && unref(c.cond), r = u?.k === 'b' ? unref(u.r) : undefined;
++      if (!c || u?.k !== 'b' || (u.op !== '=' && u.op !== '<>') || r?.k !== 'c') return undefined;
++      const n = value(u.l);
++      return n === undefined ? undefined : { n: r.v - n, hit: u.op === '=' ? c.taken : c.fall, miss: u.op === '=' ? c.fall : c.taken };
++    };
++    const cases = new Map<number, number>(), chain: number[] = [];
++    let other = a;
++    for (;;) {
++      if (chain.length && (chain.includes(other) || this.switches.has(other) || this.predsOf(other).length !== 1)) break;
++      const t = test(other);
++      if (!t) break;
++      chain.push(other);
++      if (!cases.has(t.n)) cases.set(t.n, t.hit);
++      other = t.miss;
++    }
++    const m = mark as E | undefined, keys = [...cases.keys()];
++    if (!m || m.k !== 'u' || !keys.length || Math.min(...keys) < 1 || Math.max(...keys) > 255) return;
++    // a register the tests count down must not be read by the code behind them
++    const inside = new Set(chain), regs = [...held.keys()].filter(n => n.startsWith('reg_'));
++    let read = false;
++    const look = (e: E) => walkE(e, x => { if (x.k === 'v' && regs.includes(x.n)) read = true; });
++    if (regs.length) {
++      for (const [b, l] of this.blockStmts) if (!inside.has(b) && !this.noise.has(b)) for (const s of l) if (s.k === 'assign') { look(s.src); if (s.dst.k !== 'v') look(s.dst); } else if (s.k === 'expr') look(s.e);
++      for (const [b, c] of this.blockCond) if (!inside.has(b) && c) look(c.cond);
++    }
++    if (read) return;
++    this.blockStmts.set(a, (this.blockStmts.get(a) ?? []).filter(s => !(s.k === 'assign' && s.dst.k === 'v' && regs.includes(s.dst.n) && value(s.src) !== undefined)));
++    chain.slice(1).forEach(drop);
++    this.switches.set(a, { value: m.e, cases, other, on: true, va: this.lastVA(a) });
++    this.blockCond.set(a, { cond: m.e, taken: a, fall: a });
++    this.succ.set(a, [...new Set([...cases.values(), other])]);
++    this.predCache = undefined;
++  }
++
++  /** Every destination runs one GoSub and all of them go on at the same place: On ... GoSub. */
++  private foldOnGosub(a: number, sw: Switch, drop: (b: number) => void) {
++    const path = new Set<number>();
++    const skip = (b: number, keep?: Set<number>) => {
++      for (let g = 0; g < 16; g++) {
++        const s = this.succ.get(b) ?? [];
++        if (this.visible(b).length || this.blockCond.has(b) || s.length !== 1) break;
++        keep?.add(b); b = s[0];
++      }
++      return b;
++    };
++    const end = sw.other === undefined ? undefined : skip(sw.other), labels: string[] = [];
++    for (let k = 1; k <= sw.cases.size; k++) {
++      const t = sw.cases.get(k), q = t === undefined ? undefined : skip(t, path);
++      const l = q === undefined ? [] : this.visible(q), only = l[0];
++      if (q === undefined || l.length !== 1 || only.k !== 'text' || !/^GoSub /.test(only.t) || skip((this.succ.get(q) ?? [-1])[0]) !== end) return;
++      path.add(q); labels.push(only.t.slice(6));
++    }
++    if (!labels.length) return;
++    sw.labels = labels;
++    this.succ.set(a, [sw.other!]);
++    for (const b of path) if (b !== sw.other && this.predsOf(b).every(p => p === a || path.has(p))) drop(b);
++    this.predCache = undefined;
++  }
++
+   /** The test after __vbaGosub. */
+   private gosubCall(st: State): AssignStmt | undefined {
+     const e = st.flags.a ?? st.regs.eax;
+@@ -2281,7 +2419,7 @@ export class NativeDecompiler {
+       if (!v || !u || u === STATUS || u === HIGH || (u.k === 'v' && u.n === name(r) && !(v.k === 'ref' && (v.def as AssignStmt).snap))) continue;
+       todo.set(r, v);
+     }
+-    const put = (dst: E, src: E) => { const s: AssignStmt = { k: 'assign', va, dst, src, idx: this.stmts.length, sn: this.stmtNo }; this.stmts.push(s); this.cur.push(s); };
++    const put = (dst: E, src: E, w?: { va: number; sn: number }) => { const s: AssignStmt = { k: 'assign', va: w?.va ?? va, dst, src, idx: this.stmts.length, sn: w?.sn ?? this.stmtNo }; this.stmts.push(s); this.cur.push(s); };
+     const reads = (e: E, n: string): boolean => { let hit = false; walkE(e, x => { if (x.k === 'v' && x.n === n) hit = true; else if (x.k === 'ref' && !hit) { const d = x.def as AssignStmt; if (d.dst.k === 'v' && d.dst.n === n) hit = true; else if (d.temp && !d.snap) hit = reads(d.src, n); } }); return hit; };
+     const swap = (e: E, f: (x: E) => E | undefined): E => {
+       const h = f(e);
+@@ -2330,7 +2468,8 @@ export class NativeDecompiler {
+         this.emit(s);
+         st.regs[q] = { k: 'ref', def: s };
+       }
+-      put(V(name(r)), v);
++      const w = st.at?.[r];
++      put(V(name(r)), v, w && w.v === v && this.numbered ? w : undefined);
+       todo.delete(r);
+     }
+     for (const r of written) { const v = st.regs[r]; if (v && !isAtom(unref(v))) st.regs[r] = V(name(r)); }
+@@ -2691,6 +2830,9 @@ export class NativeDecompiler {
+       const n = (s.dst as { n: string }).n, from = place.get(s) ?? 0, read = after(namedAt.get(n), from);
+       return read < Infinity && read <= after(setAt.get(n), from);
+     };
++    const held = new Set<Stmt>(); // variables that stay although one statement reads them
++    const slotOf = (d: E) => d.k === 'v' && !!d.slot && this.freedSlots.has(Number(d.slot.slice(5)));
++    const stuck = this.stuck(direct, s => !s.snap && !this.consumed.has(s) && (!!s.temp || (isLocal(s.dst) && !this.isUser(s.dst) && (!byName.get((s.dst as { n: string }).n) || (slotOf(s.dst) && !readLater(s))))));
+     for (const s of this.stmts) {
+       if (s.k !== 'assign') continue;
+       if (s.snap) {
+@@ -2705,8 +2847,13 @@ export class NativeDecompiler {
+       const isTempSlot = s.dst.k === 'v' && !!s.dst.slot && this.freedSlots.has(Number(s.dst.slot.slice(5)));
+       // a numbered statement ends here: the variable is one of the source
+       const sn = u.length === 1 ? (u[0] === Infinity ? condSn.get(s) : (this.stmts[u[0]] as AssignStmt).sn) : undefined;
+-      if (this.numbered && !s.temp && !isTempSlot && sn !== undefined && sn !== s.sn) continue;
++      if (this.numbered && !s.temp && !isTempSlot && sn !== undefined && sn !== s.sn) { held.add(s); continue; }
+       if (!s.temp && this.isUser(s.dst)) continue;
++      if (stuck.has(s)) {
++        held.add(s);
++        if (s.temp) { s.dst = V(`tmp${++this.tmpCounter}`); s.temp = false; }
++        continue;
++      }
+       if (u.length === 1 && (s.temp || (isLocal(s.dst) && (!byName.get((s.dst as { n: string }).n) || (isTempSlot && !readLater(s)))))) {
+         if (movable(s, u)) s.inline = true;
+         else if (s.temp) { s.dst = V(`tmp${++this.tmpCounter}`); s.temp = false; }
+@@ -2745,15 +2892,92 @@ export class NativeDecompiler {
+       return !!c && c.k === 'assign' && !!c.inline && isLocal(c.dst) && !reads.get((c.dst as { n: string }).n);
+     };
+     for (const st of this.stmts) {
+-      if (st.k !== 'assign' || st.inline || !isLocal(st.dst) || this.isUser(st.dst)) continue;
+-      const d = st.dst as { slot?: string };
+-      if (!d.slot || !this.freedSlots.has(Number(d.slot.slice(5)))) continue;
++      if (st.k !== 'assign' || st.inline || held.has(st) || !isLocal(st.dst) || this.isUser(st.dst)) continue;
++      const d = st.dst as { n: string; slot?: string };
+       const live = (direct.get(st) ?? []).filter(ix => !dead(ix));
+-      if (live.length === 1 && !readLater(st)) st.inline = true;
++      const one = this.numbered && live.length === 1 && !byName.get(d.n) && (live[0] === Infinity ? condSn.get(st) : (this.stmts[live[0]] as AssignStmt).sn) === st.sn;
++      if (!d.slot || !(one || this.freedSlots.has(Number(d.slot.slice(5))))) continue;
++      if (live.length === 1 && (one || !readLater(st))) st.inline = true;
+     }
+     function isLocal(d: E) { return d.k === 'v' && /^var_/.test(d.n); }
+   }
+ 
++  /** Values that must not move to their only reader: something in between changes what they read, or
++   *  they are calls and something with an effect of its own runs in between. */
++  private stuck(direct: Map<AssignStmt, number[]>, goes: (s: AssignStmt) => boolean): Set<Stmt> {
++    const seq: Stmt[] = [], place = new Map<Stmt, number>(), condAt = new Map<Stmt, number>(), condE = new Map<number, E>(), out = new Set<Stmt>();
++    const local = (n: string) => /^(var_|arg_|tmp|reg_)/.test(n);
++    for (const [b, l] of this.blockStmts) {
++      for (const s of l) { place.set(s, seq.length); seq.push(s); }
++      const c = this.blockCond.get(b);
++      // the condition runs after the statements of its block
++      if (c) { walkE(c.cond, x => { if (x.k === 'ref') condAt.set(x.def, seq.length); }); condE.set(seq.length, c.cond); seq.push({ k: 'comment', va: 0, t: '' }); }
++    }
++    // acts: may change something; wide: reads something other code can change
++    const facts = (e: E, names: Set<string>, depth = 0, seen = new Set<Stmt>()): { acts: boolean; wide: boolean } => {
++      let acts = false, wide = false;
++      walkE(e, x => {
++        if (x.k === 'v') { names.add(x.n); if (!local(x.n)) wide = true; }
++        else if (x.k === 'm') { names.add(printE(x)); wide = true; }
++        else if (x.k === 'mc' && x.kind === 'get') wide = true;
++        else if (x.k === 'mc' || x.k === 'new' || (x.k === 'call' && !(x.target === undefined && QUIET.test(x.f)))) acts = wide = true;
++        else if (x.k === 'ref' && depth < 24 && !seen.has(x.def)) {
++          seen.add(x.def);
++          const d = x.def as AssignStmt, f = facts(d.src, names, depth + 1, seen);
++          if (!d.temp) names.add(printE(d.dst));
++          acts ||= f.acts; wide ||= f.wide;
++        }
++      });
++      return { acts, wide };
++    };
++    const known = new Map<Stmt, { acts: boolean; wide: boolean }>();
++    const factsOf = (t: AssignStmt) => { let f = known.get(t); if (!f) known.set(t, f = facts(t.src, new Set())); return f; };
++    const shown = new Int32Array(seq.length); // where a statement is printed: its own place or its reader's
++    // the order in which the parts of one printed statement run
++    const ranks = (to: number) => {
++      const out = new Map<Stmt, number>(), t = seq[to];
++      const visit = (e: E, depth: number) => walkE(e, x => {
++        if (x.k !== 'ref' || out.has(x.def) || depth > 24) return;
++        const at = place.get(x.def);
++        if (at !== undefined && shown[at] === to) visit((x.def as AssignStmt).src, depth + 1);
++        out.set(x.def, out.size);
++      });
++      const e = t.k === 'assign' ? t.src : t.k === 'expr' ? t.e : condE.get(to);
++      if (e) visit(e, 0);
++      return out;
++    };
++    for (let k = seq.length - 1; k >= 0; k--) {
++      const s = seq[k];
++      shown[k] = k;
++      const u = s.k === 'assign' && goes(s) ? direct.get(s) : undefined;
++      if (s.k !== 'assign' || u?.length !== 1) continue;
++      const use = u[0] === Infinity ? condAt.get(s) : place.get(this.stmts[u[0]]);
++      if (use === undefined || use <= k) continue;
++      const to = shown[use];
++      if (to - k < 2) { shown[k] = to; continue; }
++      const names = new Set<string>(), { acts, wide } = facts(s.src, names);
++      if (!acts && !wide && !names.size) { shown[k] = to; continue; }
++      const reader = seq[to], variable = !s.temp && reader.k === 'assign' && printE(reader.dst) === printE(s.dst);
++      let clash = to - k > 400 && (acts || wide || names.size > 0);
++      for (let j = k + 1; j < to && !clash; j++) {
++        const t = seq[j];
++        if (t.k === 'comment' || (t.k === 'assign' && t.snap) || shown[j] > to) continue;
++        if (shown[j] === to) {
++          // x = f(): x = g() + x: the call that set x ran before the other one
++          if (acts && variable && t.k === 'assign' && factsOf(t).acts) { shown[k] = to; const r = ranks(to), a = r.get(t), b = r.get(s); clash = a !== undefined && b !== undefined && a < b; }
++          continue;
++        }
++        if (t.k !== 'assign') { clash = acts || wide || (t.k === 'text' && /\bGoSub\b/.test(t.t) && names.size > 0); continue; }
++        if (!t.temp && names.has(printE(t.dst))) { clash = true; continue; }
++        if (!acts && !wide) continue;
++        const other = factsOf(t), stores = !t.temp && !(t.dst.k === 'v' && local(t.dst.n));
++        clash = other.acts || stores || (acts && other.wide);
++      }
++      if (clash) { out.add(s); shown[k] = k; } else shown[k] = to;
++    }
++    return out;
++  }
++
+   // --- structuring ---------------------------------------------------------------------
+   /** Block b, which runs right after a, shows nothing but copies a has just made. */
+   private repeats(a: number, b: number): boolean {
+@@ -2825,6 +3049,14 @@ export class NativeDecompiler {
+     };
+     this.wideTests(true);
+     const entry = this.f.va;
++    for (const [b, sw] of this.switches) {
++      sw.value = this.blockCond.get(b)?.cond ?? sw.value;
++      const u = unref(sw.value);
++      if (sw.on && u.k === 'u' && u.op === '@on') sw.value = u.e;
++      this.blockCond.delete(b);
++      if (sw.labels) this.blockStmts.set(b, [...(this.blockStmts.get(b) ?? []), { k: 'text', va: sw.va, t: `On ${printE(sw.value)} GoSub ${sw.labels.join(', ')}` }]);
++      if (sw.labels || new Set([...sw.cases.values(), sw.other]).size === 1) this.switches.delete(b);
++    }
+     // blocks reached only through On Error / Resume (no CFG predecessors) stay roots
+     const origPreds = predMap();
+     const roots = live().filter(b => b === entry || !(origPreds.get(b)?.length));
+@@ -2842,7 +3074,9 @@ export class NativeDecompiler {
+       const ss = this.succ.get(b) ?? [];
+       const ns = ss.map(through);
+       if (ns.every((x, i) => x === ss[i])) continue;
+-      this.succ.set(b, ns);
++      const sw = this.switches.get(b);
++      this.succ.set(b, sw ? [...new Set(ns)] : ns);
++      if (sw) { for (const [k, t] of sw.cases) sw.cases.set(k, through(t)); if (sw.other !== undefined) sw.other = through(sw.other); }
+       const c = this.blockCond.get(b);
+       if (c) this.blockCond.set(b, { ...c, taken: through(c.taken), fall: through(c.fall) });
+     }
+@@ -2902,19 +3136,23 @@ export class NativeDecompiler {
+     // dominators (iterative)
+     const idom = new Map<number, number>();
+     const entry = this.f.va;
+-    idom.set(entry, entry);
++    // subroutines and handlers have no way in from the entry: every root hangs on one node above
++    const top = -1;
++    rpoIndex.set(top, -1);
++    idom.set(top, top); idom.set(entry, top);
++    for (const b of order) if (!preds.get(b)?.length) idom.set(b, top);
+     const intersect = (a: number, b: number) => {
+       let g = 0;
+       while (a !== b && g++ < 100000) {
+-        while ((rpoIndex.get(a) ?? 0) > (rpoIndex.get(b) ?? 0)) a = idom.get(a) ?? entry;
+-        while ((rpoIndex.get(b) ?? 0) > (rpoIndex.get(a) ?? 0)) b = idom.get(b) ?? entry;
++        while ((rpoIndex.get(a) ?? 0) > (rpoIndex.get(b) ?? 0)) a = idom.get(a) ?? top;
++        while ((rpoIndex.get(b) ?? 0) > (rpoIndex.get(a) ?? 0)) b = idom.get(b) ?? top;
+       }
+       return a;
+     };
+     for (let it = 0; it < 20; it++) {
+       let changed = false;
+       for (const b of order) {
+-        if (b === entry) continue;
++        if (b === entry || !preds.get(b)?.length) continue;
+         const ps = (preds.get(b) ?? []).filter(p => idom.has(p));
+         if (!ps.length) continue;
+         let nd = ps[0];
+@@ -2940,11 +3178,11 @@ export class NativeDecompiler {
+     const emitBlockStmts = (b: number, depth: number) => {
+       for (const s of this.blockStmts.get(b) ?? []) {
+         const t = this.stmtText(s);
+-        if (t !== null) lines.push({ text: t, va: s.va, indent: depth, kind: s.k === 'comment' ? 'comment' : 'code' });
++        if (t !== null) lines.push({ text: t, va: s.va, indent: depth, kind: s.k === 'comment' ? 'comment' : 'code', ...(s.k === 'comment' && s.issues ? { issues: s.issues } : {}) });
+       }
+     };
+     const label = (b: number) => this.labelNames.get(b) ?? `Label_${hex(b)}`;
+-    interface Ctx { loopHeader?: number; loopExit?: number; loopBody?: Set<number>; latch?: number; outer?: Ctx }
++    interface Ctx { loopHeader?: number; loopExit?: number; loopBody?: Set<number>; latch?: number; outer?: Ctx; marks?: Set<number>; next?: number; level?: number; fell?: boolean; leave?: boolean }
+     const visible = (b: number) => (this.blockStmts.get(b) ?? []).some(st => this.stmtText(st) !== null);
+     // follow chains of empty single-successor blocks
+     const skipEmpty = (b: number | undefined, limit?: number): number | undefined => {
+@@ -2975,7 +3213,18 @@ export class NativeDecompiler {
+       this.gotoCount++;
+     };
+     const exitText = () => this.retType ? 'Exit Function' : 'Exit Sub';
+-    const isJump = (t: string) => /^(Exit (Sub|Function|Do)|GoTo \S+)$/.test(t);
++    /** The jump that leaves the procedure behind a block: the address of an Exit statement. */
++    const leaveVA = (b: number | undefined) => {
++      for (let g = 0; b !== undefined && g < 8; g++) {
++        const blk = this.blocks.get(b), i = blk?.insns[blk.insns.length - 1];
++        if (!blk || !i) return undefined;
++        if (i.mn === 'jmp') return i.va;
++        b = i.mn === 'jo' ? i.va + i.len : blk.succ.length === 1 ? blk.succ[0] : undefined;
++      }
++      return undefined;
++    };
++    let ran: number | undefined; // the last block that printed something
++    const isJump = (t: string) => /^(Exit (Sub|Function|Do)|GoTo \S+|Return|Resume( \S+)?)$/.test(t);
+     const postDominatedBy = (n: number, target: number) => { let x: number | undefined = n, g = 0; while (x !== undefined && g++ < 500) { if (x === target) return true; x = ipdom.get(x); } return false; };
+     // everything reachable from n is reached only through n (or from inside `from`)
+     const exclusiveTail = (n: number, from: Set<number>) => {
+@@ -3005,6 +3254,12 @@ export class NativeDecompiler {
+     const emitRegion = (start: number | undefined, stop: number | undefined, depth: number, ctx: Ctx, guard = 0): void => {
+       let node = start;
+       while (node !== undefined && node !== stop && guard++ < 5000) {
++        if (node !== start && ctx.marks?.has(node)) {
++          // the label of an On ... GoTo: its code is printed there
++          if (node === ctx.next && depth === ctx.level) ctx.fell = true; else gotoLine(node, depth);
++          return;
++        }
++        if (ctx.leave && isExitBlock(node)) { lines.push({ text: exitText(), indent: depth }); return; }
+         if (ctx.loopHeader !== undefined && node === ctx.loopHeader && emitted.has(node)) { return; }
+         if (ctx.loopExit !== undefined && node === ctx.loopExit) {
+           lines.push({ text: 'Exit Do', indent: depth });
+@@ -3051,10 +3306,18 @@ export class NativeDecompiler {
+         emitted.add(node);
+         lines.push({ text: `\u0000${node}`, indent: depth }); // label placeholder
+         emitBlockStmts(node, depth);
++        if (visible(node) || this.blockCond.get(node)) ran = node;
+         const ss = this.succ.get(node) ?? [];
+         const cond = this.blockCond.get(node);
++        const sw = this.switches.get(node);
++        if (sw) {
++          node = emitSwitch(node, sw, stop, depth, ctx);
++          if (node === undefined) return;
++          continue;
++        }
+         if (cond && ss.length === 2) {
+           let join = ipdom.get(node);
++          if (join !== undefined && ctx.leave && isExitBlock(join)) join = undefined;
+           // inside a loop, a join after the loop is reached through Exit Do from each branch
+           if (join !== undefined && ctx.loopBody && !ctx.loopBody.has(join)) join = undefined;
+           const { taken, fall } = cond;
+@@ -3088,7 +3351,7 @@ export class NativeDecompiler {
+               // empty Then: invert the condition and drop the Else
+               lines.splice(mark, elseMark - mark + 1, ifLine(no));
+               lines.push({ text: 'End If', indent: depth });
+-            } else if (join === undefined && endsInJump(elsePart) && (!endsInJump(thenPart) || elsePart.length <= thenPart.length)) {
++            } else if (join === undefined && endsInJump(elsePart) && (!endsInJump(thenPart) || (elsePart.length === 1 && /^(Exit|GoTo) /.test(elsePart[0].text)))) {
+               // guard clause: "If c Then ... Exit Do / Exit Sub / GoTo" and the other branch after it
+               const thenLs = lines.slice(mark + 1, elseMark), elseLs = lines.slice(elseMark + 1);
+               lines.splice(mark, lines.length - mark, ifLine(no), ...elseLs, { text: 'End If', indent: depth }, ...dedent(thenLs));
+@@ -3110,6 +3373,59 @@ export class NativeDecompiler {
+         node = ss[0];
+       }
+     };
++    /** Emit Select Case or On ... GoTo; returns the node following it. */
++    const emitSwitch = (node: number, sw: Switch, stop: number | undefined, depth: number, ctx: Ctx): number | undefined => {
++      const by = new Map<number, number[]>();
++      for (const [v, t] of sw.cases) { const l = by.get(t); if (l) l.push(v); else by.set(t, [v]); }
++      const arms = [...by].sort((a, b) => a[0] - b[0]);
++      let join = ipdom.get(node), inner = ctx;
++      if (join !== undefined && ctx.loopBody && !ctx.loopBody.has(join)) join = undefined;
++      if (join === undefined || isExitBlock(join)) {
++        // some branches leave the loop or the procedure: the others still meet
++        const from = [...by.keys(), ...(sw.other === undefined ? [] : [sw.other])], met = new Map<number, number>();
++        for (const t of from) for (let x: number | undefined = t, g = 0; x !== undefined && g++ < 500; x = ipdom.get(x)) met.set(x, (met.get(x) ?? 0) + 1);
++        const best = [...met].filter(([x, n]) => n > 1 && !by.has(x) && !isExitBlock(x) && !emitted.has(x) && x !== stop && dominates(node, x) && (!ctx.loopBody || ctx.loopBody.has(x)))
++          .sort((a, b) => b[1] - a[1] || (rpoIndex.get(a[0]) ?? 0) - (rpoIndex.get(b[0]) ?? 0))[0]?.[0];
++        // a branch that goes round the loop without passing there would run into it
++        const round = (m: number) => {
++          const seen = new Set<number>([m]), work = from.filter(t => t !== m);
++          while (work.length) { const x = work.pop()!; if (seen.has(x) || (ctx.loopBody && !ctx.loopBody.has(x))) continue; if (x === ctx.latch || x === ctx.loopHeader) return true; seen.add(x); work.push(...(this.succ.get(x) ?? [])); }
++          return false;
++        };
++        if (best !== undefined && !(ctx.loopBody && round(best))) { join = best; inner = { ...ctx, leave: !ctx.loopBody }; }
++      }
++      const value = printE(sw.value);
++      if (sw.on) {
++        const list = Array.from({ length: Math.max(...sw.cases.keys()) }, (_, k) => sw.cases.get(k + 1) ?? sw.other!);
++        for (const t of list) this.usedLabels.add(t);
++        lines.push({ text: `On ${value} GoTo ${list.map(label).join(', ')}`, indent: depth, va: sw.va });
++        // the next statement comes first, then every label where its code stands
++        const parts = [...by.keys()].filter(t => t !== join && t !== stop && t !== sw.other && t !== ctx.loopHeader && t !== ctx.loopExit && !emitted.has(t)).sort((a, b) => a - b);
++        const seq = [sw.other!, ...parts], marks = new Set([...(ctx.marks ?? []), ...parts]);
++        seq.forEach((t, k) => {
++          const c: Ctx = { ...inner, marks, next: seq[k + 1], level: depth, fell: false };
++          if (t !== join) emitRegion(t, join, depth, c);
++          if (k === seq.length - 1 || c.fell) return;
++          let e = lines.length - 1;
++          while (e >= 0 && lines[e].text.startsWith('\u0000')) e--;
++          if (t !== join && e >= 0 && lines[e].indent === depth && isJump(lines[e].text)) return;
++          if (join !== undefined) gotoLine(join, depth); else lines.push({ text: exitText(), indent: depth });
++        });
++        return join;
++      }
++      lines.push({ text: `Select Case ${value}`, indent: depth, va: sw.va });
++      for (const [t, vs] of arms) {
++        lines.push({ text: `Case ${caseList(vs)}`, indent: depth + 1, va: sw.va });
++        emitRegion(t, join, depth + 2, inner);
++      }
++      if (sw.other !== undefined && sw.other !== join) {
++        const at = lines.push({ text: 'Case Else', indent: depth + 1 });
++        emitRegion(sw.other, join, depth + 2, inner);
++        if (lines.length === at) lines.pop();
++      }
++      lines.push({ text: 'End Select', indent: depth });
++      return join;
++    };
+     /** Emit a loop starting at header; returns the node following the loop. */
+     const emitLoopAt = (header: number, body: Set<number>, depth: number, outer: Ctx): number | undefined => {
+       const exits = new Set<number>();
+@@ -3171,7 +3487,12 @@ export class NativeDecompiler {
+     let firstRoot = true;
+     const preds2 = new Map<number, number>();
+     for (const [, ss] of this.succ) for (const t of ss) preds2.set(t, (preds2.get(t) ?? 0) + 1);
+-    for (const b of order) {
++    // in the order of the file; handlers by their number, the optimiser moves them
++    const place = new Map(order.map(b => [b, skipEmpty(b) ?? b]));
++    const rest = [...order].sort((x, y) => place.get(x)! - place.get(y)!);
++    const numbers = new Map((this.fc.record?.handlers ?? []).map(h => [h.va, h.number]));
++    const own = rest.filter(b => numbers.has(b)).sort((x, y) => numbers.get(x)! - numbers.get(y)!);
++    for (const b of rest.map(b => numbers.has(b) ? own.shift()! : b)) {
+       if (emitted.has(b) || this.noise.has(b)) continue;
+       const isRoot = !preds2.get(b);
+       if (!isRoot && !this.usedLabels.has(b)) continue;
+@@ -3188,7 +3509,7 @@ export class NativeDecompiler {
+         if (!any) continue;
+       }
+       const ended = lines.filter(l => l.text && !l.text.startsWith('\u0000')).pop();
+-      if (ended && !(isJump(ended.text) || /^(Resume\b|Return$)/.test(ended.text)) || (ended && ended.indent !== 1)) lines.push({ text: exitText(), indent: 1 });
++      if (ended && !(isJump(ended.text) || /^(Resume\b|Return$|' jump through)/.test(ended.text)) || (ended && ended.indent !== 1)) lines.push({ text: exitText(), indent: 1, va: ended.indent === 1 && !/^End (If|Select)$|^(Loop|Next)\b/.test(ended.text) ? leaveVA(ran) : undefined });
+       const handlers = this.fc.record?.handlers;
+       if (handlers ? handlers.length === 1 && handlers[0].va === b : isRoot && firstRoot && this.onErrorSeen) {
+         firstRoot = false;
+diff --git a/src/core/decompiler/runtime.ts b/src/core/decompiler/runtime.ts
+index daed804..306a824 100644
+--- a/src/core/decompiler/runtime.ts
++++ b/src/core/decompiler/runtime.ts
+@@ -519,7 +519,7 @@ export function runtimeCall(name: string, ctx: RtCtx): void {
+     case '__vbaGosub': { const [a] = ctx.pop(1); ctx.result(call('GoSub', [ctx.lv(a)])); return; }
+     case '__vbaGosubReturn': ctx.pop(1); ctx.emit({ k: 'text', va: ctx.va, t: 'Return' }); return;
+     case '__vbaGosubFree': ctx.pop(1); return;
+-    case '__vbaOnGoCheck': { const [a] = ctx.pop(1); ctx.setReg('eax', val(a)); return; }
++    case '__vbaOnGoCheck': { const [a] = ctx.pop(1); ctx.setReg('eax', { k: 'u', op: '@on', e: val(a) }); return; }
+   }
+   if (VAR_BIN[name]) {
+     const [dst, a1, a2] = ctx.pop(3);

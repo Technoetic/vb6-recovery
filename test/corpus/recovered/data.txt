@@ -1,0 +1,330 @@
+==> Item.cls
+VERSION 1.0 CLASS
+BEGIN
+  MultiUse = -1  'True
+END
+Attribute VB_Name = "Item"
+' Recovered for static review. Signatures, types and behavior require validation.
+Public Name As String
+
+==> Program.bas
+Attribute VB_Name = "Program"
+' Recovered for static review. Signatures, types and behavior require validation.
+Private Type Record_1 ' 32 bytes, only the fields that the code uses
+    m_0 As Long
+    m_4 As String * 8
+End Type
+Private Type Record_2 ' 20 bytes, only the fields that the code uses
+    m_0 As String
+    m_4 As Variant
+End Type
+Public global_40400C(1 To 10) As Integer
+Public global_404024() As Double
+Public global_404028 As String
+
+' 0x00401F8C
+Public Sub Proc_0_9_401F8C(arg_C, arg_10) ' parameter types not recorded
+End Sub
+
+' 0x00402008
+Public Function Proc_0_7_402008(ByVal arg_C As String) As Long ' types inferred from the code
+    Dim var_96 As String * 5
+    Dim var_AA As String * 10
+    Dim var_CC As Record_1 ' record of 32 bytes
+    var_96 = arg_C
+    var_AA = var_96 & "!"
+    var_CC.m_4 = var_AA
+    Proc_0_7_402008 = Len(var_96) + Len(RTrim$(var_AA)) + Len(var_CC.m_4) + InStr(var_96, "a")
+End Function
+
+' 0x00402108
+Public Function Proc_0_6_402108(ByVal arg_C As Double, ByVal arg_14 As Long, ByVal arg_18 As Integer) As Double ' types inferred from the code
+    Dim var_94 As Double
+    Dim var_96 As Byte
+    Randomize 1
+    var_94 = Sqr(arg_C) + Sin(arg_C) + Cos(arg_C) + Tan(arg_C) + Atn(arg_C) + Exp(arg_C) + Log(arg_C) + Rnd + Rnd(1)
+    var_94 = var_94 + arg_C ^ 2 + arg_14 ^ arg_18
+    var_94 = var_94 + arg_14 \ 3 + arg_14 Mod 3 + arg_18 \ 2 + arg_18 Mod 2
+    var_96 = 200
+    var_94 = var_94 + var_96 \ 3 + var_96 Mod 7
+    var_94 = var_94 + CLng(arg_C) \ 2 + CLng(arg_C) Mod 2
+    Proc_0_6_402108 = var_94
+End Function
+
+' 0x0040226C
+Public Sub Main() ' types inferred from the code
+    Dim var_8C As Double
+    var_8C = Proc_0_0_402E84(4) + Proc_0_1_4023E4 + Proc_0_2_4027B4(3, 4)
+    var_8C = var_8C + Proc_0_3_402C20(2.5@, CDate(Now)) + Len(Proc_0_4_4034F0("abcdef"))
+    var_8C = var_8C + Proc_0_5_403164("12", 3.75, "5") + Proc_0_6_402108(2, 7, 3) + Proc_0_7_402008("abc")
+    var_8C = var_8C + Proc_0_8_4029CC(Environ$("TEMP") & "\data.tmp")
+    Proc_0_9_401F8C "x", 1
+    var_8C = var_8C + Proc_0_10_4025A8 + Proc_0_10_4025A8(1)
+    global_404028 = var_8C
+End Sub
+
+' 0x004023E4
+Public Function Proc_0_1_4023E4() As Long ' types inferred from the code
+    Dim var_A0(3) ' elements of 32 bytes
+    Dim var_C4 ' record of 32 bytes
+    Dim var_C8() As Record_2 ' elements of 20 bytes
+    var_A0(1).m_0 = 5
+    var_A0(1).m_4 = "ABC"
+    var_A0(1).m_14 = 2.5
+    var_A0(1).m_1C(2) = 9
+    var_C4 = var_A0(1)
+    ReDim var_C8(1)
+    var_C8(0).m_0 = "n"
+    var_C8(0).m_4 = var_C4.m_14
+    var_C8(1) = var_C8(0)
+    Proc_0_1_4023E4 = var_C4.m_0 + var_C4.m_1C(2) + Len(Trim$(var_C4.m_4)) + var_C8(1).m_4
+End Function
+
+' 0x004025A8
+Public Function Proc_0_10_4025A8(Optional ByVal arg_C As Variant) As Long ' types inferred from the code
+    Dim var_9C As Item
+    Dim var_A0 As Item ' or Object
+    Dim var_A4 As Item ' or Object
+    Dim var_B4 As Variant
+    Dim var_CC(1) As Long
+    Dim var_D4 As Long
+    Set var_9C = New Item
+    Set var_A0 = var_9C
+    If var_9C Is var_A0 Then
+        var_D4 = var_D4 + 1
+    End If
+    If Not var_A4 Is Nothing Then
+        var_D4 = var_D4 + 2
+    End If
+    Set var_A4 = var_9C
+    If TypeOf var_A4 Is Item Then
+        var_D4 = var_D4 + 4
+    End If
+    If TypeOf var_A4 Is Collection Then
+        var_D4 = var_D4 + 8
+    End If
+    If IsMissing(arg_C) Then
+        var_D4 = var_D4 + 16
+    End If
+    If IsNull(var_B4) Then
+        var_D4 = var_D4 + 32
+    End If
+    If IsEmpty(var_B4) Then
+        var_D4 = var_D4 + 64
+    End If
+    var_B4 = var_CC
+    If IsArray(var_B4) And IsObject(var_A4) Then
+        var_D4 = var_D4 + 128
+    End If
+    If IsNumeric("12") And IsDate("2000-01-01") Then
+        var_D4 = var_D4 + 256
+    End If
+    var_D4 = var_D4 + VarType(var_B4) + VarType(var_9C.Name) + Len(TypeName(var_A4)) + Len(TypeName(var_B4))
+    Set var_A0 = Nothing
+    Set var_A4 = Nothing
+    Proc_0_10_4025A8 = var_D4
+End Function
+
+' 0x004027B4
+Public Function Proc_0_2_4027B4(ByVal arg_10 As Variant, ByVal arg_20 As Variant) As Variant ' types inferred from the code
+    Dim var_C4 As Variant
+    Dim var_D4 As Variant
+    var_C4 = arg_10 + arg_20
+    var_C4 = var_C4 - arg_10 * arg_20 / 2
+    var_C4 = var_C4 \ 3 + var_C4 Mod 4 + arg_10 ^ 2
+    var_C4 = -var_C4
+    var_D4 = arg_10 & arg_20
+    If arg_10 > arg_20 Then
+        var_C4 = var_C4 + 1
+    End If
+    If arg_10 = arg_20 Or arg_10 <> arg_20 Then
+        var_C4 = var_C4 + 2
+    End If
+    If arg_10 >= arg_20 And arg_10 <= arg_20 Then
+        var_C4 = var_C4 + 3
+    End If
+    If var_D4 Like "*1*" Then
+        var_C4 = var_C4 + 4
+    End If
+    var_D4 = Not arg_10
+    var_D4 = arg_10 And arg_20 Or (arg_10 Xor arg_20)
+    var_D4 = (arg_10 Eqv arg_20) + (arg_10 Imp arg_20)
+    var_D4 = Null
+    var_D4 = var_D4 + 1
+    var_C4 = var_C4 + IIf(IsNull(var_D4), 1, 0)
+    Proc_0_2_4027B4 = var_C4
+End Function
+
+' 0x004029CC
+Public Function Proc_0_8_4029CC(ByVal arg_C As String) As Long ' types inferred from the code
+    Dim var_8E As Integer
+    Dim var_94 As String
+    Dim var_98 As Long
+    Dim var_9C As String
+    Dim var_A4 As Double
+    Dim var_C4 As Record_1 ' record of 32 bytes
+    Dim var_C8 As Long
+    var_8E = FreeFile
+    Open arg_C For Output As #var_8E
+    Print #var_8E, "one"; 2; "three", 4.5
+    Print #var_8E, "a", "b";
+    Print #var_8E,
+    Print #var_8E, Tab(5); "tab"; Spc(2); "spc"
+    Write #var_8E, 1, "two", 3.5
+    Write #var_8E,
+    Close #var_8E
+    Open arg_C For Input As #var_8E
+    Line Input #var_8E, var_94
+    Input #var_8E, var_98, var_9C, var_A4
+    Do Until EOF(var_8E)
+        Line Input #var_8E, var_94
+        var_C8 = var_C8 + 1
+    Loop
+    var_C8 = var_C8 + LOF(var_8E) + Loc(var_8E)
+    Close #var_8E
+    Open arg_C For Append As #var_8E
+    Print #var_8E, "more"
+    Close #var_8E
+    Open arg_C For Random As #var_8E Len = 24
+    var_C4.m_0 = 3
+    var_C4.m_4 = "rec"
+    Put #var_8E, 1, var_C4
+    Put #var_8E, , var_C4
+    Get #var_8E, 1, var_C4
+    Get #var_8E, , var_C4
+    Seek #var_8E, 1
+    var_C8 = var_C8 + Seek(var_8E) + var_C4.m_0
+    Close #var_8E
+    Open arg_C For Binary Access Read Write As #var_8E
+    Put #var_8E, 1, var_98
+    Get #var_8E, 1, var_98
+    Put #var_8E, , var_94
+    Get #var_8E, 1, var_9C
+    Close
+    Kill arg_C
+    Proc_0_8_4029CC = var_C8 + var_98
+End Function
+
+' 0x00402C20
+Public Function Proc_0_3_402C20(ByVal arg_C As Currency, ByVal arg_14 As Date) As Currency ' types inferred from the code
+    Dim var_94 As Currency
+    Dim var_9C As Date
+    Dim var_A0 As Long
+    var_94 = arg_C * 3 + 1.25@
+    var_94 = CDbl(var_94) / 4 - arg_C
+    var_94 = -var_94
+    var_9C = arg_14 + 7
+    var_9C = var_9C - 1.5
+    var_A0 = DateDiff("d", arg_14, var_9C)
+    var_9C = CDate(DateAdd("m", 1, var_9C))
+    var_A0 = var_A0 + Year(var_9C) + Month(var_9C) + Day(var_9C) + Hour(var_9C) + Minute(var_9C) + Second(var_9C)
+    var_A0 = var_A0 + Weekday(var_9C) + DatePart("q", var_9C)
+    var_9C = CDate(DateSerial(2000, 1, 2) + TimeSerial(3, 4, 5))
+    If var_9C > arg_14 Then
+        var_A0 = var_A0 + 1
+    End If
+    Proc_0_3_402C20 = var_94 + var_A0 + Int(arg_C) + Fix(arg_C)
+End Function
+
+' 0x00402E84
+Public Function Proc_0_0_402E84(ByVal arg_C As Long) As Long ' types inferred from the code
+    Dim var_8C() As Long
+    Dim var_AC(2, 3) As String
+    Dim var_B4 As Long
+    Dim var_B8 As Long
+    Dim var_BC As Long
+    Dim var_D4(5) As Variant
+    ReDim var_8C(arg_C)
+    For var_B4 = 0 To arg_C
+        var_8C(var_B4) = var_B4 * var_B4
+    Next var_B4
+    ReDim Preserve var_8C(arg_C * 2)
+    ReDim global_404024(1 To 3, arg_C)
+    For var_B4 = LBound(global_404024) To UBound(global_404024)
+        For var_B8 = LBound(global_404024, 2) To UBound(global_404024, 2)
+            global_404024(var_B4, var_B8) = var_B4 + var_B8 / 2
+        Next var_B8
+    Next var_B4
+    ReDim Preserve global_404024(1 To 3, arg_C + 1)
+    var_AC(1, 2) = "x"
+    var_AC(2, 3) = var_AC(1, 2) & "y"
+    global_40400C(3) = 7
+    global_40400C(4) = global_40400C(3) + 1
+    var_D4(0) = "v"
+    var_D4(1) = var_D4(0) & var_D4(0)
+    var_BC = UBound(var_8C) + LBound(var_8C) + UBound(var_AC, 2) + Len(var_AC(2, 3)) + global_40400C(4)
+    var_BC = var_BC + global_404024(2, 1) + Len(var_D4(1))
+    Erase var_8C
+    Erase global_404024
+    Erase global_40400C
+    Erase var_AC
+    Proc_0_0_402E84 = var_BC
+End Function
+
+' 0x00403164
+Public Function Proc_0_5_403164(ByVal arg_C As Variant, ByVal arg_1C As Double, ByVal arg_24 As String) As Double ' types inferred from the code
+    Dim var_A2 As Integer
+    Dim var_A8 As Long
+    Dim var_AC As Single
+    Dim var_B4 As Double
+    Dim var_BC As Currency
+    Dim var_C4 As Date
+    Dim var_C8 As String
+    Dim var_CA As Byte
+    Dim var_CC As Boolean
+    Dim var_DC As Variant
+    var_A2 = CInt(arg_C) + CInt(arg_1C) + CInt(arg_24)
+    var_A8 = CLng(arg_C) + CLng(arg_1C) + CLng(arg_24)
+    var_AC = CSng(arg_C) + CSng(arg_1C) + CSng(arg_24)
+    var_B4 = CDbl(arg_C) + arg_1C + CDbl(arg_24)
+    var_BC = CCur(arg_C) + arg_1C + CCur(arg_24)
+    var_C4 = CDate(arg_C) + CDate(arg_1C) + CDate("2000-01-01")
+    var_C8 = CStr(arg_C) & arg_1C & var_A2 & var_A8 & var_BC & var_C4 & var_CC
+    var_CA = CByte(arg_C) + CByte(arg_1C) + CByte(arg_24)
+    var_CC = CBool(arg_C) Or CBool(arg_1C) Or CBool(arg_24)
+    var_DC = CVar(arg_1C) + arg_24
+    var_B4 = var_B4 + Val(arg_24) + Val(var_C8) + Len(Str(arg_1C)) + Len(Str$(var_A8))
+    var_C8 = var_C8 & Hex(var_A8) & Hex$(var_A2) & Oct(var_A8) & Oct$(var_CA)
+    var_B4 = var_B4 + Fix(arg_1C) + Int(arg_1C) + Abs(arg_1C) + Abs(var_A2) + Abs(var_A8) + Sgn(arg_1C) + Sgn(var_A2)
+    var_B4 = var_B4 + Fix(arg_C) + Int(arg_C) + Abs(arg_C) + Sgn(arg_C) + CDec(arg_C)
+    var_A2 = arg_1C
+    var_A8 = var_AC
+    var_AC = var_BC
+    var_BC = var_A2
+    var_CA = var_A8
+    Proc_0_5_403164 = CDbl(var_B4 + var_A2 + var_A8 + var_AC + var_BC) + var_C4 + var_CA + Len(var_C8) + var_DC
+End Function
+
+' 0x004034F0
+Public Function Proc_0_4_4034F0(ByVal arg_C As String) As String ' types inferred from the code
+    Dim var_90 As String
+    Dim var_94() As String
+    Dim var_98 As Long
+    var_90 = Mid$(arg_C, 2, 3) & Left$(arg_C, 1) & Right$(arg_C, 2) & Mid$(arg_C, 3)
+    Mid(var_90, 1, 2) = "ZZ"
+    Mid(var_90, 2) = "y"
+    var_98 = InStr(arg_C, "b") + InStr(2, arg_C, "b") + InStr(1, arg_C, "B", 1)
+    var_98 = var_98 + InStrRev(arg_C, "b") + StrComp(arg_C, var_90) + StrComp(arg_C, var_90, 1)
+    var_90 = Replace(var_90, "Z", "z")
+    var_94 = Split("a,b,c", ",")
+    var_90 = var_90 & Join(var_94, ";") & Format(var_98, "000") & Format$(1.5, "0.00")
+    var_90 = UCase$(var_90) & LCase(var_90) & Trim$(" x ") & LTrim(" y") & RTrim$("z ")
+    var_98 = var_98 + Len(var_90) + LenB(var_90) + Asc(var_90) + AscW(var_90)
+    var_90 = var_90 & Chr$(65) & Chr(66) & ChrW$(67) & String$(3, "-") & String(2, 42) & Space$(2) & Space(1)
+    var_90 = var_90 & StrReverse("abc") & StrConv("abc", 3)
+    var_90 = var_90 & Left(arg_C, 1) & Right(arg_C, 1) & Mid(arg_C, 1, 1) & UCase(arg_C) & LCase$(arg_C) & Trim(arg_C)
+    If arg_C < var_90 Then
+        var_98 = var_98 + 1
+    End If
+    If arg_C & var_90 = var_90 & arg_C Then
+        var_98 = var_98 + 2
+    End If
+    Proc_0_4_4034F0 = var_90 & var_98
+End Function
+
+==> Project.vbp
+Type=Exe
+Module=Program; Program.bas
+Class=Item; Item.cls
+Name="Data"
+Startup="Sub Main"

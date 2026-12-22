@@ -1,0 +1,421 @@
+diff --git a/src/core/decompiler/ir.ts b/src/core/decompiler/ir.ts
+index 4007256..11e421f 100644
+--- a/src/core/decompiler/ir.ts
++++ b/src/core/decompiler/ir.ts
+@@ -19,7 +19,7 @@ export type E =
+   | { k: 'reg'; r: string }; // unknown incoming register
+ 
+ export type Stmt =
+-  | { k: 'assign'; va: number; dst: E; src: E; set?: boolean; temp?: boolean; inline?: boolean; idx?: number; useIdx?: number[]; vt?: string }
++  | { k: 'assign'; va: number; dst: E; src: E; set?: boolean; temp?: boolean; inline?: boolean; idx?: number; useIdx?: number[]; vt?: string; snap?: boolean; sn?: number }
+   | { k: 'expr'; va: number; e: E }
+   | { k: 'text'; va: number; t: string }
+   | { k: 'comment'; va: number; t: string };
+@@ -48,6 +48,22 @@ export function unref(e: E): E {
+ 
+ type AssignStmt = Extract<Stmt, { k: 'assign' }>;
+ 
++/** A 32-bit pattern as the shortest Single literal that gives the same bits. */
++export function single(bits: number): E {
++  const dv = new DataView(new ArrayBuffer(4));
++  dv.setInt32(0, bits | 0, true);
++  const v = dv.getFloat32(0, true);
++  for (const n of [6, 7, 8, 9]) { const t = Number(v.toPrecision(n)); if (Math.fround(t) === v) return { k: 'f', v: t }; }
++  return { k: 'f', v };
++}
++export function double(lo: number, hi: number): number {
++  const dv = new DataView(new ArrayBuffer(8));
++  dv.setInt32(0, lo | 0, true); dv.setInt32(4, hi | 0, true);
++  return dv.getFloat64(0, true);
++}
++/** Marks the upper half of a value that a register pair holds. */
++export const HIGH: E = RAW('@high');
++
+ export function quote(s: string): string {
+   let out = '';
+   let inStr = false;
+diff --git a/src/core/decompiler/native.ts b/src/core/decompiler/native.ts
+index 63f31cb..e9613dd 100644
+--- a/src/core/decompiler/native.ts
++++ b/src/core/decompiler/native.ts
+@@ -15,7 +15,7 @@ import { declareLocals, inferLocalTypes } from './types';
+ import { disassembleFunction, symbolName } from '../analysis/analysis';
+ import type { Insn, Operand } from '../x86/decoder';
+ import { hex } from '../pe/pe';
+-import { C, CALL, E, RAW, S, Stmt, V, isPure, negate, printE, trimArgs, unref, walkE } from './ir';
++import { C, CALL, E, HIGH, RAW, S, Stmt, V, double, isPure, negate, printE, single, trimArgs, unref, walkE } from './ir';
+ import { runtimeCall, RtCtx } from './runtime';
+ import { arrayElement } from './linear';
+ import { INTERFACES_BY_GUID, lookupMember, IfaceInfo, VB_CLASSES_BY_NAME, KnownClass } from '../data/vbclasses';
+@@ -440,7 +440,11 @@ export class NativeDecompiler {
+     return { k: 'm', base: addr, off: 0, sz };
+   }
+ 
+-  private emit(st: Stmt) { st as AssignStmt; (st as { idx?: number }).idx = this.stmts.length; this.stmts.push(st); this.cur.push(st); }
++  /** The statement the compiler numbered last (procedures with Resume, line numbers or On Error Resume Next). */
++  stmtNo = 0;
++  blockSn = new Map<number, number>();
++  numbered = false;
++  private emit(st: Stmt) { if (st.k === 'assign') st.sn = this.stmtNo; st as AssignStmt; (st as { idx?: number }).idx = this.stmts.length; this.stmts.push(st); this.cur.push(st); }
+   cur: Stmt[] = [];
+ 
+   /** Store a value at an address; emits an assignment for variables. Returns the stored value reference. */
+@@ -449,6 +453,7 @@ export class NativeDecompiler {
+     if (a.k === 'sp') {
+       const o = a.o;
+       // argument staging area below the locals: no statement
++      if (value === HIGH) { st.slots.set(o, value); return value; }
+       if (o < this.localsBottom || opts.silent) { st.slots.set(o, value); return value; }
+       if (o === 4 && this.isObjMethod) return value; // Me adjustments
+       const uv = unref(value);
+@@ -457,18 +462,49 @@ export class NativeDecompiler {
+       if (this.inPrologue && uv.k === 'c' && uv.v === 0) { st.slots.set(o, ZERO_INIT); return value; } // zero-initialisation
+       const dst = this.slotE(o);
+       const s: AssignStmt = { k: 'assign', va, dst, src: value, set: opts.set, vt: opts.vt };
+-      this.emit(s);
+       const ref: E = { k: 'ref', def: s };
++      this.overwrite(st, dst, value, ref, va, o);
++      this.emit(s);
+       st.slots.set(o, ref);
+-      // registers holding the very same value now alias the variable
+-      for (const r of Object.keys(st.regs)) if (st.regs[r] === value) st.regs[r] = ref;
+       return ref;
+     }
++    if (value === HIGH) return value; // the store of the lower half covers it
+     if (a.k === 'raw' && a.t.startsWith('fs:')) return value; // SEH frame manipulation
+     const dst = this.lv(addr, opts.sz ?? 4);
+     const s: AssignStmt = { k: 'assign', va, dst, src: value, set: opts.set, vt: opts.vt };
++    const ref: E = { k: 'ref', def: s };
++    this.overwrite(st, dst, value, ref, va);
+     this.emit(s);
+-    return { k: 'ref', def: s };
++    return ref;
++  }
++
++  /** Before a variable changes: registers that hold the new value follow it, values that were
++   *  computed from its old content are kept in a temporary (dropped later when nothing reads it). */
++  private overwrite(st: State, dst: E, value: E, ref: E, va: number, slot?: number) {
++    const name = printE(dst);
++    const stale = (e: E) => {
++      let hit = false;
++      walkE(e, x => { if (hit) return; if (x.k === 'ref') hit = !x.def.k || (!(x.def as AssignStmt).temp && printE((x.def as AssignStmt).dst) === name); else if (x.k === 'v' || x.k === 'm') hit = printE(x) === name; });
++      return hit;
++    };
++    const kept = new Map<E, E>();
++    const pointer = (e: E) => slot === undefined && e.k === 'v' && !!e.slot; // ByRef parameter: the register holds its address
++    const atom = isAtom(unref(value));
++    const next = (e: E): E => {
++      if (e === value && !atom) return ref;
++      if (e === value && slot !== undefined) return ref;
++      if (e.k === 'sp' || e.k === 'c' || pointer(e) || !stale(e)) return e;
++      let t = kept.get(e);
++      if (!t) {
++        const s: AssignStmt = { k: 'assign', va, dst: V('__tmp'), src: e, temp: true, snap: true };
++        this.emit(s);
++        kept.set(e, t = { k: 'ref', def: s });
++      }
++      return t;
++    };
++    for (const r of Object.keys(st.regs)) { const v = st.regs[r]; if (v) st.regs[r] = next(v); }
++    st.fpu = st.fpu.map(v => v && next(v));
++    for (const [o, v] of st.slots) if (o < this.localsBottom && v !== ZERO_INIT) { const t = stale(v) ? next(v) : v; if (t !== v) st.slots.set(o, t); }
+   }
+ 
+   /** Interface (typelib) for an object expression, from the HRESULT check IID or context. */
+@@ -650,6 +686,10 @@ export class NativeDecompiler {
+     return this.slotE(o);
+   }
+ 
++  /** A result that a test reads directly; it stays a statement when something else reads it too. */
++  private consume(d: Stmt) { if (d.k === 'assign') this.tested.add(d); }
++  private tested = new Set<Stmt>();
++
+   private setFlagsRes(st: State, e: E) { st.flags = { k: 'res', a: e }; }
+ 
+   private execBlock(b: Block, st: State) {
+@@ -698,6 +738,7 @@ export class NativeDecompiler {
+           if (REG32[ops[0].r!] === 'ebp' && this.ebpFrame) return;
+           this.writeReg(st, ops[0].r!, v);
+         } else if (ops[0].t === 'm') {
++          if (this.numbered && ops[0].base === 'ebp' && !ops[0].idx && ops[0].disp === -4 && ops[1].t === 'i') { this.stmtNo = ops[1].v!; return; }
+           this.store(this.addrOf(ops[0], st), v, st, i.va, { sz: ops[0].sz });
+         }
+         return;
+@@ -860,7 +901,7 @@ export class NativeDecompiler {
+       }
+       if (op.t === 'm' && op.sz === 4 && !int) {
+         const a = unref(this.addrOf(op, st));
+-        if (a.k === 'c' && this.an.img.isMapped(a.v) && !this.an.globals.has(a.v)) return { k: 'f', v: this.an.img.f32(a.v) };
++        if (a.k === 'c' && this.an.img.isMapped(a.v) && !this.an.globals.has(a.v)) return single(this.an.img.u32(a.v));
+       }
+       return this.val(op, st);
+     };
+@@ -928,7 +969,7 @@ export class NativeDecompiler {
+       if (same && f.sz === 2 && (cc === 'e' || cc === 'z' || cc === 'ne' || cc === 'nz')) {
+         const u = unref(a);
+         if (u.k === 'call' || u.k === 'mc' || (u.k === 'v')) {
+-          if (a.k === 'ref') this.consumed.add(a.def);
++          if (a.k === 'ref') this.consume(a.def);
+           return cc === 'ne' || cc === 'nz' ? a : negate(a);
+         }
+       }
+@@ -976,7 +1017,7 @@ export class NativeDecompiler {
+   /** Comparisons against 0 of comparator/boolean results become direct relations. */
+   simplifyCmp(op: string, a: E, b: E): E {
+     const ua = unref(a), ub = unref(b);
+-    if (a.k === 'ref' && ((ua.k === 'call' && (ua.cmp0 || ua.bool)) || (ua.k === 'b' && ['=', '<>', '<', '>', '<=', '>=', 'Is', 'Like'].includes(ua.op))) && ub.k === 'c' && ub.v === 0) this.consumed.add(a.def);
++    if (a.k === 'ref' && ((ua.k === 'call' && (ua.cmp0 || ua.bool)) || (ua.k === 'b' && ['=', '<>', '<', '>', '<=', '>=', 'Is', 'Like'].includes(ua.op))) && ub.k === 'c' && ub.v === 0) this.consume(a.def);
+     if (ub.k === 'c' && ub.v === 0 && ua.k === 'call') {
+       if (ua.cmp0 && (op === '=' || op === '<>')) {
+         // comparator: 0 means equal
+@@ -1278,10 +1319,14 @@ export class NativeDecompiler {
+     // pass 1: register values at block exits; pass 2: final statements
+     let exitRegs = new Map<number, Record<string, E | undefined>>();
+     const regVarNeeded = new Map<number, Set<string>>(); // pred block -> registers to materialize at its end
+-    for (let pass = 0; pass < 4; pass++) {
+-      const final = pass === 3;
+-      this.stmts = []; this.retVals = []; this.blockStmts.clear(); this.blockCond.clear(); this.consumed.clear();
++    let shape = '', stable = false;
++    this.numbered = !!this.fc.record && (this.fc.record.flags & 0x60) !== 0;
++    for (let pass = 0, final = false; !final; pass++) {
++      final = pass >= 3 && (stable || pass >= 12);
++      this.stmts = []; this.retVals = []; this.blockStmts.clear(); this.blockCond.clear(); this.consumed.clear(); this.tested.clear();
+       const newExit = new Map<number, Record<string, E | undefined>>();
++      this.stmtNo = 0;
++      const raw = new Map<number, Record<string, E | undefined>>(); // before the register variables are written
+       const exitFull = new Map<number, State>();
+       for (const start of order) {
+         const b = this.blocks.get(start)!;
+@@ -1296,7 +1341,7 @@ export class NativeDecompiler {
+           st = { regs: { ...ps.regs }, fcmp: ps.fcmp, esp: ps.esp, slots: new Map(ps.slots), fpu: [...ps.fpu], flags: { ...ps.flags }, pushes: [...ps.pushes] };
+         } else {
+           const lookup = new Map([...exitRegs, ...newExit]);
+-          st.regs = this.entryRegs(start, lookup, liveIn, final, regVarNeeded);
++          st.regs = this.entryRegs(start, lookup, liveIn, pass > 0, regVarNeeded);
+         }
+         this.cur = [];
+         this.inPrologue = start === this.f.va;
+@@ -1317,22 +1362,16 @@ export class NativeDecompiler {
+           else if (succ.length === 2) { cond = this.condition(cc, st); this.blockCond.set(start, { cond, taken, fall }); }
+         }
+         // materialize register variables needed by successors
+-        if (final) {
+-          for (const r of regVarNeeded.get(start) ?? []) {
+-            const v = st.regs[r];
+-            if (!v) continue;
+-            const u = unref(v);
+-            if (u.k === 'v' && u.n === `reg_${r}`) continue;
+-            this.cur.push({ k: 'assign', va: last?.va ?? start, dst: V(`reg_${r}`), src: v, idx: this.stmts.length } as AssignStmt);
+-            this.stmts.push(this.cur[this.cur.length - 1]);
+-          }
+-        }
++        raw.set(start, { ...st.regs });
++        this.materialise(regVarNeeded.get(start) ?? new Set(), st, last?.va ?? start, start);
+         this.blockStmts.set(start, this.cur);
++        this.blockSn.set(start, this.stmtNo);
+         newExit.set(start, { ...st.regs });
+         exitFull.set(start, st);
+         this.exitSlots.set(start, st.slots);
+       }
+       if (!final) {
++        const now = [...newExit].map(([b, regs]) => b + ':' + Object.keys(regs).map(r => { const v = regs[r]; const p = v && this.propagatable(v); return p ? r + '=' + printE(p) : ''; }).join(',')).join(';');
+         exitRegs = newExit;
+         regVarNeeded.clear();
+         // decide which registers need variables
+@@ -1341,17 +1380,19 @@ export class NativeDecompiler {
+           if (!live) continue;
+           const preds = this.predsOf(blk);
+           if (preds.length === 1 && (this.succ.get(preds[0]) ?? []).length === 1) continue;
+-          const merged = this.entryRegs(blk, exitRegs, liveIn, false, new Map());
++          const merged = this.entryRegs(blk, raw, liveIn, false, new Map());
+           for (const r of live) {
+-            const vals = preds.map(p => exitRegs.get(p)?.[r]);
++            const vals = preds.map(p => raw.get(p)?.[r]);
+             const same = merged[r] !== undefined;
+-            if (!same && vals.some(v => v)) for (const p of preds) {
++            if (!same && vals.some(v => v && v !== STATUS)) for (const p of preds) {
+               const set = regVarNeeded.get(p) ?? new Set<string>();
+               set.add(r);
+               regVarNeeded.set(p, set);
+             }
+           }
+         }
++        const full = now + '|' + [...regVarNeeded].map(([p, set]) => p + ':' + [...set].sort().join()).sort().join(';');
++        stable = full === shape; shape = full;
+       }
+     }
+     this.detectReturn();
+@@ -1381,8 +1422,69 @@ export class NativeDecompiler {
+     return this.predCache.get(b) ?? [];
+   }
+ 
++  /** Assign the registers later blocks read. All of them change at once, so a value is
++   *  written before the register it was computed from. */
++  private materialise(regs: Set<string>, st: State, va: number, start: number) {
++    const name = (r: string) => `reg_${r}`;
++    const todo = new Map<string, E>();
++    for (const r of regs) {
++      const v = st.regs[r], u = v && unref(v);
++      if (!v || !u || u === STATUS || u === HIGH || (u.k === 'v' && u.n === name(r) && !(v.k === 'ref' && (v.def as AssignStmt).snap))) continue;
++      todo.set(r, v);
++    }
++    const put = (dst: E, src: E) => { const s: AssignStmt = { k: 'assign', va, dst, src, idx: this.stmts.length, sn: this.stmtNo }; this.stmts.push(s); this.cur.push(s); };
++    const reads = (e: E, n: string): boolean => { let hit = false; walkE(e, x => { if (x.k === 'v' && x.n === n) hit = true; else if (x.k === 'ref' && !hit) { const d = x.def as AssignStmt; if (d.dst.k === 'v' && d.dst.n === n) hit = true; else if (d.temp && !d.snap) hit = reads(d.src, n); } }); return hit; };
++    const swap = (e: E, f: (x: E) => E | undefined): E => {
++      const h = f(e);
++      if (h) return h;
++      switch (e.k) {
++        case 'a': return { ...e, e: swap(e.e, f) };
++        case 'u': return { ...e, e: swap(e.e, f) };
++        case 'm': return { ...e, base: swap(e.base, f) };
++        case 'b': return { ...e, l: swap(e.l, f), r: swap(e.r, f) };
++        case 'call': return { ...e, args: e.args.map(a => swap(a, f)) };
++        case 'mc': return { ...e, o: swap(e.o, f), args: e.args.map(a => swap(a, f)) };
++      }
++      return e;
++    };
++    const c = this.blockCond.get(start);
++    // the condition is printed after the assignments: use the new names there
++    const news = new Map<E, E>();
++    for (const [r, v] of todo) if (!isAtom(unref(v))) news.set(v, V(name(r)));
++    const olds = new Map<string, E>();
++    const old = (r: string) => { let t = olds.get(r); if (!t) { t = V(`tmp${++this.tmpCounter}`); olds.set(r, t); put(t, V(name(r))); } return t; };
++    let cond = c && swap(c.cond, x => news.get(x));
++    if (cond) {
++      const fresh = new Set(news.values());
++      cond = swap(cond, x => fresh.has(x) ? x : x.k === 'v' && x.n.startsWith('reg_') && todo.has(x.n.slice(4)) ? old(x.n.slice(4)) : undefined);
++      this.blockCond.set(start, { ...c!, cond });
++    }
++    const written = [...todo.keys()];
++    while (todo.size) {
++      let r = [...todo.keys()].find(q => ![...todo].some(([o, v]) => o !== q && reads(v, name(q))));
++      if (!r) {
++        r = [...todo.keys()][0];
++        const n = name(r), t = old(r);
++        for (const [q, v] of todo) if (q !== r) todo.set(q, swap(v, x => x.k === 'v' && x.n === n ? t : undefined));
++      }
++      const v = todo.get(r)!;
++      for (const q of Object.keys(st.regs)) {
++        const w = st.regs[q];
++        if (q === r || !w || todo.has(q) || w.k === 'sp' || !reads(w, name(r))) continue;
++        const s: AssignStmt = { k: 'assign', va, dst: V('__tmp'), src: w, temp: true, snap: true };
++        this.emit(s);
++        st.regs[q] = { k: 'ref', def: s };
++      }
++      put(V(name(r)), v);
++      todo.delete(r);
++    }
++    for (const r of written) { const v = st.regs[r]; if (v && !isAtom(unref(v))) st.regs[r] = V(name(r)); }
++  }
++
+   /** A register value that can be carried into another block, or undefined. */
+   propagatable(v: E): E | undefined {
++    if (v.k === 'ref' && (v.def as AssignStmt).snap) return undefined;
++    if (v === STATUS) return undefined;
+     if (v.k === 'ref' && !(v.def as AssignStmt).temp && (v.def as AssignStmt).dst.k === 'v') return (v.def as AssignStmt).dst;
+     const u = unref(v);
+     if ((u.k === 'raw' && u.t.startsWith('@import:')) || u.k === 'v' || u.k === 'c' || (u.k === 'm' && isPure(u) && unref(u.base).k === 'v')) return u;
+@@ -1390,14 +1492,17 @@ export class NativeDecompiler {
+   }
+ 
+   exitSlots = new Map<number, Map<number, E>>();
+-  private entryRegs(b: number, exits: Map<number, Record<string, E | undefined>>, liveIn: Map<number, Set<string>>, final: boolean,
++  private entryRegs(b: number, exits: Map<number, Record<string, E | undefined>>, liveIn: Map<number, Set<string>>, named: boolean,
+     regVarNeeded: Map<number, Set<string>>): Record<string, E | undefined> {
+     const preds = this.predsOf(b);
+     const out: Record<string, E | undefined> = {};
+     if (!preds.length) return out;
+     const live = liveIn.get(b) ?? new Set<string>();
+     for (const r of ['eax', 'ebx', 'ecx', 'edx', 'esi', 'edi', ...(this.ebpFrame ? [] : ['ebp'])]) {
+-      const vals = preds.map(p => exits.get(p)?.[r]);
++      // blocks not reached yet (loops, first pass) do not count; later passes check them
++      const done = preds.filter(p => exits.has(p));
++      const vals = done.map(p => exits.get(p)?.[r]);
++      if (vals.includes(HIGH) && vals.every(v => !v || v === HIGH || (unref(v).k === 'c' && [0, -1].includes((unref(v) as { v: number }).v)))) { out[r] = HIGH; continue; }
+       const props = vals.map(v => (v ? this.propagatable(v) : undefined));
+       // a register equal (in some predecessor) to the current content of the variable it aliases elsewhere
+       const varCand = props.find(x => x && x.k === 'v' && x.slot);
+@@ -1405,20 +1510,20 @@ export class NativeDecompiler {
+         const o = Number(varCand.slot!.slice(5));
+         props.forEach((x, k) => {
+           if (!x || printE(x) === printE(varCand)) return;
+-          const slotV = this.exitSlots.get(preds[k])?.get(o);
++          const slotV = this.exitSlots.get(done[k])?.get(o);
+           if (slotV && printE(unref(slotV)) === printE(unref(x))) props[k] = varCand;
+         });
+       }
+-      if (props.every(x => x !== undefined) && props.every(x => printE(x!) === printE(props[0]!))) { out[r] = props[0]; continue; }
++      if (props.length && props.every(x => x !== undefined) && props.every(x => printE(x!) === printE(props[0]!))) { out[r] = props[0]; continue; }
+       const known = props.filter(x => x !== undefined) as E[];
+       // import pointers cached in registers: the compiler guarantees the value on every path that calls it
+       if (known.length && known.every(x => { const u = unref(x); return u.k === 'raw' && u.t.startsWith('@import:') && printE(x) === printE(known[0]); })) { out[r] = known[0]; continue; }
+       // stable values survive even when unknown on a back edge (pass 1)
+-      if (!final && known.length && known.every(x => printE(x) === printE(known[0])) && vals.some(v => v === undefined)) {
++      if (!named && known.length && known.every(x => printE(x) === printE(known[0])) && vals.some(v => v === undefined)) {
+         const u = unref(known[0]);
+         if ((u.k === 'raw' && u.t.startsWith('@import:')) || (u.k === 'v' && u.n === 'Me')) { out[r] = known[0]; continue; }
+       }
+-      if (final && live.has(r) && preds.some(p => regVarNeeded.get(p)?.has(r))) out[r] = V(`reg_${r}`);
++      if (named && live.has(r) && preds.some(p => regVarNeeded.get(p)?.has(r))) out[r] = V(`reg_${r}`);
+     }
+     return out;
+   }
+@@ -1533,6 +1638,21 @@ export class NativeDecompiler {
+ 
+   // --- post processing: temp inlining ------------------------------------------------
+   private postProcess() {
++    // values kept from before a change of their variable: only those that are read stay
++    for (let changed = true; changed;) {
++      changed = false;
++      const read = new Set<Stmt>();
++      const visit = (e: E) => walkE(e, x => { if (x.k === 'ref' && !read.has(x.def)) read.add(x.def); });
++      for (const s of this.stmts) { if (s.k === 'assign') { visit(s.src); visit(s.dst); } else if (s.k === 'expr') visit(s.e); }
++      for (const [, l] of this.blockCond) if (l) visit(l.cond);
++      const drop = new Set(this.stmts.filter(s => s.k === 'assign' && s.snap && !read.has(s)));
++      if (drop.size) {
++        changed = true;
++        for (const [b, l] of this.blockStmts) this.blockStmts.set(b, l.filter(s => !drop.has(s)));
++        this.stmts = this.stmts.filter(s => !drop.has(s));
++      }
++    }
++    for (const s of this.stmts) if (s.k === 'assign' && s.snap) { s.dst = V(`tmp${++this.tmpCounter}`); s.temp = false; }
+     const uses = new Map<AssignStmt, number[]>();
+     const owner = new Map<Stmt, number>();
+     this.stmts.forEach((s, ix) => owner.set(s, ix));
+@@ -1554,7 +1674,9 @@ export class NativeDecompiler {
+         if (x.k === 'ref') { const d = x.def as AssignStmt; const l = direct.get(d); if (l) l.push(ix); else direct.set(d, [ix]); }
+       });
+     });
+-    for (const [, l] of this.blockCond) if (l) walkE(l.cond, x => {
++    const condSn = new Map<AssignStmt, number>();
++    for (const [b, l] of this.blockCond) if (l) walkE(l.cond, x => {
++      if (x.k === 'ref') condSn.set(x.def as AssignStmt, this.blockSn.get(b) ?? 0);
+       if (x.k === 'ref') { const d = x.def as AssignStmt; const li = direct.get(d); if (li) li.push(Infinity); else direct.set(d, [Infinity]); }
+     });
+     void collect; void uses;
+@@ -1568,9 +1690,14 @@ export class NativeDecompiler {
+     for (const [, l] of this.blockCond) if (l) countNames(l.cond);
+     for (const s of this.stmts) {
+       if (s.k !== 'assign') continue;
+-      if (this.consumed.has(s)) { s.inline = true; continue; }
++      if (s.snap) continue;
+       const u = direct.get(s) ?? [];
++      const named = s.dst.k === 'v' && !!byName.get(s.dst.n);
++      if (this.consumed.has(s) || (this.tested.has(s) && (s.temp || (isLocal(s.dst) && u.length <= 1 && !named)))) { s.inline = true; continue; }
+       const isTempSlot = s.dst.k === 'v' && !!s.dst.slot && this.freedSlots.has(Number(s.dst.slot.slice(5)));
++      // a numbered statement ends here: the variable is one of the source
++      const sn = u.length === 1 ? (u[0] === Infinity ? condSn.get(s) : (this.stmts[u[0]] as AssignStmt).sn) : undefined;
++      if (this.numbered && !s.temp && !isTempSlot && sn !== undefined && sn !== s.sn) continue;
+       if (u.length === 1 && (s.temp || (isLocal(s.dst) && (isTempSlot || !byName.get((s.dst as { n: string }).n))))) {
+         s.inline = true;
+       } else if (u.length > 1 && s.temp) {
+@@ -2192,6 +2319,9 @@ export class NativeDecompiler {
+   }
+ }
+ 
++/** A constant or a plain name: as readable as the variable it is copied to. */
++function isAtom(e: E) { return e.k === 'c' || e.k === 'f' || e.k === 's' || e.k === 'v' || e.k === 'raw' || e.k === 'reg'; }
++
+ function unrefOnceForStmt(e: E): E { return e; }
+ 
+ function isBoolE(e: E): boolean {

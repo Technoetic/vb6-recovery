@@ -1,0 +1,514 @@
+==> Program.bas
+Attribute VB_Name = "Program"
+' Recovered for static review. Signatures, types and behavior require validation.
+Private Type Record_1 ' 8 bytes, only the fields that the code uses
+    m_0 As Long
+    m_4 As Long
+End Type
+Public global_404008 As String
+
+' 0x00401818
+Public Function Proc_0_15_401818(ByVal arg_C As Long) As Long ' types inferred from the code
+    On Error GoTo Label_401830
+    Proc_0_15_401818 = 100 \ arg_C
+    Exit Function
+Label_401830:
+    arg_C = 1
+    Resume
+End Function
+
+' 0x00401874
+Public Function Proc_0_19_401874() As Long ' types inferred from the code
+    On Error GoTo Label_401880
+    Proc_0_19_401874 = Proc_0_20_401F98
+    Exit Function
+Label_401880:
+    Proc_0_19_401874 = Err.Number
+End Function
+
+' 0x004018D4
+Public Function Proc_0_12_4018D4(ByVal arg_C As Long) As Long ' types inferred from the code
+    Dim var_8C As Long
+    var_8C = arg_C
+    GoSub Label_4018ED
+    GoSub Label_4018ED
+    GoSub Label_4018FB
+    Proc_0_12_4018D4 = var_8C
+    Exit Function
+Label_4018ED:
+    var_8C = var_8C * 2
+    Return
+Label_4018FB:
+    var_8C = var_8C + 1
+    GoSub Label_4018ED
+    If var_8C > 1000 Then
+        Return
+    End If
+    var_8C = var_8C + 1
+    Return
+End Function
+
+' 0x00401958
+Public Function Proc_0_6_401958(ByVal arg_C As Date) As Long ' types inferred from the code
+    Dim var_90 As Date
+    Dim var_94 As Long
+    Dim var_9C As Date
+    For var_90 = arg_C To arg_C + 10
+        var_94 = var_94 + 1
+    Next var_90
+    var_9C = #1/1/1900 12:00:00 PM#
+    For var_90 = arg_C + 10 To arg_C Step -var_9C
+        var_94 = var_94 + 1
+    Next var_90
+    Proc_0_6_401958 = var_94
+End Function
+
+' 0x004019F4
+Public Function Proc_0_13_4019F4(ByVal arg_C As Integer) As Long ' types inferred from the code
+    Dim var_8C As Long
+    On arg_C GoSub Label_401A4A, Label_401A54, Label_401A5E
+    On arg_C GoTo Label_401A19, Label_401A28, Label_401A37
+    var_8C = -1
+    GoTo Label_401A43
+Label_401A19:
+    var_8C = var_8C + 10
+    GoTo Label_401A43
+Label_401A28:
+    var_8C = var_8C + 20
+    GoTo Label_401A43
+Label_401A37:
+    var_8C = var_8C + 30
+Label_401A43:
+    Proc_0_13_4019F4 = var_8C
+    Exit Function
+Label_401A4A:
+    var_8C = 1
+    Return
+Label_401A54:
+    var_8C = 2
+    Return
+Label_401A5E:
+    var_8C = 3
+    Return
+End Function
+
+' 0x00401A9C
+Public Function Proc_0_4_401A9C(ByVal arg_C As Currency) As Currency ' types inferred from the code
+    Dim var_94 As Currency
+    Dim var_9C As Currency
+    Dim var_A4 As Currency
+    For var_94 = 1 To arg_C
+        var_9C = var_9C + var_94
+    Next var_94
+    For var_94 = arg_C To 1 Step -1
+        var_9C = var_9C - var_94
+    Next var_94
+    var_A4 = 0.5@
+    For var_94 = 0 To arg_C Step var_A4
+        var_9C = var_9C + var_94
+    Next var_94
+    Proc_0_4_401A9C = var_9C
+End Function
+
+' 0x00401B48
+Public Function Proc_0_17_401B48(ByVal arg_C As Long) As Long ' types inferred from the code
+    Dim var_8C As Long
+    On Error Resume Next
+    var_8C = 10 \ arg_C
+    If Err.Number <> 0 Then
+        var_8C = -Err.Number
+        Err.Clear
+    End If
+    On Error GoTo 0
+    Proc_0_17_401B48 = var_8C
+End Function
+
+' 0x00401BFC
+Public Function Proc_0_3_401BFC(ByVal arg_C As Double) As Double ' types inferred from the code
+    Dim var_94 As Double ' or Date
+    Dim var_9C As Double
+    Dim var_A4 As Double
+    For var_94 = 1 To arg_C
+        var_9C = var_9C + var_94
+    Next var_94
+    For var_94 = arg_C To 1 Step -1.5
+        var_9C = var_9C - var_94
+    Next var_94
+    var_A4 = 0.125
+    For var_94 = 0 To arg_C Step var_A4
+        var_9C = var_9C + var_94
+    Next var_94
+    Proc_0_3_401BFC = var_9C
+End Function
+
+' 0x00401CB0
+Public Function Proc_0_2_401CB0(ByVal arg_C As Single) As Single ' types inferred from the code
+    Dim var_8C As Single
+    Dim var_90 As Single
+    Dim var_94 As Single
+    For var_8C = 0 To arg_C
+        var_90 = var_90 + var_8C
+    Next var_8C
+    For var_8C = arg_C To 0 Step -0.5
+        var_90 = var_90 - var_8C
+    Next var_8C
+    var_94 = 0.25
+    For var_8C = 0 To arg_C Step var_94
+        var_90 = var_90 + var_8C
+    Next var_8C
+    Proc_0_2_401CB0 = var_90
+End Function
+
+' 0x00401D64
+Public Function Proc_0_14_401D64(ByVal arg_C As Long) As Long ' types inferred from the code
+    Dim var_8C As Long
+    On Error GoTo Label_401D92
+    var_8C = 100 \ arg_C
+    var_8C = var_8C + 1
+    Proc_0_14_401D64 = var_8C
+    Exit Function
+Label_401D92:
+    global_404008 = global_404008 & Err.Description
+    var_8C = Err.Number
+    Resume Next
+End Function
+
+' 0x00401E1C
+Public Function Proc_0_5_401E1C(ByVal arg_C As Byte) As Long ' types inferred from the code
+    Dim var_8A As Byte
+    Dim var_90 As Long
+    Dim var_92 As Byte
+    For var_8A = 0 To arg_C
+        var_90 = var_90 + var_8A
+    Next var_8A
+    For var_8A = 0 To arg_C Step 5
+        var_90 = var_90 + var_8A
+    Next var_8A
+    var_92 = 7
+    For var_8A = 1 To arg_C Step var_92
+        var_90 = var_90 + var_8A
+    Next var_8A
+    Proc_0_5_401E1C = var_90
+End Function
+
+' 0x00401ED8
+Public Function Proc_0_1_401ED8(ByVal arg_C As Long) As Long ' types inferred from the code; arg_C: Long not proven
+    Dim var_8C As Long
+    Dim var_90 As Long
+    Dim var_94 As Long
+    For var_8C = 1 To arg_C
+        var_90 = var_90 + var_8C
+    Next var_8C
+    For var_8C = arg_C To 1 Step -1
+        var_90 = var_90 - var_8C
+    Next var_8C
+    var_94 = -3
+    For var_8C = arg_C To 0 Step var_94
+        If var_8C < 2 Then
+            Exit For
+        End If
+        var_90 = var_90 + var_8C
+    Next var_8C
+    Proc_0_1_401ED8 = var_90
+End Function
+
+' 0x00401F98
+Public Function Proc_0_20_401F98() ' result of 4 bytes, type not recorded
+    Dim var_110 As Long
+    On Error GoTo Label_401FCB
+    Err.Raise 11
+    Exit Function
+Label_401FCB:
+    var_110 = Err.Number
+    On Error GoTo 0
+    Err.Raise var_110
+End Function
+
+' 0x0040205C
+Public Function Proc_0_0_40205C(ByVal arg_C As Integer) As Integer ' types inferred from the code
+    Dim var_88 As Integer
+    Dim var_8A As Integer
+    Dim var_8C As Integer
+    For var_88 = 1 To arg_C
+        var_8A = var_8A + var_88
+    Next var_88
+    For var_88 = arg_C To 1 Step -1
+        var_8A = var_8A - var_88
+    Next var_88
+    For var_88 = 0 To 20 Step 3
+        var_8A = var_8A + 1
+    Next var_88
+    var_8C = 2
+    For var_88 = 0 To arg_C Step var_8C
+        If var_88 > 10 Then
+            Exit For
+        End If
+        var_8A = var_8A + var_88
+    Next var_88
+    Proc_0_0_40205C = var_8A
+End Function
+
+' 0x0040212C
+Public Function Proc_0_9_40212C(ByVal arg_C As Long) As Long ' types inferred from the code
+    Dim var_8C As Long
+    Dim var_90 As Long
+    Do While var_8C < arg_C
+        var_8C = var_8C + 1
+    Loop
+    Do While var_8C <> 0
+        var_8C = var_8C - 1
+    Loop
+    Do
+        var_8C = var_8C + 2
+    Loop While var_8C < arg_C
+    Do
+        var_8C = var_8C - 1
+    Loop While var_8C > 0
+    Do
+        var_90 = var_90 + 1
+        If var_90 >= arg_C Then
+            Exit Do
+        End If
+    Loop
+    Do While var_90 > 0
+        var_90 = var_90 - 3
+    Loop
+    Proc_0_9_40212C = var_90 + var_8C
+End Function
+
+' 0x00402200
+Public Function Proc_0_18_402200(ByVal arg_C As Long) As Long ' types inferred from the code
+    Dim var_8C As Long
+    10 On Error GoTo Label_402267
+    20 var_8C = 10 \ arg_C
+    30 If var_8C > 5 Then
+        Error 5
+    End If
+    40 Err.Raise 6
+    50 Proc_0_18_402200 = var_8C
+    60 Exit Function
+Label_402267:
+    Proc_0_18_402200 = Erl
+End Function
+
+' 0x004022D4
+Public Function Proc_0_16_4022D4() As Long ' types inferred from the code
+    Dim var_8C As Long
+    On Error GoTo Label_402340
+    Err.Raise -2147220991, "Flow", "raised", "help.hlp", 42
+    var_8C = 1
+Label_402328:
+    Err.Clear
+    Proc_0_16_4022D4 = var_8C
+    Exit Function
+Label_402340:
+    var_8C = Err.Number - -2147221504
+    Resume Label_402328
+End Function
+
+' 0x004023AC
+Public Function Proc_0_23_4023AC(ByVal arg_C As Long, ByVal arg_10 As Boolean, ByVal arg_14 As String) As Long ' types inferred from the code
+    Dim var_90 As Long
+    If arg_C > 0 And arg_10 Then
+        var_90 = 1
+    Else
+        var_90 = 2
+    End If
+    If arg_C < 0 Or Not arg_10 Then
+        var_90 = var_90 + 10
+    End If
+    If arg_C = 3 Xor arg_10 Then
+        var_90 = var_90 + 100
+    End If
+    If arg_14 = "x" Then
+        var_90 = var_90 + 1000
+    ElseIf arg_14 <> "y" Then
+        var_90 = var_90 + 2000
+    Else
+        var_90 = var_90 + 3000
+    End If
+    Proc_0_23_4023AC = var_90
+End Function
+
+' 0x0040248C
+Public Function Proc_0_7_40248C(ByVal arg_10 As Variant) As Variant ' types inferred from the code
+    Dim var_B4 As Variant
+    Dim var_C4 As Variant
+    Dim var_D4 As Variant
+    var_C4 = 0
+    For var_B4 = 1 To arg_10
+        var_C4 = var_C4 + var_B4
+    Next var_B4
+    For var_B4 = arg_10 To 1 Step -1
+        var_C4 = var_C4 - var_B4
+    Next var_B4
+    var_D4 = 0.5
+    For var_B4 = 0 To arg_10 Step var_D4
+        If var_B4 > 3 Then
+            Exit For
+        End If
+        var_C4 = var_C4 + var_B4
+    Next var_B4
+    Proc_0_7_40248C = var_C4
+End Function
+
+' 0x004025A8
+Public Function Proc_0_11_4025A8(ByVal arg_C As Double, ByVal arg_14 As Long, ByVal arg_18 As Currency) As Long ' types inferred from the code; arg_C: Double or Date
+    Dim var_8C As Long
+    Select Case arg_C
+        Case 0.5
+            var_8C = 1
+        Case 1 To 2.5
+            var_8C = 2
+        Case Is > 1000
+            var_8C = 3
+    End Select
+    Select Case arg_14
+        Case 1 To 10
+            var_8C = var_8C + 10
+        Case 11, 12
+            var_8C = var_8C + 20
+        Case Else
+            var_8C = var_8C + 30
+    End Select
+    Select Case arg_18
+        Case 1.5@
+            var_8C = var_8C + 100
+        Case Is < 0
+            var_8C = var_8C + 200
+    End Select
+    Proc_0_11_4025A8 = var_8C
+End Function
+
+' 0x004026CC
+Public Function Proc_0_21_4026CC() As Long ' types inferred from the code
+    Dim var_8C As Collection
+    Dim var_94 As Record_1 ' record of 8 bytes
+    Dim var_AC(2) As Record_1 ' elements of 8 bytes
+    Set var_8C = New Collection
+    With var_8C
+        .Add 1
+        .Add 2, "k"
+        Proc_0_21_4026CC = .Count
+    End With
+    With var_94
+        .m_0 = 3
+        .m_4 = .m_0 * 2
+    End With
+    With var_AC(1)
+        .m_0 = var_94.m_4
+        With var_8C
+            .Add var_AC(1).m_0
+        End With
+        .m_4 = var_8C.Count
+    End With
+    Proc_0_21_4026CC = Proc_0_21_4026CC + var_94.m_0 + var_94.m_4 + var_AC(1).m_4
+End Function
+
+' 0x0040285C
+Public Function Proc_0_22_40285C(ByVal arg_C As Long) As String ' types inferred from the code
+    Dim var_98 As Variant
+    var_98 = IIf(arg_C > 0, "positive", "not positive")
+    var_98 = var_98 & Choose(arg_C, "one", "two", "three")
+    var_98 = var_98 & Switch(arg_C = 1, "a", arg_C = 2, "b", True, "c")
+    Proc_0_22_40285C = var_98
+End Function
+
+' 0x004029F0
+Public Function Proc_0_10_4029F0(ByVal arg_C As Integer, ByVal arg_10 As String, ByVal arg_14 As Variant) As Long ' types inferred from the code; arg_C: Integer or Boolean
+    Dim var_A0 As Long
+    Select Case arg_C
+        Case 0
+            var_A0 = 1
+        Case 1, 2, 3
+            var_A0 = 2
+        Case 4 To 9
+            var_A0 = 3
+        Case Is > 100
+            var_A0 = 4
+        Case 10 To 20, 30, Is < 0
+            var_A0 = 5
+        Case Else
+            var_A0 = 6
+    End Select
+    Select Case arg_10
+        Case "a", "b"
+            var_A0 = var_A0 + 10
+        Case "c" To "m"
+            var_A0 = var_A0 + 20
+        Case Is >= "x"
+            var_A0 = var_A0 + 30
+        Case Else
+            var_A0 = var_A0 + 40
+    End Select
+    Select Case arg_14
+        Case 1
+            var_A0 = var_A0 + 100
+        Case "one", 2 To 3
+            var_A0 = var_A0 + 200
+        Case Is <> 0
+            var_A0 = var_A0 + 300
+    End Select
+    Proc_0_10_4029F0 = var_A0
+End Function
+
+' 0x00402BBC
+Public Sub Main() ' types inferred from the code
+    Dim var_8C As Double
+    var_8C = Proc_0_0_40205C(10) + Proc_0_1_401ED8(10) + Proc_0_2_401CB0(3) + Proc_0_3_401BFC(4)
+    var_8C = var_8C + Proc_0_4_401A9C(5) + Proc_0_5_401E1C(30) + Proc_0_6_401958(CDate(Now)) + Proc_0_7_40248C(5)
+    var_8C = var_8C + Proc_0_8_402DE4 + Proc_0_9_40212C(7)
+    var_8C = var_8C + Proc_0_10_4029F0(3, "d", 2) + Proc_0_11_4025A8(1.5, 11, 1.5@)
+    var_8C = var_8C + Proc_0_12_4018D4(2) + Proc_0_13_4019F4(2)
+    var_8C = var_8C + Proc_0_14_401D64(0) + Proc_0_15_401818(0) + Proc_0_16_4022D4
+    var_8C = var_8C + Proc_0_17_401B48(0) + Proc_0_18_402200(0) + Proc_0_19_401874
+    var_8C = var_8C + Proc_0_21_4026CC + Len(Proc_0_22_40285C(2)) + Proc_0_23_4023AC(3, True, "z")
+    global_404008 = global_404008 & var_8C
+End Sub
+
+' 0x00402DE4
+Public Function Proc_0_8_402DE4() As Long ' types inferred from the code
+    Dim var_8C As Collection
+    Dim var_9C As Variant
+    Dim var_A0 As Object ' class not recorded
+    Dim var_B8(3) As Long
+    Dim var_C0() As String
+    Dim var_D0 As Variant
+    Dim var_D4 As Long
+    Set var_8C = New Collection
+    var_8C.Add 1
+    var_8C.Add "two"
+    var_8C.Add New Collection
+    For Each var_9C In var_8C
+        var_D4 = var_D4 + 1
+    Next var_9C
+    For Each var_A0 In var_8C
+        If var_A0 Is Nothing Then
+            Exit For
+        End If
+        var_D4 = var_D4 + 1
+    Next var_A0
+    var_B8(1) = 5
+    For Each var_9C In var_B8
+        var_D4 = var_D4 + var_9C
+    Next var_9C
+    ReDim var_C0(2)
+    var_C0(0) = "a"
+    For Each var_9C In var_C0
+        var_D4 = var_D4 + Len(var_9C)
+        If var_D4 > 100 Then
+            Exit For
+        End If
+    Next var_9C
+    var_D0 = Array(1, 2, 3)
+    For Each var_9C In var_D0
+        var_D4 = var_D4 + var_9C
+    Next var_9C
+    Proc_0_8_402DE4 = var_D4
+End Function
+
+==> Project.vbp
+Type=Exe
+Module=Program; Program.bas
+Name="Flow"
+Startup="Sub Main"

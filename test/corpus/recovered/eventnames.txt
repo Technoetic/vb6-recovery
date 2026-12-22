@@ -1,0 +1,83 @@
+==> First.cls
+VERSION 1.0 CLASS
+BEGIN
+  MultiUse = -1  'True
+END
+Attribute VB_Name = "First"
+' Recovered for static review. Signatures, types and behavior require validation.
+Public Event Event_1(ByVal k As Long) ' name not recorded
+
+' 0x00401D84
+Public Property Get N() As Long
+    RaiseEvent Event_1(1&)
+End Property
+
+==> Program.bas
+Attribute VB_Name = "Program"
+' Recovered for static review. Signatures, types and behavior require validation.
+
+' 0x00401E78
+Public Sub Main() ' types inferred from the code
+    Dim var_88 As New First
+    Dim var_8C As New Second
+    Dim var_94 As New Third
+    Debug.Print var_88.N
+    Debug.Print var_8C.N
+    var_94.Pong
+End Sub
+
+==> Project.vbp
+Type=Exe
+Module=Program; Program.bas
+Class=First; First.cls
+Class=Second; Second.cls
+Class=Quiet; Quiet.cls
+Class=Third; Third.cls
+Name="EventNames"
+Startup="Sub Main"
+
+==> Quiet.cls
+VERSION 1.0 CLASS
+BEGIN
+  MultiUse = -1  'True
+END
+Attribute VB_Name = "Quiet"
+' Recovered for static review. Signatures, types and behavior require validation.
+Public Event Event_1() ' name not recorded
+Public Event Event_2(ByVal k As Long) ' name not recorded
+
+' 0x00401DD0
+Private Sub Class_Initialize()
+    RaiseEvent Event_1
+    RaiseEvent Event_2(3&)
+End Sub
+
+==> Second.cls
+VERSION 1.0 CLASS
+BEGIN
+  MultiUse = -1  'True
+END
+Attribute VB_Name = "Second"
+' Recovered for static review. Signatures, types and behavior require validation.
+Public Event Event_1(ByVal k As Long) ' name not recorded
+Public Event Event_2() ' name not recorded
+
+' 0x00401E20
+Public Property Get N() As Long
+    RaiseEvent Event_1(2&)
+    RaiseEvent Event_2
+End Property
+
+==> Third.cls
+VERSION 1.0 CLASS
+BEGIN
+  MultiUse = -1  'True
+END
+Attribute VB_Name = "Third"
+' Recovered for static review. Signatures, types and behavior require validation.
+Public Event Event_1() ' name not recorded
+
+' 0x00401C48
+Public Sub Pong()
+    RaiseEvent Event_1
+End Sub

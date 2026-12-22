@@ -1,0 +1,100 @@
+{
+ "programs": 30,
+ "source": "https://github.com/ATRAPSLLC/visualbasic-rs/tree/8e93622c42f5550309523024a30821b016c6f9d2/tests/fixtures",
+ "runs": [
+  {
+   "version": "0.1.0",
+   "pcode": {
+    "statements": 2193,
+    "exact": 942,
+    "flagged": 314,
+    "silent": 937,
+    "extra": 1068,
+    "extraSilent": 550,
+    "signatures": {
+     "exact": 116,
+     "silent": 166,
+     "total": 413
+    },
+    "variables": {
+     "exact": 13,
+     "flagged": 0,
+     "silent": 228,
+     "total": 241,
+     "absent": 238,
+     "own": 0,
+     "ownSilent": 0
+    }
+   },
+   "native": {
+    "statements": 496,
+    "exact": 105,
+    "flagged": 236,
+    "silent": 155,
+    "extra": 506,
+    "extraSilent": 319,
+    "signatures": {
+     "exact": 16,
+     "silent": 27,
+     "total": 79
+    },
+    "variables": {
+     "exact": 8,
+     "flagged": 0,
+     "silent": 9,
+     "total": 17,
+     "absent": 51,
+     "own": 122,
+     "ownSilent": 1
+    }
+   }
+  },
+  {
+   "version": "0.2.0",
+   "pcode": {
+    "statements": 2193,
+    "exact": 2147,
+    "flagged": 43,
+    "silent": 3,
+    "extra": 3,
+    "extraSilent": 1,
+    "signatures": {
+     "exact": 390,
+     "silent": 0,
+     "total": 413
+    },
+    "variables": {
+     "exact": 416,
+     "flagged": 43,
+     "silent": 0,
+     "total": 459,
+     "absent": 23,
+     "own": 20,
+     "ownSilent": 0
+    }
+   },
+   "native": {
+    "statements": 496,
+    "exact": 459,
+    "flagged": 3,
+    "silent": 34,
+    "extra": 2,
+    "extraSilent": 2,
+    "signatures": {
+     "exact": 73,
+     "silent": 0,
+     "total": 79
+    },
+    "variables": {
+     "exact": 53,
+     "flagged": 6,
+     "silent": 0,
+     "total": 59,
+     "absent": 9,
+     "own": 5,
+     "ownSilent": 0
+    }
+   }
+  }
+ ]
+}

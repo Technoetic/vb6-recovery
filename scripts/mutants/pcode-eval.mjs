@@ -1,0 +1,30 @@
+// Operators, statement forms and places of the P-Code reader.
+// file: [exact text (must occur once), replacement, test files]
+export default {
+  'lib/pcode-eval.mjs':[
+    ["IDv:'\\\\',Mod:'Mod'","IDv:'/',Mod:'Mod'",'pcode-eval-types'],
+    ["Eqv:'Eqv',Imp:'Imp'","Eqv:'Imp',Imp:'Eqv'",'pcode-eval-types'],
+    ["Lt:'<',Le:'<='","Lt:'<=',Le:'<'",'pcode-eval-types'],
+    ["const [hi,lo,x]=operands()","const [lo,hi,x]=operands()",'pcode-eval-types'],
+    ["Lng:'Long',Sng:'Single'","Lng:'Single',Sng:'Long'",'pcode-eval-types'],
+    ["if (cat==='bos') { boundary();return true; }","if (cat==='bos') return true;",'pcode-eval-statements'],
+    ["if (c) stmt(c,insn.va,read?{issues:['unproven-line']}:{});","if (c) stmt(c,insn.va);",'pcode-eval-statements'],
+    ["open.at(-1)===off ? {k:'wrap'","true ? {k:'wrap'",'pcode-eval-statements'],
+    ["if (t==='Boolean' && e.k==='lit' && (e.n===0||e.n===-1) && e.t!=='Boolean')","if (false)",'pcode-eval-statements'],
+    ["case 4: return {...real(single(ops[0].v),'Single'),own:true};","case 4: return real(single(ops[0].v),'Single');",'pcode-eval-statements'],
+    ["case 3: return {...integer(ops[0].v,'Long'),own:true};","case 3: return integer(ops[0].v,'Long');",'pcode-eval-statements'],
+    ["1:'Input',2:'Output',4:'Random',8:'Append',32:'Binary'","1:'Input',2:'Append',4:'Random',8:'Output',32:'Binary'",'pcode-eval-statements'],
+    ["len.n===-1||len.n===255","len.n===255",'pcode-eval-statements'],
+    ["mn==='OnGosub'});return true; }","mn!=='OnGosub'});return true; }",'pcode-eval-statements'],
+    ["[0x3FFFFFFF,0x7FFFFFFF].includes(bare(len).n)","[0x3FFFFFFF].includes(bare(len).n)",'pcode-eval-statements'],
+    ["if (show(src)===show(dst)) return true;","",'pcode-eval-statements'],
+    ["{set:name==='var_index_set'}","{}",'pcode-eval-statements'],
+    ["preserve=/Preserve/.test(insn.mn)","preserve=false",'pcode-eval-statements'],
+    ["{Comma:',',Semi:';',NL:''}[m[1]]","{Comma:';',Semi:',',NL:''}[m[1]]",'pcode-eval-statements'],
+    ["array.fields.size===1 && !array.record","true",'pcode-eval-places'],
+    ["{set:/StAd$/.test(mn)}","{}",'pcode-eval-places'],
+    ["args.map((a,i)=>i<from?a:","args.map((a,i)=>i<=from?a:",'pcode-eval-places'],
+    ["{k:'field',base,name:'Value',t:'Variant'}","{k:'field',base,name:'Item',t:'Variant'}",'pcode-eval-places'],
+    ["set_varg9:{set:true,type:'Variant'}, set_varg9_owned","set_varg9:{type:'Variant'}, set_varg9_owned",'pcode-eval-places'],
+  ],
+};

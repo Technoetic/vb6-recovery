@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {addr,hash,names,pretty,csvCell,oneLine,safePart,localPath} from '../lib/files.mjs';
-import {masked,findings,restore,editsFor,memberEvidence} from '../lib/review.mjs';
-import {transactions,pathRows,handlerDescriptor} from '../lib/flow.mjs';
+import {masked,findings,restore,editsFor,memberEvidence,topics} from '../lib/review.mjs';
+import {transactions,sqlTransactions,receiverTypes,pathRows} from '../lib/flow.mjs';
 import {assignRounds,rounds} from '../lib/rounds.mjs';
 
 test('names, CSV and HTML cannot turn a decoded identifier into an active field',()=>{
@@ -16,8 +16,31 @@ test('names, CSV and HTML cannot turn a decoded identifier into an active field'
   assert.equal(csvCell('@TEST'),"'@TEST");
   assert.equal(csvCell(-5),'-5');
   assert.equal(csvCell('a,b"'),'"a,b"""');
+  // Some spreadsheets split at semicolons, whatever quotes the comma needed.
+  assert.equal(csvCell('x;=1+1'),"x;'=1+1");
+  assert.equal(csvCell('a,x; @b;c'),'"a,x;\' @b;c"');
+  assert.equal(csvCell('x;"=1+1";y'),'"x;\'""=1+1"";y"');
+  assert.equal(csvCell('\u0085=1'),"' =1");
+  assert.equal(csvCell('Provider=x;User=y'),'Provider=x;User=y');
   assert.equal(oneLine('a\n\u202eb\u0000'), 'a  b ');
   assert.equal(pretty('</script>"'), '&lt;/script&gt;&quot;');
+});
+
+test('an apostrophe that protects a CSV value can be taken away again',()=>{
+  const plain=s=>s.replace(/(^|;)'(?=[\s"']*[=+\-@])/g,'$1');
+  const letters=['=','+','-','@',';',"'",'"',' ','x',','];
+  let state=7, checked=0;
+  const next=n=>(state=(state*1103515245+12345)%2147483648)%n;
+  for (let i=0;i<3000;i++) {
+    const text=Array.from({length:1+next(9)},()=>letters[next(letters.length)]).join('');
+    let cell=csvCell(text);
+    if (/[",]/.test(text)) cell=cell.slice(1,-1).replaceAll('""','"');
+    assert.equal(plain(cell),text);
+    // No part between semicolons starts like a formula.
+    for (const part of cell.split(';')) assert.doesNotMatch(part,/^[\s"]*[=+\-@]/,cell);
+    if (cell!==text) checked++;
+  }
+  assert.ok(checked>1000);
 });
 
 test('exclude escaped strings, dates, Rem, and comments without shifting offsets',()=>{
@@ -32,46 +55,38 @@ test('exclude escaped strings, dates, Rem, and comments without shifting offsets
   assert.equal(masked('Remember = 5'),'Remember = 5');
   assert.ok(findings('x = eax + __vbaThing(Me.DispID_4, ?)').found.includes('engine-helper'));
   assert.equal(findings('?, ?, ?').holes,3);
+  for (const name of ['eax','ebx','ecx','edx','ebp','esp','esi','edi']) assert.deepEqual(findings('x = '+name).found,['register'],name);
+  assert.deepEqual(findings('0.Text = 5').found,['unresolved-expression'],'an object is missing');
+  assert.deepEqual(findings('x = 0.5 + a0.Text + &H0.b').found,[]);
   assert.equal(transactions('Call BeginTrans() : obj.Method_44() : v.CommitTransX').length,0);
 });
 
 const flow=(targets=[],calls=[])=>({targets:new Set(targets),calls:new Map(calls)});
 const lines=(...text)=>text.map((text,i)=>({va:i+1,text}));
-test('explicit branches require an instruction target and a matching source address',()=>{
-  const a=restore(lines('GoTo &H3','a = 1','b = 2'),flow([3]));
-  assert.equal(a.body[0].text,'GoTo Recovered_00000003');
-  assert.equal(a.inserts.get(2),'Recovered_00000003');
-  assert.deepEqual(a.issues,[]);
-  const b=restore(lines('GoTo &H3','a = 1','b = 2'),flow([2]));
+test('a branch needs a label in the body; an address label follows a renamed one',()=>{
+  const b=restore(lines('GoTo &H3','a = 1','GoTo 200'),flow([3]));
   assert.equal(b.changes.length,0);
-  assert.deepEqual(b.issues,[[0,'branch-target']]);
+  assert.deepEqual(b.issues,[[0,'branch-target'],[2,'branch-target']]);
   const c=restore(lines('GoTo t','T:','t:','On Error GoTo 0','Resume Next'),flow());
-  assert.equal(c.issues.length,2);
   assert.deepEqual(c.issues.map(x=>x[1]).sort(),['branch-target','duplicate-label']);
-  assert.equal(restore(lines('GoTo 200'),flow([200])).changes.length,0);
+  const d=restore([{va:1,text:'GoTo Label_1F'},{va:31,text:'ErrorHandler:',kind:'label'}],flow());
+  assert.equal(d.body[0].text,'GoTo ErrorHandler');
+  assert.deepEqual(d.issues,[]);
+  assert.equal(restore(lines('On Error GoTo ErrorHandler','DoEvents'),flow()).issues[0][1],'error-handler');
 });
 
-test('native handler descriptor must be mapped, unique, and point to a block in this procedure',()=>{
-  const f={va:10,end:40}, img={isMapped:a=>a>=100&&a<=235,u32:a=>({124:1,128:1,132:30,224:1,228:1,232:30})[a]};
-  const store=(v,idx)=>({mn:'mov',va:12,ops:[{t:'m',base:'ebp',disp:-16,idx},{t:'i',v}]});
-  const match=(...a)=>handlerDescriptor(img,f,[{start:10,insns:a},{start:30,insns:[]}]);
-  assert.deepEqual(match(store(100)),{source:12,descriptor:100,target:30});
-  assert.equal(match(store(100),store(200)),null);
-  assert.equal(match(store(100,'edi')),null);
-  assert.equal(match(store(1)),null);
-  const src=lines('On Error GoTo ErrorHandler','DoEvents');
-  const a=restore(src,{...flow(),handler:{status:'insert',index:1,label:'Label_A'}});
-  assert.equal(a.body[0].text,'On Error GoTo Label_A');
-  assert.equal(a.inserts.get(1),'Label_A');
-  assert.equal(restore(src,flow()).issues[0][1],'error-handler');
+test('a place the engine could not translate is flagged',()=>{
+  const r=restore([{va:1,text:"' asm: fnstsw"},{text:"' Decompilation failed: x"},{va:3,text:"' note: asm: x"}],flow());
+  assert.deepEqual(r.body.map(l=>l.issues),[['untranslated-instruction'],['untranslated-instruction'],undefined]);
 });
 
-test('local methods require a unique vtable slot matched to the call address',()=>{
-  const src=lines('Me.Method_20()','s = "Me.Method_20()"');
-  const m={vtableOffset:32,name:'Calculate'};
-  assert.equal(restore(src,flow([],[[1,32]]),{methods:[m]}).body[0].text,'Me.Calculate()');
-  assert.equal(restore(src,flow([],[[2,32]]),{methods:[m]}).changes.length,0);
-  assert.equal(restore(src,flow([],[[1,32]]),{methods:[m,m]}).changes.length,0);
+test('topics tell properties from functions and files from windows',()=>{
+  const of=code=>topics.filter(([,re])=>re.test(code)).map(([k])=>k);
+  assert.ok(of('Me.Left = 5').includes('layout') && !of('Me.Left = 5').includes('strings'));
+  assert.ok(of('x = Left(s, 2)').includes('strings') && !of('x = Left(s, 2)').includes('layout'));
+  assert.ok(!of('Set x = y').includes('properties'));
+  assert.ok(of('Exit Property Set').includes('properties'));
+  assert.ok(of('Close #1').includes('export') && !of('rs.Close').includes('export') && !of('Close').includes('export'));
 });
 
 test('control aliases must have a unique class, a prior assignment and matching dispatch ID',()=>{
@@ -83,8 +98,28 @@ test('control aliases must have a unique class, a prior assignment and matching 
   assert.equal(record.body[2].text,'var_8.Cell(1)');
   assert.equal(record.body[5].text,'Me.Grid.Move');
   assert.deepEqual(record.members.map(r=>r.id),[2,5]);
+  assert.deepEqual(record.issues,[[2,'inferred-member']]);
   const ambiguous=[...src,{text:'Set var_8 = Me.Text'}].map((l,id)=>({raw:l.text,id}));
   assert.equal(memberEvidence(ambiguous,table,flow()).length,0);
+  // A loop variable, or a variable another call may change, has no fixed class.
+  const count=(...more)=>memberEvidence(['Set var_8 = Me.Grid','var_8.DispID_7',...more].map((raw,id)=>({raw,id})),table,flow()).length;
+  assert.equal(count(),1);
+  assert.equal(count('Set var_C = var_8','If var_8 Is Nothing Then','Dim var_8 As Object'),1);
+  for (const line of ['For Each var_8 In Me.Controls','Load2 var_8','x = Pick(1, var_8)','__vbaObjSet(var_8, 0)']) assert.equal(count(line),0,line);
+});
+
+test('after a line that somebody edited a variable no longer names the members of a control',()=>{
+  const table=new Map([['GRID',{name:'Grid',dispids:{7:{name:'Cell'}}}]]);
+  const text=['Set var_8 = Me.Grid','var_8.DispID_7','DoEvents','var_8.DispID_7'], change={text:'Set var_8 = Me.Text',before:hash('DoEvents'),va:addr(3)};
+  const body=(...edits)=>restore(lines(...text),{...flow(),controls:table},new Map(edits)).body.map(l=>l.text);
+  assert.deepEqual(body(),[text[0],'var_8.Cell',text[2],'var_8.Cell']);
+  assert.deepEqual(body([3,change]),[text[0],'var_8.Cell',change.text,'var_8.DispID_7']);
+});
+
+test('a placeholder in a type library is no name for a member, so the number and its flag stay',()=>{
+  const body=name=>restore(lines('Me.Grid.DispID_7'),{...flow(),controls:new Map([['GRID',{name:'Grid',dispids:{7:{name}}}]])}).body[0].text;
+  assert.equal(body('Cell'),'Me.Grid.Cell');
+  for (const name of ['Unknown7','_unknown','Method_1C','DispID_8']) assert.equal(body(name),'Me.Grid.DispID_7',name);
 });
 
 const block=(start,...succ)=>({start,succ,insns:[{mn:succ.length?'jmp':'ret'}]});
@@ -102,8 +137,37 @@ test('transaction paths separate receivers, distinguish reconvergence and stop a
   assert.deepEqual(trace(graph,[event(1),event(2,'RollbackTrans'),event(4,'CommitTrans')]).outcomes,['commit','rollback']);
   assert.deepEqual(trace(graph,[event(1),event(2,'CommitTrans')]).outcomes,['commit','exit-without-end']);
   assert.deepEqual(trace(graph,[event(1),event(4)]).outcomes,['another-begin']);
-  assert.deepEqual(trace(graph,[event(1)],[[1,76]]).outcomes,['unmapped']);
-  assert.deepEqual(trace(graph,[event(1),event(2,'CommitTrans')],[[2,76]]).outcomes,['exit-without-end','uncertain-receiver']);
+  const typed=(...a)=>({...event(...a),type:'Connection'});
+  assert.deepEqual(trace(graph,[typed(1)],[[1,76]]).outcomes,['unmapped']);
+  assert.deepEqual(trace(graph,[event(1),typed(2,'CommitTrans')],[[2,76]]).outcomes,['exit-without-end','uncertain-receiver']);
+  // The same offsets on an object of unknown type are no contradiction.
+  assert.equal(trace(graph,[event(1)],[[1,40]]).start.proof,'type-unknown');
+});
+
+test('transaction slots depend on the declared type of the receiver',()=>{
+  const types=receiverTypes(lines('Dim ws As DAO.Workspace, cn As ADODB.Connection','Dim db As Database','Dim r As rdoConnection'));
+  const at=(code,slot)=>trace([block(1)],[{...event(1),...transactions(code,types)[0]}],[[1,slot]])?.start.proof;
+  assert.equal(at('ws.BeginTrans',72),'name-and-offset');
+  assert.equal(at('ws.BeginTrans',68),'offset-conflict');
+  assert.equal(at('cn.BeginTrans',68),'name-and-offset');
+  assert.equal(at('cn.BeginTrans',72),'offset-conflict');
+  assert.equal(at('db.BeginTrans',112),'name-and-offset');
+  assert.equal(at('DBEngine.BeginTrans',100),'name-and-offset');
+  assert.equal(at('DBEngine.Workspaces(0).BeginTrans',72),'name-and-offset');
+  assert.equal(at('r.BeginTrans',80),'type-unknown');
+  assert.deepEqual(transactions('ws.Rollback',types),[{receiver:'ws',action:'Rollback',type:'Workspace'}]);
+  const graph=[block(1,2),block(2)];
+  assert.deepEqual(trace(graph,[event(1),event(2,'Rollback')]).outcomes,['rollback']);
+});
+
+test('SQL text transactions are candidates only where a statement is sent',()=>{
+  const of=text=>{const list=[];return sqlTransactions(masked(text,list),list);};
+  assert.deepEqual(of('conn.Execute "BEGIN TRAN; SAVE TRANSACTION a"'),
+    [{receiver:'conn',action:'sql-begin',proof:'text-only'},{receiver:'conn',action:'sql-save',proof:'text-only'}]);
+  assert.deepEqual(of('cmd.CommandText = "commit"').map(e=>e.action),['sql-commit']);
+  assert.deepEqual(of('rs.Open "UPDATE t SET a=1; ROLLBACK", conn').map(e=>e.action),['sql-rollback']);
+  for (const none of ['MsgBox "BEGIN TRAN"','conn.Execute "SELECT commit_date"','conn.Execute sql \'"COMMIT"','x = "COMMIT" & rs.Open'])
+    assert.equal(of(none).length,0,none);
 });
 
 test('transaction path cycles, missing receivers and partial control flow stay visible',()=>{
@@ -117,6 +181,12 @@ test('transaction path cycles, missing receivers and partial control flow stay v
   assert.deepEqual(same[0].outcomes,['commit']);
 });
 
+test('an action before BeginTrans in the same block does not end the transaction',()=>{
+  const flow={blocks:[block(1)],byVA:new Map([[1,1],[2,1]]),calls:new Map()};
+  const [row]=pathRows(flow,[event(1,'CommitTrans'),event(2)]);
+  assert.deepEqual([row.outcomes,row.ends],[['exit-without-end'],[]]);
+});
+
 test('manual changes are bound to input, engine, procedure, VA, body line and preimage',()=>{
   const entry={procedure:addr(1),line:1,va:addr(1),before:hash('v = ?'),text:'v = 42'};
   const obj={schema:'vb6-recovery/edits/1',input:hash('a'),engine:hash('b'),edits:[entry]};
@@ -124,9 +194,9 @@ test('manual changes are bound to input, engine, procedure, VA, body line and pr
   assert.throws(()=>edit([entry,entry]),{code:'EDIT'});
   assert.throws(()=>edit([{...entry,text:'x\r\ny'}]),{code:'EDIT'});
   assert.throws(()=>editsFor(JSON.stringify(obj),obj.input,hash('c')),{code:'EDIT'});
-  assert.throws(()=>restore(lines('v = 0'),flow(),null,edit([entry])),{code:'EDIT'});
-  assert.throws(()=>restore(lines('v = ?'),flow(),null,edit([{...entry,va:addr(2)}])),{code:'EDIT'});
-  const result=restore(lines('v = ?'),flow(),null,edit([entry]));
+  assert.throws(()=>restore(lines('v = 0'),flow(),edit([entry])),{code:'EDIT'});
+  assert.throws(()=>restore(lines('v = ?'),flow(),edit([{...entry,va:addr(2)}])),{code:'EDIT'});
+  const result=restore(lines('v = ?'),flow(),edit([entry]));
   assert.equal(result.body[0].raw,'v = ?');
   assert.equal(result.changes[0][1],'manual-review');
   assert.equal(result.issues[0][1],'recovered-edit');

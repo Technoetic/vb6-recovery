@@ -1,0 +1,905 @@
+diff --git a/src/core/decompiler/ir.ts b/src/core/decompiler/ir.ts
+index 55e1d7c..11fff9e 100644
+--- a/src/core/decompiler/ir.ts
++++ b/src/core/decompiler/ir.ts
+@@ -9,7 +9,7 @@ export type E =
+   | { k: 'm'; base: E; off: number; sz: number } // memory [base + off]
+   | { k: 'b'; op: string; l: E; r: E }
+   | { k: 'u'; op: string; e: E }
+-  | { k: 'call'; f: string; args: E[]; noParens?: boolean; bool?: boolean; cmp0?: string; target?: number }
++  | { k: 'call'; f: string; args: E[]; noParens?: boolean; bool?: boolean; cmp0?: string; target?: number; implicit?: boolean }
+   | { k: 'mc'; o: E; n: string; args: E[]; kind?: 'get' | 'let' | 'set' | 'method'; target?: number }
+   | { k: 'sp'; o: number } // stack pointer value
+   | { k: 'raw'; t: string }
+@@ -115,6 +115,7 @@ export function printE(e: E, prec = 0): string {
+       return `${e.op}(${printE(e.e)})`;
+     }
+     case 'call': {
++      if (e.implicit) return printE(e.args[0], prec); // a conversion the source does not spell out
+       if (e.noParens) return e.args.length ? `${e.f} ${e.args.map(a => printE(a)).join(', ')}` : e.f;
+       return `${e.f}(${e.args.map(a => printE(a)).join(', ')})`;
+     }
+diff --git a/src/core/decompiler/native.ts b/src/core/decompiler/native.ts
+index 234c053..f1b3abf 100644
+--- a/src/core/decompiler/native.ts
++++ b/src/core/decompiler/native.ts
+@@ -16,7 +16,7 @@ import { disassembleFunction, symbolName } from '../analysis/analysis';
+ import { decode, type Insn, type Operand } from '../x86/decoder';
+ import { hex } from '../pe/pe';
+ import { C, CALL, E, HIGH, RAW, S, Stmt, V, double, isPure, negate, printE, single, trimArgs, unref, walkE } from './ir';
+-import { isTest, runtimeCall, RtCtx } from './runtime';
++import { isWhole, runtimeCall, RtCtx } from './runtime';
+ import { arrayElement } from './linear';
+ import { INTERFACES_BY_GUID, lookupMember, IfaceInfo, VB_CLASSES_BY_NAME, KnownClass } from '../data/vbclasses';
+ import type { VBObject } from '../vb/structures';
+@@ -328,6 +328,7 @@ export function hasHiddenRet(an: Analysis, f: Func): boolean {
+ }
+ 
+ const BOOLEAN_GETS = new WeakSet<E>(); // property values that the type library calls Boolean
++const MISSING = 0x80020004 | 0; // DISP_E_PARAMNOTFOUND, the data of an omitted argument
+ const STATUS: E = RAW('@status'); // ax after fnstsw
+ /** Marker for frame slots cleared by the prologue (variables, not literal temps). */
+ const ZERO_INIT: E = C(0);
+@@ -387,6 +388,7 @@ export class NativeDecompiler {
+   // --- naming ------------------------------------------------------------------
+   slotName(o: number): string {
+     // o is relative to the entry stack pointer; ebp = entry - 4
++    o = this.copies.get(o) ?? o;
+     if (o === 4 && this.isObjMethod) return 'Me';
+     if (o >= 4) return this.argNames.get(o) ?? `arg_${hex(o + 4)}`;
+     return `var_${hex(-(o + 4))}`;
+@@ -398,6 +400,61 @@ export class NativeDecompiler {
+   }
+ 
+   // --- pre-analysis ----------------------------------------------------------------
++  /** Local copies the prologue makes of ByVal String, Variant and object parameters: they are the parameter. */
++  private copies = new Map<number, number>();
++  private byValue = new Set<number>(); // Variant parameters passed as four dwords
++  /** The compiler puts its temporaries below the variables of the source; the record names the ones it frees. */
++  private firstTemp = -Infinity;
++  private scanFrame() {
++    if (!this.ebpFrame) return;
++    const at = (o: Operand | undefined, base: string) => o?.t === 'm' && o.base === base && !o.idx ? o.disp ?? 0 : undefined;
++    const regs = new Map<string, { lea?: number; val?: number; imp?: string }>(), pushed: { lea?: number; val?: number }[] = [];
++    const found = new Map<number, number>();
++    for (const i of this.blocks.get(this.f.va)?.insns ?? []) {
++      const [d, s] = i.ops;
++      if (i.mn === 'push') { pushed.push((d.t === 'r' && regs.get(d.r!)) || { val: at(d, 'ebp') }); continue; }
++      if (i.mn !== 'call') {
++        if (d?.t !== 'r' || /^(cmp|test)$/.test(i.mn)) continue;
++        const disp = at(s, 'ebp'), imp = s?.t === 'm' && !s.base && !s.idx ? this.an.iatNames.get((s.disp ?? 0) >>> 0) : undefined;
++        if (i.mn === 'lea' && disp !== undefined) regs.set(d.r!, { lea: disp });
++        else if (i.mn === 'mov' && (disp !== undefined || imp)) regs.set(d.r!, { val: disp, imp });
++        else if (i.mn === 'mov' && s.t === 'r' && regs.has(s.r!)) regs.set(d.r!, regs.get(s.r!)!);
++        else regs.delete(d.r!);
++        continue;
++      }
++      if (d.t === 'm' && d.base && d.disp === 4) { pushed.length = 0; continue; } // Me.AddRef
++      const name = d.t === 'r' ? regs.get(d.r!)?.imp : d.t === 'j' ? this.an.thunks.get(d.v!) : d.t === 'm' && !d.base ? this.an.iatNames.get((d.disp ?? 0) >>> 0) : undefined;
++      let to: number | undefined, from: number | undefined;
++      if (name === '__vbaStrCopy') { to = regs.get('ecx')?.lea; from = regs.get('edx')?.val; }
++      else if (name === '__vbaVarDup' || name === '__vbaVarCopy') { to = regs.get('ecx')?.lea; from = regs.get('edx')?.lea; }
++      else if (name === '__vbaObjSetAddref') { to = pushed[pushed.length - 1]?.lea; from = pushed[pushed.length - 2]?.val; }
++      else if (name !== '__vbaAryConstruct2' && name !== '__vbaChkstk') break;
++      if (name && !/^__vba(AryConstruct2|Chkstk)$/.test(name)) { if (to === undefined || from === undefined || to >= 0 || from < (this.isObjMethod ? 12 : 8)) break; found.set(to - 4, from - 4); if (name !== '__vbaStrCopy' && name !== '__vbaObjSetAddref') this.byValue.add(from - 4); }
++      pushed.length = 0;
++      for (const r of ['eax', 'ecx', 'edx']) regs.delete(r);
++    }
++    // a parameter that is also read in its own place stays apart from the copy
++    const reads = new Map<number, number>();
++    if (found.size) for (const i of this.fc.insns) for (const o of i.ops) { const p = at(o, 'ebp'); if (p !== undefined && p >= 8) reads.set(p - 4, (reads.get(p - 4) ?? 0) + 1); }
++    for (const [to, from] of found) if (reads.get(from) === 1) this.copies.set(to, from);
++    const rec = this.fc.record;
++    if (!rec || !(rec.flags & 12) || rec.cleanup.length !== [1, 2, 12].filter(b => rec.flags & b).length) return;
++    let skip = 0;
++    for (let va = rec.cleanup[rec.cleanup.length - 1], n = 0; n < 200; n++) {
++      const i = this.fc.byVA.get(va);
++      if (!i || i.mn === 'ret') break;
++      va += i.len;
++      // the result is freed as well when an error leaves the procedure
++      if (i.mn === 'je' && i.ops[0].t === 'j') skip = i.ops[0].v!;
++      if (i.mn === 'lea' && i.va >= skip) this.firstTemp = Math.max(this.firstTemp, (at(i.ops[1], 'ebp') ?? 0) - 4);
++    }
++  }
++  /** Is this frame slot a variable of the source, as far as the frame tells? */
++  private isUser(e: E): boolean {
++    const o = e.k === 'v' && e.slot?.startsWith('slot:') ? Number(e.slot.slice(5)) : NaN;
++    return o > this.firstTemp + (this.variants.has(this.firstTemp) ? 12 : 0) && this.firstTemp > -Infinity && o < this.frameTop;
++  }
++
+   private scanIIDs() {
+     const ins = this.fc.insns;
+     const img = this.an.img;
+@@ -714,11 +771,15 @@ export class NativeDecompiler {
+       if (uv.k === 'sp') { st.slots.set(o, value); return value; }
+       if (this.inPrologue && uv.k === 'c' && uv.v === 0) { st.slots.set(o, ZERO_INIT); return value; } // zero-initialisation
+       const dst = this.slotE(o);
++      if (opts.vt === 'Variant') this.variants.add(o);
++      const whole = opts.sz === undefined && this.variants.has(o);
++      if (whole) { opts = { ...opts, vt: 'Variant' }; for (const d of [4, 8, 12]) st.slots.delete(o + d); }
+       if (uv.k === 'c' && opts.sz === 4 && this.singles.has(printE(dst)) && Math.abs((single(uv.v) as { v: number }).v) > 1e-9 && Math.abs((single(uv.v) as { v: number }).v) < 1e12) value = single(uv.v);
+       const s: AssignStmt = { k: 'assign', va, dst, src: value, set: opts.set, vt: opts.vt };
+       const ref: E = { k: 'ref', def: s };
+-      this.overwrite(st, dst, value, ref, va, o);
++      this.overwrite(st, dst, value, ref, va, o, whole || !isAtom(uv) || ![0, 4, 8, 12].some(d => this.variants.has(o - d)));
+       this.emit(s);
++      if (!whole && uv.k === 'c' && this.variants.has(o)) this.tags.set(s, o);
+       st.slots.set(o, ref);
+       return ref;
+     }
+@@ -738,7 +799,7 @@ export class NativeDecompiler {
+ 
+   /** Before a variable changes: registers that hold the new value follow it, values that were
+    *  computed from its old content are kept in a temporary (dropped later when nothing reads it). */
+-  private overwrite(st: State, dst: E, value: E, ref: E, va: number, slot?: number) {
++  private overwrite(st: State, dst: E, value: E, ref: E, va: number, slot?: number, follow = true) {
+     const name = printE(dst);
+     const stale = (e: E): boolean => {
+       let hit = false;
+@@ -749,6 +810,7 @@ export class NativeDecompiler {
+     const pointer = (e: E) => slot === undefined && e.k === 'v' && !!e.slot; // ByRef parameter: the register holds its address
+     const atom = isAtom(unref(value));
+     const next = (e: E): E => {
++      if (e === value && !follow) return e;
+       if (e === value && !atom) return ref;
+       if (e === value && slot !== undefined) return isTypeTag(value) ? e : ref;
+       if (e.k === 'sp' || e.k === 'c' || pointer(e) || !stale(e)) return e;
+@@ -817,6 +879,17 @@ export class NativeDecompiler {
+     return g;
+   }
+ 
++  /** pop eax ; add dword ptr [esp], X ; push sinks ; push IID ; push eax ; mov ecx, thunk: a WithEvents variable at Me + X. */
++  private eventVar(o: VBObject, off: number): { name: string; kind: 'get' | 'let' | 'set'; params: number } | undefined {
++    const img = this.an.img, k = (off - o.vtableBase) / 4, at = o.methodTableVA + 4 * k;
++    if (k < 0 || k >= o.methodTableCount || !Number.isInteger(k) || !img.isMapped(at) || !img.isMapped(at + 3)) return undefined;
++    const st = img.u32(at);
++    if (!img.isMapped(st) || !img.isMapped(st + 23) || img.u32(st) !== 0x24048158 || img.u8(st + 8) !== 0x68 || img.u8(st + 13) !== 0x68 || img.u8(st + 18) !== 0x50 || img.u8(st + 19) !== 0xb9) return undefined;
++    const m = /^(Get|Put|Set)MemEvent$/.exec(this.an.thunks.get(img.u32(st + 20)) ?? ''), field = img.u32(st + 4);
++    if (!m) return undefined;
++    return { name: o.controls.find(c => c.fieldOffset === field + 4 && c.className !== 'Class')?.name ?? `m_${hex(field)}`, kind: m[1] === 'Get' ? 'get' : m[1] === 'Put' ? 'let' : 'set', params: 1 };
++  }
++
+   /** Resolve a vtable call: returns member name/kind and argument shape. */
+   resolveVCall(callVA: number, objE: E, off: number): { name: string; kind: 'get' | 'let' | 'set' | 'method'; params?: number; target?: number; ctl?: boolean; types?: string[] } {
+     // control arrays: the collection object's Item(Index) getter
+@@ -836,6 +909,8 @@ export class NativeDecompiler {
+       const base = projObj.vtableBase;
+       const acc = projObj.accessors.find(a => a.vtableOffset === off);
+       if (acc) return { name: `m_${hex(acc.field)}`, kind: acc.kind, params: 1 };
++      const sink = this.eventVar(projObj, off);
++      if (sink) return sink;
+       if (off >= base) {
+         const m = projObj.methods.find(m => m.vtableOffset === off);
+         if (m) {
+@@ -910,41 +985,90 @@ export class NativeDecompiler {
+       return addr;
+     }
+     const o = a.o;
++    if (o >= this.localsBottom && o < 0) this.variants.add(o);
+     const vtE = st.slots.get(o);
++    if (vtE && isWhole(vtE)) return vtE;
+     const vt = vtE ? unref(vtE) : undefined;
+-    const valE = st.slots.get(o + 8);
++    const valE = this.current(st.slots.get(o + 8));
+     if (vtE && vt && vt.k === 'c') {
+-      if (vtE.k === 'ref') this.consumed.add(vtE.def);
+-      const t = vt.v & 0x7fff; // 8000h marks a constant operand of a comparison
+-      if (t === 0x0a) return { k: 'missing' }; // VT_ERROR: missing optional argument
+-      if (t === 0) return RAW('Empty');
+-      if (t === 1) return RAW('Null');
+-      if (t & 0x4000) {
+-        // ByRef variant: value slot holds a pointer to the variable
+-        if (valE) return this.lv(valE);
+-      }
+-      if (t === 0x0b && valE) { const v = unref(valE); if (v.k === 'c') return C(v.v ? -1 : 0, 'bool'); }
+-      if (valE) {
+-        if (t === 5 || t === 7) {
+-          const hi = st.slots.get(o + 12);
+-          const lo = unref(valE), h = hi ? unref(hi) : undefined;
+-          if (lo.k === 'c' && h && h.k === 'c') {
+-            const dv = new DataView(new ArrayBuffer(8));
+-            dv.setInt32(0, lo.v, true); dv.setInt32(4, h.v, true);
+-            return { k: 'f', v: dv.getFloat64(0, true) };
+-          }
+-        }
+-        return valE;
+-      }
+-    }
+-    if (vtE?.k === 'ref' && isTest(vtE)) {
+-      // the whole variant was produced by a comparison helper
+-      return vtE;
++      const v = this.tagged(vt.v & 0xffff, valE, st.slots.get(o + 12));
++      if (v) { if (vtE.k === 'ref') this.consumed.add(vtE.def); return v; }
+     }
+     if (vtE && vt && vt.k === 'raw' && vt.t.startsWith('@variant:')) return vtE;
+     return this.slotE(o);
+   }
+ 
++  /** The value written to a field, instead of the field, when it is still what the field holds. */
++  private current(e: E | undefined): E | undefined {
++    for (let g = 0; g < 8 && e?.k === 'ref'; g++) {
++      const d = e.def as AssignStmt;
++      if (d.temp || this.isUser(d.dst) || !isPure(d.src) || !this.unchanged(d, this.stmts.length)) break;
++      e = d.src;
++    }
++    return e;
++  }
++
++  private shown(e: E, depth = 0): E {
++    if (depth > 24) return e;
++    const x = this.current(e) ?? e, f = (y: E) => this.shown(y, depth + 1);
++    return x.k === 'b' ? { ...x, l: f(x.l), r: f(x.r) } : x.k === 'u' ? { ...x, e: f(x.e) } : x.k === 'call' ? { ...x, args: x.args.map(f) } : x;
++  }
++
++  /** Does the value of an assignment read only what no statement up to `end` changes? */
++  private unchanged(d: AssignStmt, end: number): boolean {
++    const from = d.idx ?? -1;
++    if (from < 0 || end - from > 400) return false;
++    const reads = new Set<string>();
++    let far = false;
++    walkE(d.src, x => {
++      if (x.k === 'v') reads.add(x.n);
++      else if (x.k === 'm') { reads.add(printE(x)); far = true; }
++      else if (x.k === 'ref') reads.add(printE((x.def as AssignStmt).dst));
++    });
++    if (!reads.size) return true;
++    for (let k = from + 1; k < end; k++) {
++      const t = this.stmts[k];
++      if (!t) return false;
++      if (t.k === 'assign' && !t.temp && reads.has(printE(t.dst))) return false;
++      if (t.k === 'text' && [...reads].some(n => t.t.includes(n))) return false;
++      if (far && (t.k === 'expr' || (t.k === 'assign' && t.dst.k !== 'v'))) return false;
++    }
++    return true;
++  }
++
++  /** Frame offsets whose address the runtime takes as a Variant, and the statements that write only their tag. */
++  private variants = new Set<number>();
++  private tags = new Map<Stmt, number>();
++  /** Does the frame hold a Variant here? The runtime says so, or a tag that no plain variable has. */
++  private isVariant(o: number, st: State): boolean {
++    if (this.variants.has(o)) return true;
++    const tag = st.slots.get(o), val = st.slots.get(o + 8), t = tag && unref(tag), v = val && unref(val);
++    if (!t || !v || t.k !== 'c') return false;
++    return t.v === 10 ? v.k === 'c' && (v.v | 0) === MISSING : (t.v >>> 14) === 1 && (t.v & 0x3fff) <= 17 && v.k !== 'c';
++  }
++
++  /** The value of a Variant from its tag and data, both as they are when it is read. */
++  private tagged(t: number, valE: E | undefined, hiE: E | undefined): E | undefined {
++    if ((t & 0xfff) === 10) return !valE || unref(valE).k !== 'c' || ((unref(valE) as { v: number }).v | 0) === MISSING ? { k: 'missing' } : undefined;
++    if (t === 0) return RAW('Empty');
++    if (t === 1) return RAW('Null');
++    if (!valE) return undefined;
++    if (t & 0x4000) return this.lv(valE); // the data is the address of a variable
++    if (t & 0x2000) return valE;
++    const v = unref(valE), hi = hiE && unref(hiE);
++    if (v.k === 'c') switch (t & 0xfff) {
++      case 2: return C((v.v << 16) >> 16);
++      case 3: case 17: return C(v.v, v.t);
++      case 4: return single(v.v);
++      case 5: return hi?.k === 'c' ? { k: 'f', v: double(v.v, hi.v) } : undefined;
++      case 6: return hi?.k === 'c' ? this.pair(valE, hiE!, true) : undefined;
++      case 7: return hi?.k === 'c' ? CALL('CDate', { k: 'f', v: double(v.v, hi.v) }) : undefined;
++      case 11: return C(v.v ? -1 : 0, 'bool');
++      case 9: case 13: return v.v ? undefined : V('Nothing');
++    }
++    return v.k === 's' ? v : valE;
++  }
++
+   /** A result that a test reads directly; it stays a statement when something else reads it too. */
+   private consume(d: Stmt) { if (d.k === 'assign') this.tested.add(d); }
+   private tested = new Set<Stmt>();
+@@ -1037,7 +1161,7 @@ export class NativeDecompiler {
+               // cdecl cleanup after a call / argument release
+               for (let o = st.esp; o < st.esp + k.v; o += 4) st.slots.delete(o);
+               st.esp += k.v;
+-            } else if (mn === 'sub') st.esp -= k.v;
++            } else if (mn === 'sub') { st.pushes = st.pushes.filter(o => o >= st.esp); st.esp -= k.v; }
+           }
+           return;
+         }
+@@ -1199,7 +1323,12 @@ export class NativeDecompiler {
+         const v = top();
+         if (mn[1] === 's' && ops[0].t === 'm' && ops[0].sz === 4) this.singles.add(printE(this.lv(this.addrOf(ops[0], st))));
+         if (ops[0].t === 'm') this.store(this.addrOf(ops[0], st), v, st, i.va, { sz: ops[0].sz, vt: i.mn.startsWith('fi') ? (ops[0].sz === 2 ? 'Integer' : ops[0].sz === 8 ? 'Currency' : 'Long') : ops[0].sz === 8 ? 'Double' : ops[0].sz === 4 ? 'Single' : undefined });
+-        else if (ops[0].t === 'r') st.fpu[Number(ops[0].r![3])] = v;
++        else if (ops[0].t === 'r') {
++          st.fpu[Number(ops[0].r![3])] = v;
++          let calls = false;
++          if (mn === 'fstp' && ops[0].r === 'st(0)' && (v.k === 'b' || v.k === 'u' || v.k === 'call')) walkE(v, x => { if (x.k === 'ref' && !isPure(x)) calls = true; });
++          if (calls) this.emit({ k: 'assign', va: i.va, dst: V(`tmp${++this.tmpCounter}`), src: v });
++        }
+         if (mn.endsWith('p')) st.fpu.shift();
+         return;
+       }
+@@ -1375,10 +1504,11 @@ export class NativeDecompiler {
+       if (f) {
+         let n = f.argBytes / 4;
+         if (!f.argBytes) n = this.pendingArgCount(st);
+-        const rawArgs = this.groupVariants(this.realArgs(this.popArgs(st, n), realParams(this.an, f), 8), st);
++        const rawArgs = this.takeArgs(st, n, f);
+         const args = rawArgs.map(a => this.byRefArg(a, st));
+         let callArgs = args;
+         let name = f.name;
++        let call = (a: E[]): E => ({ k: 'call', f: name, args: a, target: t });
+         const shape = resultShape(this.an, f);
+         if (f.obj >= 0 && f.obj !== this.f.obj) name = this.an.project.objects[f.obj].name + '.' + f.name;
+         if ((f.kind === 'method' || f.kind === 'event') && f.obj >= 0 && this.an.project.objects[f.obj].kind !== 'Module') {
+@@ -1386,11 +1516,12 @@ export class NativeDecompiler {
+           const me = args[0];
+           callArgs = args.slice(1);
+           if (me && printE(me) === 'Me') name = f.name;
++          else if (me && this.names(me)) call = a => ({ k: 'mc', o: me, n: f.name, args: a, kind: 'method', target: t });
+           if (callArgs.length && hasHiddenRet(this.an, f)) {
+             const outAddr = rawArgs[rawArgs.length - 1];
+             callArgs = callArgs.slice(0, -1);
+             if (outAddr) {
+-              this.store(outAddr, { k: 'call', f: name, args: callArgs, target: t }, st, va);
++              this.store(outAddr, call(callArgs), st, va);
+               st.regs.eax = C(0);
+               return;
+             }
+@@ -1402,7 +1533,7 @@ export class NativeDecompiler {
+           st.regs.eax = out; st.regs.ecx = st.regs.edx = undefined;
+           return;
+         }
+-        this.callResult(st, { k: 'call', f: name, args: callArgs, target: t }, va);
++        this.callResult(st, call(callArgs), va);
+         if (shape.via === 'st0') { st.fpu.unshift(st.regs.eax!); st.regs.eax = undefined; }
+         if (shape.via === 'pair') st.regs.edx = HIGH;
+         return;
+@@ -1425,7 +1556,7 @@ export class NativeDecompiler {
+       else n = Math.max(1, this.pendingArgCount(st));
+       const target = r.target;
+       const callee = target !== undefined ? this.an.funcByVA.get(target) : undefined;
+-      const args = this.realArgs(this.popArgs(st, n), callee ? realParams(this.an, callee) : new Map(), 8);
++      const args = this.takeArgs(st, n, callee);
+       const rest = args.slice(1);
+       if (r.ctl) {
+         // control getter: returns the control object in eax
+@@ -1465,7 +1596,7 @@ export class NativeDecompiler {
+       // unknown interface: a compiler temporary passed last is the [out, retval] result
+       if (/^Method_/.test(r.name) && rest.length) {
+         const last = unref(rest[rest.length - 1]);
+-        if (last.k === 'sp' && this.freedSlots.has(last.o) && last.o >= this.localsBottom) {
++        if (last.k === 'sp' && this.freedSlots.has(last.o) && last.o >= this.localsBottom && !this.filled(last.o, st)) {
+           const out = rest.pop()!;
+           this.store(out, { k: 'mc', o: objE, n: r.name, args: rest.map(a => this.byRefArg(a, st)), kind: rest.length ? 'method' : 'get', target }, st, va);
+           st.regs.eax = C(0);
+@@ -1483,6 +1614,18 @@ export class NativeDecompiler {
+     this.callResult(st, { k: 'call', f: `CallPtr_${printE(this.val(o, st)).replace(/\W+/g, '_')}`, args }, va);
+   }
+ 
++  /** Is this a variable or a member of one, so that a method can be called on it? */
++  private names(e: E): boolean {
++    const v = e.k === 'ref' ? (e.def as AssignStmt).dst : e;
++    return (v.k === 'v' && /^(?!__tmp|Nothing$|Empty$|Null$)[A-Za-z_][\w.]*$/.test(v.n)) || (v.k === 'm' && !/[?]/.test(printE(v)));
++  }
++
++  /** A Variant that has a tag and data before the call is an argument, not the place of the result. */
++  private filled(o: number, st: State): boolean {
++    const tag = st.slots.get(o), t = tag && unref(tag);
++    return !!t && t.k === 'c' && t.v !== 0 && st.slots.has(o + 8) && this.isVariant(o, st);
++  }
++
+   /** Real constants and 8-byte values passed as dwords; reals: what the callee does with them. */
+   private realArgs(args: E[], reals: Map<number, number>, from: number): E[] {
+     const out: E[] = [];
+@@ -1496,35 +1639,33 @@ export class NativeDecompiler {
+     return out;
+   }
+ 
+-  /** Collapse 16-byte by-value Variants (4 stack dwords) into a single argument. */
+-  groupVariants(args: E[], st: State): E[] {
+-    const out: E[] = [];
+-    const VT = new Set([2, 3, 4, 5, 6, 7, 8, 9, 0xa, 0xb, 0xc, 0x11, 0x4008, 0x4003, 0x400c, 0x4002, 0x400b, 0x2008, 0x200c]);
+-    for (let k = 0; k < args.length; k++) {
++  /** The arguments of a call: a by-value Variant (four dwords written, not pushed) and an 8-byte real are one value each. */
++  private takeArgs(st: State, n: number, callee: Func | undefined): E[] {
++    const reals = new Map(callee ? realParams(this.an, callee) : []);
++    const sig = callee && (callee as Func & { signature?: { params?: { type: string; byRef: boolean; offset?: number }[] } }).signature;
++    for (const p of sig?.params ?? []) if (!p.byRef && p.offset !== undefined) { const size = ({ Single: 4, Double: 8, Date: 8 } as Record<string, number>)[p.type]; if (size) reals.set(p.offset, size); }
++    const base = st.esp, pushed = new Set(st.pushes);
++    return this.realArgs(this.groupVariants(this.popArgs(st, n), base, pushed), reals, 8);
++  }
++
++  /** Collapse 16-byte by-value Variants (4 stack dwords) into the first of the four; the others become HIGH. */
++  private groupVariants(args: E[], base: number, pushed: Set<number>): E[] {
++    const out = [...args];
++    for (let k = 0; k + 3 < args.length; k++) {
++      if (pushed.has(base + 4 * k)) continue;
+       const a = unref(args[k]);
+-      if (k + 3 < args.length) {
+-        if (a.k === 'c' && VT.has(a.v & 0xffff)) {
+-          const t = a.v & 0xffff;
+-          for (let j = 0; j < 4; j++) { const x = args[k + j]; if (x.k === 'ref' && j !== 2) this.consumed.add(x.def); }
+-          const v = args[k + 2];
+-          if (t === 0xa) out.push({ k: 'missing' });
+-          else if (t === 0xb) { const u = unref(v); out.push(u.k === 'c' ? C(u.v ? -1 : 0, 'bool') : v); }
+-          else if (t & 0x4000) out.push(this.lv(v));
+-          else out.push(v);
+-          k += 3;
+-          continue;
+-        }
+-        // copy of a local variant: slots o, o+4, o+8, o+12
+-        const names = [0, 1, 2, 3].map(j => { const x = unref(args[k + j]); return x.k === 'v' ? x.slot : undefined; });
+-        if (names[0] && names.every((n, j) => n && Number(n.slice(5)) === Number(names[0]!.slice(5)) + 4 * j)) {
+-          out.push(this.slotE(Number(names[0]!.slice(5))));
+-          k += 3;
+-          continue;
+-        }
+-      }
+-      out.push(args[k]);
++      // copy of a local Variant: slots o, o+4, o+8, o+12
++      const at = [0, 1, 2, 3].map(j => { const x = args[k + j], d = x.k === 'ref' ? (x.def as AssignStmt).dst : x; return d.k === 'v' && d.slot?.startsWith('slot:') ? Number(d.slot.slice(5)) : NaN; });
++      let v: E | undefined;
++      if (at.every((n, j) => n === at[0] + 4 * j) && (isWhole(args[k]) || a.k !== 'c')) v = isWhole(args[k]) ? args[k] : this.slotE(at[0]);
++      else if (a.k === 'c' && a.v >= 0 && (a.v & 0xfff) <= 17) {
++        v = this.tagged(a.v & 0xffff, args[k + 2], args[k + 3]);
++        if (v) for (const j of [0, 1, 3]) { const x = args[k + j]; if (x.k === 'ref') this.consumed.add(x.def); }
++      }
++      if (!v) continue;
++      out[k] = v; out[k + 1] = out[k + 2] = out[k + 3] = HIGH;
++      k += 3;
+     }
+-    void st;
+     return out;
+   }
+ 
+@@ -1534,7 +1675,7 @@ export class NativeDecompiler {
+   byRefArg(a: E, st: State): E {
+     if (!a) return RAW('?');
+     const u = unref(a);
+-    if (u.k === 'sp' && u.o < this.localsBottom) return this.variantAt(a, st);
++    if (u.k === 'sp' && (u.o < this.localsBottom || this.isVariant(u.o, st))) return this.variantAt(a, st);
+     if (u.k === 'sp') {
+       const v = st.slots.get(u.o);
+       // a temp holding a computed value (e.g. string/variant temp) -> use its value;
+@@ -1616,6 +1757,12 @@ export class NativeDecompiler {
+       className: (clsPtr: E) => self.classNameFromPtr(clsPtr),
+       dispName: (obj: E, id: number) => self.dispName(obj, id),
+       byRef: (a: E) => self.byRefArg(a, st),
++      value: (e: E) => self.shown(e),
++      settle: () => {
++        const regs = self.needed.get(self.at) ?? new Set<string>(), was = { ...st.regs };
++        self.materialise(regs, st, va, self.at);
++        for (const r of regs) if (was[r] && was[r] !== st.regs[r]) self.settled.set(r, was[r]!);
++      },
+       alloc: (n: number) => { st.esp -= n; },
+       cstr: (a: number) => {
+         const img = self.an.img;
+@@ -1633,7 +1780,12 @@ export class NativeDecompiler {
+       peek: (n: number) => this.popArgs(st, n, false),
+       pair: (lo: E, hi: E, currency?: boolean) => self.pair(lo, hi, currency),
+       setPair: (v: E) => { self.callResult(st, v, va); if (isPure(v)) { const s = self.cur[self.cur.length - 1]; if (s.k === 'assign') s.inline = true; } self.pairResult = v; },
+-      freed: (addr: E) => { const u = unref(addr); if (u.k === 'sp') this.freedSlots.add(u.o); },
++      freed: (addr: E, variant?: boolean) => {
++        const u = unref(addr);
++        if (u.k !== 'sp') return;
++        this.freedSlots.add(u.o);
++        if (variant) { this.variants.add(u.o); for (const d of [0, 8, 12]) st.slots.delete(u.o + d); }
++      },
+     };
+   }
+ 
+@@ -1663,8 +1815,9 @@ export class NativeDecompiler {
+       const img = this.an.img;
+       // pointer to ObjectInfo of a project class / form, or to a CLSID
+       for (const o of this.an.project.objects) if (o.infoVA === va || o.descVA === va) return o.name;
+-      if (img.isMapped(va) && img.u32(va) >= 1 && img.u32(va) <= 3 && img.isMapped(img.u32(va + 4))) {
++      if (img.isMapped(va) && img.u32(va) <= 3 && img.isMapped(img.u32(va + 4)) && (img.u32(va) || img.isMapped(img.u32(va + 8)))) {
+         const clsid = img.guid(img.u32(va + 4));
++        if (clsid === '{A4C4671C-499F-101B-BB78-00AA00383CBB}') return 'Collection';
+         if (clsid === '{FCFB3D23-A0FA-1068-A738-08002B3371B5}') return 'Global';
+         for (const k of Object.values(VB_CLASSES_BY_NAME)) if (k.clsid === clsid) return k.name;
+         const comp = this.an.project.components.find(c => c.guid === clsid);
+@@ -1690,6 +1843,7 @@ export class NativeDecompiler {
+     this.scanIIDs();
+     this.simplifyCFG();
+     this.computeLocalsBottom();
++    this.scanFrame();
+     const order = this.reversePostOrder();
+     const rpo = new Map<number, number>();
+     order.forEach((b, k) => rpo.set(b, k));
+@@ -1698,11 +1852,12 @@ export class NativeDecompiler {
+     // pass 1: register values at block exits; pass 2: final statements
+     let exitRegs = new Map<number, Record<string, E | undefined>>();
+     const regVarNeeded = new Map<number, Set<string>>(); // pred block -> registers to materialize at its end
+-    let shape = '', stable = false;
++    this.needed = regVarNeeded;
++    let shape = '', stable = false, warm = false;
+     this.numbered = !!this.fc.record && (this.fc.record.flags & 0x60) !== 0;
+     for (let pass = 0, final = false; !final; pass++) {
+       final = pass >= 3 && (stable || pass >= 12);
+-      this.stmts = []; this.retVals = []; this.tmpCounter = 0; this.blockStmts.clear(); this.blockCond.clear(); this.consumed.clear(); this.tested.clear();
++      this.stmts = []; this.retVals = []; this.tmpCounter = 0; this.blockStmts.clear(); this.blockCond.clear(); this.consumed.clear(); this.tested.clear(); this.tags.clear();
+       const newExit = new Map<number, Record<string, E | undefined>>();
+       this.stmtNo = 0;
+       const raw = new Map<number, Record<string, E | undefined>>(); // before the register variables are written
+@@ -1726,6 +1881,7 @@ export class NativeDecompiler {
+         }
+         this.cur = [];
+         this.at = start;
++        this.settled.clear();
+         this.inPrologue = start === this.f.va;
+         this.execBlock(b, st);
+         // terminator
+@@ -1763,7 +1919,7 @@ export class NativeDecompiler {
+           this.emit({ k: 'text', va: last.va, t: `GoSub ${this.labelNames.get(sub) ?? 'Label_' + hex(sub)}` });
+         }
+         // materialize register variables needed by successors
+-        raw.set(start, { ...st.regs });
++        raw.set(start, { ...st.regs, ...Object.fromEntries([...this.settled].filter(([r]) => { const v = st.regs[r]; return v?.k === 'v' && v.n === `reg_${r}`; })) });
+         this.materialise(regVarNeeded.get(start) ?? new Set(), st, last?.va ?? start, start);
+         if (this.cur.some(s => s.k === 'text' && /^(Resume( Next)?|Return)$/.test(s.t))) { this.succ.set(start, []); this.predCache = undefined; }
+         this.blockStmts.set(start, this.cur);
+@@ -1774,6 +1930,7 @@ export class NativeDecompiler {
+       }
+       this.wideTests(false);
+       this.noteBooleans();
++      if (!pass && !warm && this.variants.size) { warm = true; pass = -1; exitRegs = new Map(); continue; }
+       if (!final) {
+         const now = [...newExit].map(([b, regs]) => b + ':' + Object.keys(regs).map(r => { const v = regs[r]; const p = v && this.propagatable(v); return p ? r + '=' + printE(p) : ''; }).join(',')).join(';');
+         exitRegs = newExit;
+@@ -1901,6 +2058,9 @@ export class NativeDecompiler {
+     for (const r of written) { const v = st.regs[r]; if (v && !isAtom(unref(v))) st.regs[r] = V(name(r)); }
+   }
+ 
++  private needed = new Map<number, Set<string>>();
++  private settled = new Map<string, E>(); // registers written before the end of the block, with their values
++
+   /** A register value that can be carried into another block, or undefined. */
+   propagatable(v: E): E | undefined {
+     if (v.k === 'ref' && (v.def as AssignStmt).snap) return undefined;
+@@ -2059,7 +2219,61 @@ export class NativeDecompiler {
+     return out.reverse();
+   }
+ 
++  /** A temporary that is set once, from a variable that stays the same while the temporary is read: print the variable. */
++  private withCopies() {
++    if (this.firstTemp === -Infinity) return;
++    const sets = new Map<string, AssignStmt[]>(), last = new Map<string, number>(), at = new Map<string, number[]>();
++    const place = new Map<Stmt, number>(this.stmts.map((t, k) => [t, k]));
++    const add = <T>(m: Map<string, T[]>, n: string, v: T) => { const l = m.get(n); if (l) l.push(v); else m.set(n, [v]); };
++    const read = (e: E, k: number) => walkE(e, x => { const v = x.k === 'ref' ? (x.def as AssignStmt).dst : x; if (v.k === 'v') last.set(v.n, k); });
++    this.stmts.forEach((t, k) => {
++      if (t.k === 'assign') { read(t.src, k); if (t.dst.k !== 'v') read(t.dst, k); else { add(at, t.dst.n, k); if (t.set) add(sets, t.dst.n, t); } }
++      else if (t.k === 'expr') read(t.e, k);
++      else if (t.k === 'text') for (const m of t.t.matchAll(/\bvar_[0-9A-F]+\b/g)) { last.set(m[0], k); if (/^(Set |For |Next |ReDim|Erase|Line Input|Get )/.test(t.t)) add(at, m[0], k); }
++    });
++    for (const [b, c] of this.blockCond) if (c) { const l = this.blockStmts.get(b); const k = l?.length ? (place.get(l[l.length - 1]) ?? -1) + 1 : this.stmts.length; walkE(c.cond, x => { const v = x.k === 'ref' ? (x.def as AssignStmt).dst : x; if (v.k === 'v') last.set(v.n, Math.max(last.get(v.n) ?? 0, k)); }); }
++    const nothing = (t: AssignStmt) => { const u = unref(t.src); return u.k === 'c' && u.v === 0; };
++    for (const [n, list] of sets) {
++      const real = list.filter(t => !nothing(t)), s = real[0];
++      if (real.length !== 1 || !/^var_/.test(n) || this.isUser(s.dst) || at.get(n)!.length !== list.length) continue;
++      const src = s.src.k === 'ref' ? (s.src.def as AssignStmt).dst : s.src;
++      if (src.k !== 'v' || !src.slot || src.n === n || !(this.isUser(src) || Number(src.slot.slice(5)) >= 4 || src.n === 'Me')) continue;
++      const from = place.get(s) ?? -1, to = last.get(n) ?? from;
++      if ((at.get(src.n) ?? []).some(k => k > from && k <= to)) continue;
++      for (const t of list) t.inline = true;
++      this.renameVar(n, src.n);
++    }
++  }
++
+   // --- post processing: temp inlining ------------------------------------------------
++  /** May the value of statement `from` be computed at statement `to` instead? Not when something it reads
++   *  changes on the way, and a call does not pass another statement with an effect. */
++  private movable(d: AssignStmt, from: number, to: number): boolean {
++    if (to < from) return true; // not a straight line: as before
++    if (to - from > 2000) return false;
++    const reads = new Set<string>();
++    let calls = false, far = false;
++    const visit = (e: E) => walkE(e, x => {
++      if (acts(x)) calls = true;
++      else if (x.k === 'v') { reads.add(x.n); if (!/^(var_|arg_|reg_|tmp)/.test(x.n) && x.n !== 'Me') far = true; }
++      else if (x.k === 'm') { reads.add(printE(x)); far = true; }
++      else if (x.k === 'ref') { const r = x.def as AssignStmt; if (r.inline || (r.temp && !r.snap)) visit(r.src); else reads.add(printE(r.dst)); }
++    });
++    visit(d.src);
++    for (let k = from + 1; k < to; k++) {
++      const t = this.stmts[k];
++      if (t.k === 'comment') continue;
++      if (t.k === 'text' || t.k === 'expr') { if (calls || far || [...reads].some(n => t.k === 'text' && t.t.includes(n))) return false; continue; }
++      let effect = false;
++      walkE(t.src, x => { if (acts(x)) effect = true; });
++      if (t.temp && !t.snap) { if (far && !calls && effect) return false; continue; }
++      if (t.inline || t.snap) continue;
++      if (reads.has(printE(t.dst))) return false;
++      if (calls && (t.dst.k !== 'v' || !t.dst.slot || (this.isUser(t.dst) && effect))) return false;
++    }
++    return true;
++  }
++
+   private postProcess() {
+     // values kept from before a change of their variable: only those that are read stay
+     for (let changed = true; changed;) {
+@@ -2076,6 +2290,7 @@ export class NativeDecompiler {
+       }
+     }
+     for (const s of this.stmts) if (s.k === 'assign' && s.snap) { s.dst = V(`tmp${++this.tmpCounter}`); s.temp = false; }
++    this.withCopies();
+     const uses = new Map<AssignStmt, number[]>();
+     const owner = new Map<Stmt, number>();
+     this.stmts.forEach((s, ix) => owner.set(s, ix));
+@@ -2111,6 +2326,9 @@ export class NativeDecompiler {
+       if (x.k === 'ref') { const d = x.def as AssignStmt; const li = direct.get(d); if (li) li.push(Infinity); else direct.set(d, [Infinity]); }
+     });
+     void collect; void uses;
++    const condAt = new Map<AssignStmt, number>();
++    for (const [b, l] of this.blockCond) if (l) { const list = this.blockStmts.get(b) ?? [], end = list.length ? (owner.get(list[list.length - 1]) ?? -1) + 1 : -1; walkE(l.cond, x => { if (x.k === 'ref') condAt.set(x.def as AssignStmt, end); }); }
++    const movable = (d: AssignStmt, users: number[]) => this.movable(d, owner.get(d)!, Math.max(...users.map(u => u === Infinity ? condAt.get(d) ?? -1 : u)));
+     // variables also read by name somewhere (not through the defining statement)
+     const byName = new Map<string, number>();
+     const countNames = (e: E) => walkE(e, x => { if (x.k === 'v') byName.set(x.n, (byName.get(x.n) ?? 0) + 1); });
+@@ -2149,7 +2367,12 @@ export class NativeDecompiler {
+     };
+     for (const s of this.stmts) {
+       if (s.k !== 'assign') continue;
+-      if (s.snap) continue;
++      if (s.snap) {
++        const v = direct.get(s) ?? [], d = s.src.k === 'ref' ? s.src.def as AssignStmt : undefined;
++        if (v.length === 1 && movable(s, v)) s.inline = true;
++        else if (d && !d.inline && !d.temp && direct.get(d)?.length === 1 && isLocal(d.dst) && !this.isUser(d.dst) && !byName.get((d.dst as { n: string }).n)) { d.dst = s.dst; s.inline = true; }
++        continue;
++      }
+       const u = direct.get(s) ?? [];
+       const named = s.dst.k === 'v' && !!byName.get(s.dst.n);
+       if (this.consumed.has(s) || (this.tested.has(s) && (s.temp || (isLocal(s.dst) && u.length <= 1 && !named)))) { s.inline = true; continue; }
+@@ -2157,10 +2380,12 @@ export class NativeDecompiler {
+       // a numbered statement ends here: the variable is one of the source
+       const sn = u.length === 1 ? (u[0] === Infinity ? condSn.get(s) : (this.stmts[u[0]] as AssignStmt).sn) : undefined;
+       if (this.numbered && !s.temp && !isTempSlot && sn !== undefined && sn !== s.sn) continue;
++      if (!s.temp && this.isUser(s.dst)) continue;
+       if (u.length === 1 && (s.temp || (isLocal(s.dst) && (!byName.get((s.dst as { n: string }).n) || (isTempSlot && !readLater(s)))))) {
+-        s.inline = true;
++        if (movable(s, u)) s.inline = true;
++        else if (s.temp) { s.dst = V(`tmp${++this.tmpCounter}`); s.temp = false; }
+       } else if (u.length > 1 && s.temp) {
+-        if (isPure(s.src)) s.inline = true;
++        if (isPure(s.src) && movable(s, u)) s.inline = true;
+         else { s.dst = V(`tmp${++this.tmpCounter}`); s.temp = false; }
+       } else if (u.length === 0 && s.temp) {
+         // call whose result is unused -> expression statement
+@@ -2179,13 +2404,13 @@ export class NativeDecompiler {
+     }
+     for (const [, l] of this.blockCond) if (l) countReads(l.cond);
+     for (const st of this.stmts) {
+-      if (st.k !== 'assign' || st.inline || st.temp) continue;
++      if (st.k !== 'assign' || st.inline || st.temp || this.isUser(st.dst)) continue;
+       if (isLocal(st.dst) && !reads.get((st.dst as { n: string }).n) && (st.src.k === 'ref' || isPure(st.src))) {
+         st.inline = true;
+         // never let a call vanish with its only (dead) consumer: show it as a statement instead
+         let d = st.src.k === 'ref' ? (st.src.def as AssignStmt) : undefined;
+         while (d && d.inline && d.src.k === 'ref') d = d.src.def as AssignStmt;
+-        if (d && d.inline && !isPure(d.src) && !(d.temp && d.dst.k === 'v' && d.dst.n === '__tmp')) d.inline = false;
++        if (d && d.inline && !isPure(d.src)) d.inline = false;
+       }
+     }
+     // temporaries whose other consumers were just removed (e.g. copies kept for HRESULT checks)
+@@ -2194,7 +2419,7 @@ export class NativeDecompiler {
+       return !!c && c.k === 'assign' && !!c.inline && isLocal(c.dst) && !reads.get((c.dst as { n: string }).n);
+     };
+     for (const st of this.stmts) {
+-      if (st.k !== 'assign' || st.inline || !isLocal(st.dst)) continue;
++      if (st.k !== 'assign' || st.inline || !isLocal(st.dst) || this.isUser(st.dst)) continue;
+       const d = st.dst as { slot?: string };
+       if (!d.slot || !this.freedSlots.has(Number(d.slot.slice(5)))) continue;
+       const live = (direct.get(st) ?? []).filter(ix => !dead(ix));
+@@ -2715,7 +2940,7 @@ export class NativeDecompiler {
+         const src = unref(s.src);
+         if (src.k === 'missing') return null;
+         const d = printE(s.dst);
+-        let v = printE(s.src);
++        let v = printE(s.vt === 'Variant' ? s.src : selfFirst(s.src, d));
+         if (d === v) return null;
+         if (s.set && (src.k === 'c' && src.v === 0)) v = 'Nothing';
+         return `${s.set ? 'Set ' : ''}${d} = ${v}`;
+@@ -2733,6 +2958,7 @@ export class NativeDecompiler {
+       const o = (this.isObjMethod ? 8 : 4) + k * 4;
+       if (reals.get(o) === 8) continue; // the upper half of the parameter before
+       params.push(this.slotName(o));
++      if (this.byValue.has(o)) k += 3;
+     }
+     const kw = f.kind === 'event' || f.kind === 'main' ? (this.hasReturn() ? 'Private Function' : 'Private Sub') : this.hasReturn() ? 'Public Function' : 'Public Sub';
+     return `${kw} ${f.name}(${params.join(', ')})${this.retType ? ' As ' + this.retType : ''}`;
+@@ -2884,6 +3110,19 @@ export class NativeDecompiler {
+   }
+ }
+ 
++/** A call that can change a variable, or whose value depends on when it runs. */
++function acts(e: E): boolean {
++  return e.k === 'mc' || e.k === 'new' || (e.k === 'call' && (e.target !== undefined || /^(DoEvents|MsgBox|InputBox|Shell|Rnd|Dir|Timer|Now|Date|Time|FreeFile|EOF|Loc|Seek|Erl|CreateObject|GetObject|CallByName|CallPtr_.*|sub_.*|GoSub)\$?$/.test(e.f)));
++}
++
++/** The coprocessor and the adder take either operand first: write x = x + a, not x = a + x. */
++function selfFirst(e: E, d: string): E {
++  if (e.k !== 'b' || (e.op !== '+' && e.op !== '*')) return e;
++  const l = unref(e.l);
++  if (printE(e.r) === d && printE(e.l) !== d) return { ...e, l: e.r, r: e.l };
++  return l.k === 'b' && l.op === e.op && (e.l.k !== 'ref' || (e.l.def as AssignStmt).inline) ? { ...e, l: selfFirst(l, d) } : e;
++}
++
+ /** An instruction the engine has no statement for, as assembly text. */
+ function asmText(i: Insn): string {
+   const op = (o: Operand) => o.t === 'r' ? o.r! : o.t === 'i' || o.t === 'j' ? hex(o.v! >>> 0) + 'h' : o.t === 'm'
+diff --git a/src/core/decompiler/runtime.ts b/src/core/decompiler/runtime.ts
+index 186e72e..daed804 100644
+--- a/src/core/decompiler/runtime.ts
++++ b/src/core/decompiler/runtime.ts
+@@ -25,6 +25,10 @@ export interface RtCtx {
+   cstr(va: number): string | undefined;
+   cdecl?: number; // argument count from the caller's "add esp, n" (cdecl functions)
+   byRef(a: E): E;
++  /** What a compiler temporary holds, for text that is printed at once. */
++  value(e: E): E;
++  /** Write the registers that later blocks read: the helper is about to change a variable they were computed from. */
++  settle(): void;
+   /** Member name of a dispatch id on an object whose class is known (controls). */
+   dispName(obj: E, id: number): string | undefined;
+   setSlotValue(addr: E, v: E): void;
+@@ -32,13 +36,16 @@ export interface RtCtx {
+   /** Look at stack arguments without consuming them. */
+   peek(n: number): E[];
+   /** A frame slot released by the runtime (__vbaFreeObj...): it holds a compiler temporary. */
+-  freed(addr: E): void;
++  freed(addr: E, variant?: boolean): void;
+   /** Two dwords that hold one 8-byte value. */
+   pair(lo: E, hi: E, currency?: boolean): E;
+   /** An 8-byte result in edx:eax. */
+   setPair(v: E): void;
+ }
+ 
++/** The value of a complete Variant, as opposed to the tag in its first word. */
++export const isWhole = (e: E | undefined): boolean => e?.k === 'ref' && (e.def as { vt?: string }).vt === 'Variant';
++
+ /** The value the helpers of a Variant or For Each loop return: true while the loop goes on. */
+ export const MORE: E = RAW('@more');
+ 
+@@ -128,6 +135,9 @@ const CONV1: Record<string, [string, 'r' | 'f' | 'b']> = {
+   __vbaLenBstr: ['Len', 'r'], __vbaLenBstrB: ['LenB', 'r'], __vbaUnkVar: ['', 'r'],
+ };
+ 
++/** Conversions of a Variant that no source line asks for: CLng(v) and the like call the ErrVar helpers instead. */
++const IMPLICIT = /^__vba((I4|I2|UI1|R8|R4|Cy|Date)Var|StrVar(Move|Copy))$/;
++
+ const call = (f: string, args: E[], extra: Partial<Extract<E, { k: 'call' }>> = {}): E => ({ k: 'call', f, args, ...extra });
+ 
+ export function runtimeCall(name: string, ctx: RtCtx): void {
+@@ -187,7 +197,7 @@ export function runtimeCall(name: string, ctx: RtCtx): void {
+       const us = unref(sv);
+       const args = us.k === 'c' && us.v === 1 ? [ctx.variant(str), ctx.variant(search)] : [sv, ctx.variant(str), ctx.variant(search)];
+       if (!(uc.k === 'c' && uc.v === 0)) args.push(uc.k === 'c' && uc.v === 1 ? { k: 'v', n: 'vbTextCompare' } : cmp);
+-      ctx.store(dst, call('InStr', args));
++      ctx.store(dst, call('InStr', args), { vt: 'Variant' });
+       ctx.setReg('eax', dst);
+       return;
+     }
+@@ -210,13 +220,13 @@ export function runtimeCall(name: string, ctx: RtCtx): void {
+       return;
+     }
+     case '__vbaChkstk': { const n = unref(r('eax')); if (n.k === 'c') ctx.alloc(n.v); return; }
+-    case '__vbaFreeStr': case '__vbaFreeObj': case '__vbaFreeVar': ctx.freed(ctx.reg('ecx')); return;
++    case '__vbaFreeStr': case '__vbaFreeObj': case '__vbaFreeVar': ctx.freed(ctx.reg('ecx'), name === '__vbaFreeVar'); return;
+     case '__vbaAryUnlock': return;
+     case '__vbaFreeStrList': case '__vbaFreeObjList': case '__vbaFreeVarList': {
+       // cdecl: caller pops.  (count, &a, &b, ...)
+       const [cnt] = ctx.peek(1);
+       const n = unref(cnt);
+-      if (n.k === 'c' && n.v > 0 && n.v < 64) for (const a of ctx.peek(n.v + 1).slice(1)) ctx.freed(a);
++      if (n.k === 'c' && n.v > 0 && n.v < 64) for (const a of ctx.peek(n.v + 1).slice(1)) ctx.freed(a, name === '__vbaFreeVarList');
+       return;
+     }
+     case '__vbaVarZero': return;
+@@ -224,7 +234,7 @@ export function runtimeCall(name: string, ctx: RtCtx): void {
+     // --- variants ---
+     case '__vbaVarMove': case '__vbaVarCopy': case '__vbaVarDup': case '__vbaVargVarMove': case '__vbaVargVarCopy': case '__vbaVarVargNofree': case '__vbaVargVar': {
+       const dst = r('ecx'), src = r('edx');
+-      if (name === '__vbaVarDup' || name === '__vbaVarMove' || name === '__vbaVarCopy') {
++      if (/^__vba(VarDup|(Varg)?Var(Move|Copy))$/.test(name)) {
+         const v = ctx.variant(src);
+         ctx.store(dst, v, { vt: 'Variant' });
+         ctx.setReg('eax', dst);
+@@ -239,7 +249,7 @@ export function runtimeCall(name: string, ctx: RtCtx): void {
+     case '__vbaVarNot': case '__vbaVarNeg': case '__vbaVarAbs': case '__vbaVarInt': case '__vbaVarFix': {
+       const [dst, a] = ctx.pop(2);
+       const e: E = name === '__vbaVarNot' ? { k: 'u', op: 'Not', e: ctx.variant(a) } : name === '__vbaVarNeg' ? { k: 'u', op: '-', e: ctx.variant(a) } : call(name.replace('__vbaVar', ''), [ctx.variant(a)]);
+-      ctx.store(dst, e);
++      ctx.store(dst, e, { vt: 'Variant' });
+       ctx.setReg('eax', dst);
+       return;
+     }
+@@ -252,6 +262,7 @@ export function runtimeCall(name: string, ctx: RtCtx): void {
+     }
+     case '__vbaVarForNext': {
+       const [counter] = ctx.pop(3);
++      ctx.settle();
+       ctx.emit({ k: 'text', va: ctx.va, t: `Next ${print(ctx.lv(counter))}` });
+       ctx.setReg('eax', MORE);
+       return;
+@@ -259,7 +270,7 @@ export function runtimeCall(name: string, ctx: RtCtx): void {
+     case '__vbaVarIndexLoad': case '__vbaVarIndexLoadRef': case '__vbaVarIndexLoadRefLock': {
+       const args = ctx.pop((ctx.cdecl ?? Math.max(ctx.pending(), 3))); // cdecl: dst, obj, nidx, idx...
+       const [dst, base, , ...idx] = args;
+-      ctx.store(dst, call(print(ctx.variant(base)), idx.map(x => ctx.variant(x))));
++      ctx.store(dst, call(print(ctx.variant(base)), idx.map(x => ctx.variant(x))), { vt: 'Variant' });
+       ctx.setReg('eax', dst);
+       return;
+     }
+@@ -305,7 +316,7 @@ export function runtimeCall(name: string, ctx: RtCtx): void {
+       const [dst, obj, member, nargs, ...rest] = args;
+       const o = name.startsWith('__vbaVar') ? ctx.variant(obj) : val(obj);
+       const mname = memberName(member, name, ctx, o);
+-      ctx.store(dst, { k: 'mc', o, n: mname, args: lateArgs(rest, nargs, ctx), kind: 'method' });
++      ctx.store(dst, { k: 'mc', o, n: mname, args: lateArgs(rest, nargs, ctx), kind: 'method' }, { vt: 'Variant' });
+       ctx.setReg('eax', dst);
+       return;
+     }
+@@ -342,6 +353,7 @@ export function runtimeCall(name: string, ctx: RtCtx): void {
+     case '__vbaResume': {
+       const [n] = ctx.pop(1);
+       const v = unref(n);
++      ctx.settle();
+       ctx.emit({ k: 'text', va: ctx.va, t: v.k === 'c' && v.v === -2 ? 'Resume' : v.k === 'c' && v.v === -1 ? 'Resume Next' : `Resume ${ctx.next()}` });
+       return;
+     }
+@@ -464,6 +476,7 @@ export function runtimeCall(name: string, ctx: RtCtx): void {
+     }
+     case '__vbaNextEachCollObj': case '__vbaNextEachCollVar': case '__vbaNextEachCollAd': case '__vbaNextEachVar': case '__vbaNextEachAry': {
+       ctx.pop(/Ary$/.test(name) ? 4 : /VbaNextEachVar$/i.test(name) ? NEXT_VAR : 2);
++      ctx.settle();
+       ctx.emit({ k: 'text', va: ctx.va, t: 'Next' });
+       ctx.setReg('eax', MORE);
+       return;
+@@ -511,7 +524,7 @@ export function runtimeCall(name: string, ctx: RtCtx): void {
+   if (VAR_BIN[name]) {
+     const [dst, a1, a2] = ctx.pop(3);
+     const op = VAR_BIN[name];
+-    ctx.store(dst, { k: 'b', op, l: ctx.variant(a2), r: ctx.variant(a1) });
++    ctx.store(dst, { k: 'b', op, l: ctx.variant(a2), r: ctx.variant(a1) }, { vt: 'Variant' });
+     ctx.setReg('eax', dst);
+     return;
+   }
+@@ -533,7 +546,7 @@ export function runtimeCall(name: string, ctx: RtCtx): void {
+     const [a] = ctx.pop(1);
+     const isVar = /Var$/.test(name) || /VarCopy|VarMove|ErrVar/.test(name);
+     const v = isVar ? ctx.variant(a) : val(a);
+-    const e = fn ? call(fn, [v], kind === 'b' ? { bool: true } : {}) : v;
++    const e = fn ? call(fn, [v], kind === 'b' ? { bool: true } : IMPLICIT.test(name) ? { implicit: true } : {}) : v;
+     if (kind === 'f') ctx.fpuPush(e);
+     else if (fn === '' ) ctx.setReg('eax', e);
+     else ctx.result(e);
+@@ -541,12 +554,12 @@ export function runtimeCall(name: string, ctx: RtCtx): void {
+   }
+   if (name === '__vbaStrVarVal') {
+     const [, v] = ctx.pop(2);
+-    ctx.result(call('CStr', [ctx.variant(v)]));
++    ctx.result(call('CStr', [ctx.variant(v)], { implicit: true }));
+     return;
+   }
+   if (name === '__vbaLenVar') {
+     const [dst, v] = ctx.pop(2);
+-    ctx.store(dst, call('Len', [ctx.variant(v)]));
++    ctx.store(dst, call('Len', [ctx.variant(v)]), { vt: 'Variant' });
+     ctx.setReg('eax', dst);
+     return;
+   }
+@@ -556,7 +569,7 @@ export function runtimeCall(name: string, ctx: RtCtx): void {
+     if (rt.kind === 'd') {
+       const [dst, ...rest] = args;
+       const e = call(rt.vb, trim(rest.map(a => ctx.variant(a))));
+-      ctx.store(dst, e);
++      ctx.store(dst, e, { vt: 'Variant' });
+       ctx.setReg('eax', dst);
+       return;
+     }
+@@ -604,8 +617,9 @@ function lateArgs(rest: E[], nargs: E | undefined, ctx: RtCtx): E[] {
+   if (n && n.k === 'c' && n.v > 0 && rest.length === n.v * 4) {
+     const out: E[] = [];
+     for (let k = 0; k < n.v; k++) {
++      if (isWhole(rest[k * 4])) { out.push(rest[k * 4]); continue; }
+       const vtE = unref(rest[k * 4]);
+-      const data = rest[k * 4 + 2];
++      const data = rest[k * 4 + 2] && ctx.value(rest[k * 4 + 2]);
+       if (vtE.k !== 'c') { out.push(ctx.variant(rest[k * 4])); continue; }
+       const vt = vtE.v & 0xffff;
+       if (vt === 10) { out.push({ k: 'missing' }); continue; }

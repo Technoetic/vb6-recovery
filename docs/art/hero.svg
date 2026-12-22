@@ -1,8 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1040" height="260" viewBox="0 0 1040 260" role="img">
-  <title>VB6 RECOVERY — Native x86 &amp; P-Code Static Analysis · 28 Review Passes · Deterministic SHA-256 Evidence</title>
-  <defs><linearGradient id="heroBar" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#00F5D4"/><stop offset="50%" stop-color="#FF2E93"/><stop offset="100%" stop-color="#C8FF00"/></linearGradient><linearGradient id="heroGlow" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#00F5D4" stop-opacity="0.14"/><stop offset="55%" stop-color="#FF2E93" stop-opacity="0.10"/><stop offset="100%" stop-color="#0B0F1A" stop-opacity="0"/></linearGradient></defs>
+  <title>VB6 Recovery. Offline recovery of Visual Basic 5 and 6 programs, native x86 and P-Code</title>
+  <defs><linearGradient id="bar" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#00F5D4"/><stop offset="50%" stop-color="#FF2E93"/><stop offset="100%" stop-color="#C8FF00"/></linearGradient></defs>
   <rect width="1040" height="260" rx="14" fill="#0B0F1A" stroke="#27304A" stroke-width="1.5"/>
-  <rect width="1040" height="260" rx="14" fill="url(#heroGlow)"/>
   <line x1="40" y1="6" x2="40" y2="254" stroke="#172038" stroke-width="1"/>
   <line x1="88" y1="6" x2="88" y2="254" stroke="#172038" stroke-width="1"/>
   <line x1="136" y1="6" x2="136" y2="254" stroke="#172038" stroke-width="1"/>
@@ -29,17 +28,17 @@
   <line x1="6" y1="136" x2="1034" y2="136" stroke="#172038" stroke-width="1"/>
   <line x1="6" y1="184" x2="1034" y2="184" stroke="#172038" stroke-width="1"/>
   <line x1="6" y1="232" x2="1034" y2="232" stroke="#172038" stroke-width="1"/>
-  <rect x="0" y="0" width="1040" height="6" rx="3" fill="url(#heroBar)"/>
+  <rect width="1040" height="6" rx="3" fill="url(#bar)"/>
   <circle cx="934" cy="134" r="76" fill="none" stroke="#00F5D4" stroke-width="2" stroke-opacity="0.35" stroke-dasharray="16 8"/>
   <circle cx="934" cy="134" r="52" fill="none" stroke="#FF2E93" stroke-width="3" stroke-opacity="0.6" stroke-dasharray="24 8"/>
   <circle cx="934" cy="134" r="28" fill="none" stroke="#C8FF00" stroke-width="3" stroke-opacity="0.85"/>
   <circle cx="934" cy="134" r="8" fill="#00F5D4"/>
-  <text x="42" y="54" fill="#00F5D4" font-family="ui-monospace, Consolas, monospace" font-size="13" font-weight="700" letter-spacing="1.5">TECHNOETIC // OFFLINE CLASSIC VISUAL BASIC 5 &amp; 6 STATIC RECOVERY</text>
-  <text x="42" y="114" fill="#F8FAFC" font-family="ui-sans-serif, system-ui, Segoe UI, Arial, sans-serif" font-size="40" font-weight="800">VB6 RECOVERY</text>
-  <text x="42" y="154" fill="#CBD5E1" font-family="ui-sans-serif, system-ui, Segoe UI, Arial, sans-serif" font-size="17">Native x86 &amp; P-Code Static Analysis · 28 Review Passes · Deterministic SHA-256 Evidence</text>
-  <rect x="42" y="198" width="152" height="30" rx="6" fill="#00F5D4"/><text x="118.0" y="218" text-anchor="middle" fill="#0B0F1A" font-family="ui-monospace, Consolas, monospace" font-size="12" font-weight="700">0 RUNTIME DEPS</text>
-  <rect x="206" y="198" width="107" height="30" rx="6" fill="#FF2E93"/><text x="259.5" y="218" text-anchor="middle" fill="#F8FAFC" font-family="ui-monospace, Consolas, monospace" font-size="12" font-weight="700">28 PASSES</text>
-  <rect x="325" y="198" width="143" height="30" rx="6" fill="#C8FF00"/><text x="396.5" y="218" text-anchor="middle" fill="#0B0F1A" font-family="ui-monospace, Consolas, monospace" font-size="12" font-weight="700">31 CSV TABLES</text>
-  <rect x="480" y="198" width="143" height="30" rx="6" fill="#FFBB54"/><text x="551.5" y="218" text-anchor="middle" fill="#0B0F1A" font-family="ui-monospace, Consolas, monospace" font-size="12" font-weight="700">3 AGENT HOSTS</text>
-  <rect x="635" y="198" width="89" height="30" rx="6" fill="#C084FC"/><text x="679.5" y="218" text-anchor="middle" fill="#0B0F1A" font-family="ui-monospace, Consolas, monospace" font-size="12" font-weight="700">OFFLINE</text>
+  <text x="42" y="54" fill="#00F5D4" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="13" font-weight="700" letter-spacing="1.5">TECHNOETIC // CLASSIC VISUAL BASIC 5 &amp; 6</text>
+  <text x="42" y="114" fill="#F8FAFC" font-family="ui-sans-serif, system-ui, Segoe UI, Malgun Gothic, Arial, sans-serif" font-size="40" font-weight="800">VB6 RECOVERY</text>
+  <text x="42" y="154" fill="#CBD5E1" font-family="ui-sans-serif, system-ui, Segoe UI, Malgun Gothic, Arial, sans-serif" font-size="17">EXE · DLL · OCX in, reviewable source out. Native x86 and P-Code, without running the file</text>
+  <rect x="42" y="198" width="152" height="30" rx="6" fill="#00F5D4"/><text x="118" y="218" text-anchor="middle" fill="#0B0F1A" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="12" font-weight="700">0 RUNTIME DEPS</text>
+  <rect x="206" y="198" width="143" height="30" rx="6" fill="#C8FF00"/><text x="277.5" y="218" text-anchor="middle" fill="#0B0F1A" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="12" font-weight="700">36 CSV TABLES</text>
+  <rect x="361" y="198" width="179" height="30" rx="6" fill="#FF2E93"/><text x="450.5" y="218" text-anchor="middle" fill="#F8FAFC" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="12" font-weight="700">28 REVIEW FILTERS</text>
+  <rect x="552" y="198" width="143" height="30" rx="6" fill="#FFBB54"/><text x="623.5" y="218" text-anchor="middle" fill="#0B0F1A" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="12" font-weight="700">3 AGENT HOSTS</text>
+  <rect x="707" y="198" width="89" height="30" rx="6" fill="#C084FC"/><text x="751.5" y="218" text-anchor="middle" fill="#0B0F1A" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="12" font-weight="700">OFFLINE</text>
 </svg>

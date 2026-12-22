@@ -1,6 +1,6 @@
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
-import {execFileSync,spawnSync} from 'node:child_process';
+import {execFileSync,spawn,spawnSync} from 'node:child_process';
 import path from 'node:path';
 import os from 'node:os';
 import fs from 'node:fs';
@@ -9,9 +9,11 @@ import {hash,root,version} from '../lib/files.mjs';
 import {engine} from '../lib/engine.mjs';
 import {example} from '../lib/example.mjs';
 
-const temp=fs.mkdtempSync(path.join(os.tmpdir(),'vb6-test-'));
+// macOS gives a link as the temporary folder, and the program reports the real path.
+const base=fs.realpathSync(os.tmpdir());
+const temp=fs.mkdtempSync(path.join(base,'vb6-test-'));
 after(()=>{
-  assert.equal(path.dirname(temp),path.resolve(os.tmpdir()));
+  assert.equal(path.dirname(temp),base);
   assert.ok(path.basename(temp).startsWith('vb6-test-'));
   fs.rmSync(temp,{recursive:true,force:true,maxRetries:3});
 });
@@ -45,7 +47,7 @@ test('CLI works from another directory without installation',()=>{
   assert.deepEqual([first.procedures,first.failed,first.flagged,first.encodingLosses],[1,0,0,0]);
   assert.equal(hash(bytes(exampleFile)),hash(example()));
   assert.deepEqual([first.executed,first.compiled,first.originalSourceCompared,first.behaviorTested],[false,false,false,false]);
-  assert.match(read(sample,'review-utf8/Calculator.bas'),/Public Sub Quantity\(\)\r\n    var_14 = 42/);
+  assert.match(read(sample,'review-utf8/Calculator.bas'),/Public Sub Quantity\(\)\r\n    Dim var_14 As Integer\r\n    var_14 = 42/);
   assert.equal(read(sample,'raw-utf8/Calculator.bas'),read(sample,'review-utf8/Calculator.bas'));
   assert.match(read(sample,'review-utf8/Project.vbp'),/Module=Calculator; Calculator.bas/);
   assert.equal(read(sample,'.gitignore'),'*'+'\n');
@@ -129,7 +131,72 @@ test('invalid inputs, options and type libraries fail closed with no half-built 
   for (const args of [['demo','--encoding','anything'],['verify'],['demo','--out','a','-o','b'],
     ['demo','--timeout','0'],['--native',exampleFile],['doctor','--zip']]) assert.equal(cli(2,...args).code,'OPTION');
   assert.equal(fs.existsSync(out('failed')),false);
+  const absent=cli(1,'absent.dll','-o','not-made/out');
+  assert.equal(absent.code,'ENOENT');
+  assert.equal(cli(1,'invalid.dll','-o','not-made/out').code,'FORMAT');
+  assert.equal(fs.existsSync(out('not-made')),false);
+  assert.match(cli(1,'\\\\server\\share\\a.dll').error,/Copy the file to a folder on this computer/);
   assert.equal(fs.readdirSync(temp).some(f=>f.startsWith('.vb6-')),false);
+});
+
+test('a result that cannot get its name is kept and its folder is reported',{skip:process.platform!=='win32'},async()=>{
+  // Hold a file of the finished stage open until the CLI has given up.
+  const child=spawn(process.execPath,[script,'demo','--json','-o','held/out'],{cwd:temp,windowsHide:true});
+  let text='', fd;
+  child.stderr.on('data',b=>{text+=b;});
+  const poll=setInterval(()=>{
+    try {
+      const [stage]=fs.readdirSync(out('held')).filter(f=>f.startsWith('.vb6-'));
+      fd=fs.openSync(out('held',stage,'.gitignore'),'r');
+      clearInterval(poll);
+    } catch {}
+  },1);
+  const status=await new Promise(done=>child.once('close',done));
+  clearInterval(poll);
+  if (fd!==undefined) fs.closeSync(fd);
+  const error=JSON.parse(text);
+  assert.deepEqual([status,error.code],[1,'PUBLISH']);
+  assert.equal(path.dirname(error.kept),out('held'));
+  assert.equal(cli(0,'verify',error.kept).procedures,1);
+});
+
+// Takes the first file of a run for itself, so that nobody else can open it.
+async function locked(folder,...args) {
+  const child=spawn(process.execPath,[script,...args,'--json','-o',folder+'/out'],{cwd:temp,windowsHide:true});
+  let text='', fd, stage;
+  child.stderr.on('data',b=>{text+=b;});
+  const poll=setInterval(()=>{
+    try {
+      [stage]=fs.readdirSync(out(folder)).filter(f=>f.startsWith('.vb6-'));
+      fd=fs.openSync(out(folder,stage,'.gitignore'),fs.constants.O_RDWR|0x10000000);
+      clearInterval(poll);
+    } catch {}
+  },1);
+  const status=await new Promise(done=>child.once('close',done));
+  clearInterval(poll);
+  if (fd!==undefined) fs.closeSync(fd);
+  return {status,error:JSON.parse(text),stage:out(folder,stage)};
+}
+test('a finished analysis is kept when its files stay locked during the last check',{skip:process.platform!=='win32'},async()=>{
+  const {status,error,stage}=await locked('busy','demo','--timeout','10');
+  assert.deepEqual([status,error.code,error.kept,error.unfinished],[1,'TIMEOUT',stage,undefined]);
+  assert.match(error.error,/^The analysis is complete, but the last check of its files did not finish\..+rename the folder to "out"\.$/);
+  assert.equal(json(path.relative(temp,stage),'run.json').procedures,1);
+});
+test('an unfinished folder that cannot be removed is named in the JSON answer',{skip:process.platform!=='win32'},async()=>{
+  const base=json(sample,'run.json');
+  const [procedure,,,,line,va,,,before]=read(sample,'evidence/lines.csv').split('\r\n')[1].split(',');
+  fs.writeFileSync(out('stale.json'),JSON.stringify({schema:'vb6-recovery/edits/1',input:base.input,engine:base.engine.sha256,
+    edits:[{procedure,line:Number(line),va,before,text:'x = 1'},{procedure:'0x00400000',line:1,va,before,text:'x = 1'}]}));
+  const {status,error,stage}=await locked('left','demo','--edits','stale.json');
+  assert.deepEqual([status,error.code,error.kept,error.unfinished],[1,'EDIT',undefined,stage]);
+  assert.equal(fs.existsSync(stage),true);
+});
+
+test('notes are shown apart from flags',()=>{
+  const r=run('demo','--strict','--out','notes.recovered');
+  assert.equal(r.status,0,r.stderr);
+  assert.match(r.stdout,/Flagged 0 \| Notes 0 \| Body failures 0/);
 });
 
 test('native empty body remains flagged, different inputs are not comparable',()=>{

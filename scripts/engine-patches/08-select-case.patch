@@ -1,0 +1,690 @@
+diff --git a/src/core/decompiler/native.ts b/src/core/decompiler/native.ts
+index 1cc7881..234c053 100644
+--- a/src/core/decompiler/native.ts
++++ b/src/core/decompiler/native.ts
+@@ -16,13 +16,13 @@ import { disassembleFunction, symbolName } from '../analysis/analysis';
+ import { decode, type Insn, type Operand } from '../x86/decoder';
+ import { hex } from '../pe/pe';
+ import { C, CALL, E, HIGH, RAW, S, Stmt, V, double, isPure, negate, printE, single, trimArgs, unref, walkE } from './ir';
+-import { runtimeCall, RtCtx } from './runtime';
++import { isTest, runtimeCall, RtCtx } from './runtime';
+ import { arrayElement } from './linear';
+ import { INTERFACES_BY_GUID, lookupMember, IfaceInfo, VB_CLASSES_BY_NAME, KnownClass } from '../data/vbclasses';
+ import type { VBObject } from '../vb/structures';
+ import type { ParsedForm } from '../vb/forms';
+ 
+-export interface Line { text: string; va?: number; indent: number; kind?: 'code' | 'comment' | 'label' | 'decl' | 'header' }
++export interface Line { text: string; va?: number; indent: number; kind?: 'code' | 'comment' | 'label' | 'decl' | 'header'; issues?: string[] }
+ export interface DecompileResult { lines: Line[]; header: string; errors: string[]; stats: { blocks: number; statements: number; gotos: number } }
+ 
+ export interface DecompileEnv {
+@@ -327,6 +327,7 @@ export function hasHiddenRet(an: Analysis, f: Func): boolean {
+   return resultShape(an, f).out !== undefined;
+ }
+ 
++const BOOLEAN_GETS = new WeakSet<E>(); // property values that the type library calls Boolean
+ const STATUS: E = RAW('@status'); // ax after fnstsw
+ /** Marker for frame slots cleared by the prologue (variables, not literal temps). */
+ const ZERO_INIT: E = C(0);
+@@ -341,7 +342,7 @@ export class NativeDecompiler {
+   shape: ResultShape;
+   stmts: Stmt[] = [];
+   blockStmts = new Map<number, Stmt[]>();
+-  blockCond = new Map<number, { cond: E; taken: number; fall: number } | undefined>();
++  blockCond = new Map<number, { cond: E; taken: number; fall: number; then?: number } | undefined>(); // then: where a compound condition falls through
+   succ = new Map<number, number[]>();
+   blocks = new Map<number, Block>();
+   errors: string[] = [];
+@@ -749,7 +750,7 @@ export class NativeDecompiler {
+     const atom = isAtom(unref(value));
+     const next = (e: E): E => {
+       if (e === value && !atom) return ref;
+-      if (e === value && slot !== undefined) return ref;
++      if (e === value && slot !== undefined) return isTypeTag(value) ? e : ref;
+       if (e.k === 'sp' || e.k === 'c' || pointer(e) || !stale(e)) return e;
+       let t = kept.get(e);
+       if (!t) {
+@@ -914,7 +915,7 @@ export class NativeDecompiler {
+     const valE = st.slots.get(o + 8);
+     if (vtE && vt && vt.k === 'c') {
+       if (vtE.k === 'ref') this.consumed.add(vtE.def);
+-      const t = vt.v & 0xffff;
++      const t = vt.v & 0x7fff; // 8000h marks a constant operand of a comparison
+       if (t === 0x0a) return { k: 'missing' }; // VT_ERROR: missing optional argument
+       if (t === 0) return RAW('Empty');
+       if (t === 1) return RAW('Null');
+@@ -936,8 +937,8 @@ export class NativeDecompiler {
+         return valE;
+       }
+     }
+-    if (vtE && unref(vtE).k === 'ref') {
+-      // the whole variant was produced by a runtime call
++    if (vtE?.k === 'ref' && isTest(vtE)) {
++      // the whole variant was produced by a comparison helper
+       return vtE;
+     }
+     if (vtE && vt && vt.k === 'raw' && vt.t.startsWith('@variant:')) return vtE;
+@@ -1244,7 +1245,7 @@ export class NativeDecompiler {
+         const u = unref(a);
+         if (u.k === 'call' || u.k === 'mc' || (u.k === 'v')) {
+           if (a.k === 'ref') this.consume(a.def);
+-          return cc === 'ne' || cc === 'nz' ? a : negate(a);
++          return B(cc === 'ne' || cc === 'nz' ? '<>' : '=', a, C(0));
+         }
+       }
+       const base = same ? a : { k: 'b', op: 'And', l: a, r: b } as E;
+@@ -1273,7 +1274,7 @@ export class NativeDecompiler {
+           if (m === 0x44) return B(p ? '<>' : '=', f.a!, f.b!);
+           if (m === 0x05) return B(p ? '>=' : '<', f.a!, f.b!);
+         }
+-        if (m === 0x44) return B(z ? '=' : '<>', f.a!, f.b!);
++        if (m === 0x44) return B(z ? '<>' : '=', f.a!, f.b!); // both bits clear: not equal
+       }
+     }
+     if (f.k === 'res' && f.a) {
+@@ -1293,19 +1294,12 @@ export class NativeDecompiler {
+     const ua = unref(a), ub = unref(b);
+     if (a.k === 'ref' && ((ua.k === 'call' && (ua.cmp0 || ua.bool)) || (ua.k === 'b' && ['=', '<>', '<', '>', '<=', '>=', 'Is', 'Like'].includes(ua.op))) && ub.k === 'c' && ub.v === 0) this.consume(a.def);
+     if (ub.k === 'c' && ub.v === 0 && ua.k === 'call') {
+-      if (ua.cmp0 && (op === '=' || op === '<>')) {
+-        // comparator: 0 means equal
+-        const [l, r] = ua.args;
+-        const rel = ua.cmp0;
+-        const rr: E = { k: 'b', op: rel, l, r };
+-        return op === '=' ? rr : negate(rr);
+-      }
++      // comparator: 0 means equal, and the sign is that of l - r
++      if (ua.cmp0 && ['=', '<>', '<', '>', '<=', '>='].includes(op)) return { k: 'b', op, l: ua.args[0], r: ua.args[1] };
+       if (ua.bool && (op === '=' || op === '<>')) return op === '<>' ? a : negate(a);
+     }
+-    if (ub.k === 'c' && ub.v === 0 && ua.k === 'b' && ['=', '<>', '<', '>', '<=', '>=', 'And', 'Or', 'Like', 'Is'].includes(ua.op) && (op === '=' || op === '<>')) {
+-      return op === '<>' ? a : negate(a);
+-    }
+-    if (ub.k === 'c' && ub.v === 0 && ua.k === 'u' && ua.op === 'Not' && (op === '=' || op === '<>')) return op === '<>' ? a : negate(a);
++    // And, Or and Not work on bits: x And 4 is a test by itself, but its opposite is (x And 4) = 0
++    if (ub.k === 'c' && ub.v === 0 && (op === '=' || op === '<>') && ua.k !== 'c' && this.isBoolean(ua)) return op === '<>' ? a : negate(a);
+     if (ub.k === 'c' && ua.k === 'u' && ua.op === 'Not') {
+       const flip: Record<string, string> = { '<': '>', '<=': '>=', '>': '<', '>=': '<=', '=': '=', '<>': '<>' };
+       return { k: 'b', op: flip[op] ?? op, l: ua.e, r: C(~ub.v) };
+@@ -1313,6 +1307,46 @@ export class NativeDecompiler {
+     return { k: 'b', op, l: a, r: b };
+   }
+ 
++  /** Names that hold a Boolean: declared, assigned from a comparison or combined with one. */
++  private booleans = new Set<string>();
++  private isBoolean(e: E, depth = 0): boolean {
++    const u = unref(e);
++    if (isBoolE(u)) return true;
++    if (depth > 200) return false;
++    if (u.k === 'c') return u.t === 'bool';
++    if (u.k === 'b') return /^(And|Or|Xor|Eqv|Imp)$/.test(u.op) && this.isBoolean(u.l, depth + 1) && this.isBoolean(u.r, depth + 1);
++    if (u.k === 'u') return u.op === 'Not' && this.isBoolean(u.e, depth + 1);
++    if (u.k === 'v') return this.booleans.has(u.n);
++    if (u.k !== 'call' && u.k !== 'mc') return false;
++    const f = u.target !== undefined ? this.an.funcByVA.get(u.target) : undefined;
++    return BOOLEAN_GETS.has(u) || (!!f && signatureOf(f)?.returns === 'Boolean');
++  }
++  private noteBooleans() {
++    const yes = new Set<string>(), no = new Set<string>();
++    const sig = (this.f as Func & { signature?: { params?: { type?: string; offset?: number }[] } }).signature;
++    for (const p of sig?.params ?? []) if (p.offset !== undefined) (p.type === 'Boolean' ? yes : no).add(this.slotName(p.offset - 4));
++    for (const p of this.f.eventParams ?? []) { const m = /^(\w+) As (\w+)/.exec(p.replace(/^By(Val|Ref) /, '')); if (m) (m[2] === 'Boolean' ? yes : no).add(m[1]); }
++    const other = (e: E) => { const u = unref(e); if (u.k === 'v') yes.add(u.n); };
++    const visit = (e: E) => walkE(e, x => {
++      if (x.k !== 'b') return;
++      const l = unref(x.l), r = unref(x.r);
++      if (/^(And|Or|Xor|Eqv|Imp)$/.test(x.op)) { if (isBoolE(l)) other(r); if (isBoolE(r)) other(l); }
++      else if (/^[-+*\/\\]$|^Mod$/.test(x.op)) for (const u of [l, r]) if (u.k === 'v') no.add(u.n);
++      if (/^[<>=]/.test(x.op) && r.k === 'c' && r.v && r.v !== -1 && l.k === 'v') no.add(l.n);
++    });
++    for (const s of this.stmts) {
++      if (s.k === 'expr') visit(s.e);
++      if (s.k !== 'assign') continue;
++      visit(s.src);
++      const u = unref(s.src);
++      if (s.dst.k !== 'v' || s.temp) continue;
++      if (isBoolE(u)) yes.add(s.dst.n);
++      else if (u.k === 'f' || u.k === 's' || (u.k === 'c' && u.v && u.v !== -1)) no.add(s.dst.n);
++    }
++    for (const [, c] of this.blockCond) if (c) visit(c.cond);
++    this.booleans = new Set([...yes].filter(n => !no.has(n)));
++  }
++
+   private execCall(i: Insn, st: State) {
+     const o = i.ops[0];
+     if (!(o.t === 'm' && o.base && (o.disp === 4 || o.disp === 8))) this.inPrologue = false;
+@@ -1402,6 +1436,7 @@ export class NativeDecompiler {
+         // last parameter is the [out, retval] pointer
+         const out = rest.pop();
+         const e: E = { k: 'mc', o: objE, n: r.name, args: rest.map(a => this.byRefArg(a, st)), kind: 'get', target };
++        if (/Boolean/.test(r.types?.[r.types.length - 1] ?? '')) BOOLEAN_GETS.add(e);
+         if (out) this.store(out, e, st, va);
+         st.regs.eax = C(0);
+         return;
+@@ -1526,7 +1561,7 @@ export class NativeDecompiler {
+   private gosubLabels = new Map<number, number>();
+   private slotOf(e: E): number | undefined {
+     const d = e.k === 'ref' ? (e.def as AssignStmt).dst : e;
+-    return d.k === 'v' && d.slot && /^frame/.test(d.slot) ? Number(d.slot.slice(5)) : undefined;
++    return d.k === 'v' && d.slot && /^slot:/.test(d.slot) ? Number(d.slot.slice(5)) : undefined;
+   }
+   pair(lo: E, hi: E, currency = false): E {
+     const l = unref(lo), h = unref(hi);
+@@ -1737,6 +1772,8 @@ export class NativeDecompiler {
+         exitFull.set(start, st);
+         this.exitSlots.set(start, st.slots);
+       }
++      this.wideTests(false);
++      this.noteBooleans();
+       if (!final) {
+         const now = [...newExit].map(([b, regs]) => b + ':' + Object.keys(regs).map(r => { const v = regs[r]; const p = v && this.propagatable(v); return p ? r + '=' + printE(p) : ''; }).join(',')).join(';');
+         exitRegs = newExit;
+@@ -2054,7 +2091,15 @@ export class NativeDecompiler {
+     };
+     // count direct uses (each ref occurrence)
+     const direct = new Map<AssignStmt, number[]>();
++    // a result that only a test took apart is not shown, so what it reads is not read twice
++    const kept = new Set<Stmt>();
++    const keep = (e: E) => walkE(e, x => { if (x.k === 'ref') kept.add(x.def); });
++    if (this.tested.size) {
++      for (const s of this.stmts) if (s.k === 'assign') { keep(s.src); keep(s.dst); } else if (s.k === 'expr') keep(s.e);
++      for (const [, l] of this.blockCond) if (l) keep(l.cond);
++    }
+     this.stmts.forEach((s, ix) => {
++      if (s.k === 'assign' && s.temp && this.tested.has(s) && !kept.has(s)) return;
+       const exprs: E[] = s.k === 'assign' ? [s.src, s.dst] : s.k === 'expr' ? [s.e] : [];
+       for (const e of exprs) walkE(e, x => {
+         if (x.k === 'ref') { const d = x.def as AssignStmt; const l = direct.get(d); if (l) l.push(ix); else direct.set(d, [ix]); }
+@@ -2074,6 +2119,34 @@ export class NativeDecompiler {
+       else if (st.k === 'expr') countNames(st.e);
+     }
+     for (const [, l] of this.blockCond) if (l) countNames(l.cond);
++    // a released slot is read by its name in another block: the value it got before stays visible
++    const namedAt = new Map<string, number[]>(), setAt = new Map<string, number[]>();
++    const note = (m: Map<string, number[]>, n: string, at: number) => { const l = m.get(n); if (l) l.push(at); else m.set(n, [at]); };
++    const noteNames = (e: E, at: number) => walkE(e, x => { if (x.k === 'v' && x.slot) note(namedAt, x.n, at); });
++    const place = new Map<Stmt, number>();
++    {
++      let at = 0;
++      for (const [b, list] of this.blockStmts) {
++        for (const s of list) {
++          place.set(s, ++at);
++          if (s.k === 'expr') noteNames(s.e, at);
++          if (s.k !== 'assign' || (s.temp && this.tested.has(s) && !kept.has(s))) continue;
++          noteNames(s.src, at);
++          if (s.dst.k === 'v') note(setAt, s.dst.n, at); else noteNames(s.dst, at);
++        }
++        const c = this.blockCond.get(b);
++        if (c) noteNames(c.cond, ++at);
++      }
++    }
++    const after = (l: number[] | undefined, at: number) => { // first entry above at
++      let lo = 0, hi = l?.length ?? 0;
++      while (lo < hi) { const m = (lo + hi) >> 1; if (l![m] > at) hi = m; else lo = m + 1; }
++      return l?.[lo] ?? Infinity;
++    };
++    const readLater = (s: AssignStmt) => {
++      const n = (s.dst as { n: string }).n, from = place.get(s) ?? 0, read = after(namedAt.get(n), from);
++      return read < Infinity && read <= after(setAt.get(n), from);
++    };
+     for (const s of this.stmts) {
+       if (s.k !== 'assign') continue;
+       if (s.snap) continue;
+@@ -2084,7 +2157,7 @@ export class NativeDecompiler {
+       // a numbered statement ends here: the variable is one of the source
+       const sn = u.length === 1 ? (u[0] === Infinity ? condSn.get(s) : (this.stmts[u[0]] as AssignStmt).sn) : undefined;
+       if (this.numbered && !s.temp && !isTempSlot && sn !== undefined && sn !== s.sn) continue;
+-      if (u.length === 1 && (s.temp || (isLocal(s.dst) && (isTempSlot || !byName.get((s.dst as { n: string }).n))))) {
++      if (u.length === 1 && (s.temp || (isLocal(s.dst) && (!byName.get((s.dst as { n: string }).n) || (isTempSlot && !readLater(s)))))) {
+         s.inline = true;
+       } else if (u.length > 1 && s.temp) {
+         if (isPure(s.src)) s.inline = true;
+@@ -2125,12 +2198,65 @@ export class NativeDecompiler {
+       const d = st.dst as { slot?: string };
+       if (!d.slot || !this.freedSlots.has(Number(d.slot.slice(5)))) continue;
+       const live = (direct.get(st) ?? []).filter(ix => !dead(ix));
+-      if (live.length === 1) st.inline = true;
++      if (live.length === 1 && !readLater(st)) st.inline = true;
+     }
+     function isLocal(d: E) { return d.k === 'v' && /^var_/.test(d.n); }
+   }
+ 
+   // --- structuring ---------------------------------------------------------------------
++  /** Block b, which runs right after a, shows nothing but copies a has just made. */
++  private repeats(a: number, b: number): boolean {
++    let had: Set<string> | undefined;
++    for (const s of this.blockStmts.get(b) ?? []) {
++      const t = this.stmtText(s);
++      if (t === null) continue;
++      if (!had) {
++        had = new Set();
++        for (const x of this.blockStmts.get(a) ?? []) {
++          const c = this.stmtText(x), to = x.k === 'assign' ? printE(x.dst) : undefined;
++          if (c === null) continue;
++          for (const h of had) if (to === undefined || names(h).includes(to)) had.delete(h);
++          if (to !== undefined && isAtom(unref((x as AssignStmt).src)) && printE((x as AssignStmt).src) !== to) had.add(c);
++        }
++      }
++      if (!had.has(t)) return false;
++    }
++    return true;
++  }
++
++  /**
++   * cmp high, high / jg A / jl B / cmp low, low / jae A: one comparison of two Currency values.
++   * The high halves are compared signed, the second jump reads the same flags and the low halves are
++   * compared unsigned. This also shows which variables take 8 bytes, before the tests become one (merge).
++   */
++  private wideTests(merge: boolean) {
++    const LOW: Record<string, string> = { ja: '>', jnbe: '>', jae: '>=', jnb: '>=', jnc: '>=', jb: '<', jnae: '<', jc: '<', jbe: '<=', jna: '<=' };
++    const to = (t: number) => { // through blocks that only jump on
++      for (let g = 0; g < 8; g++) { const b = this.blocks.get(t), s = this.succ.get(t) ?? []; if (b?.insns.length !== 1 || b.insns[0].mn !== 'jmp' || s.length !== 1) break; t = s[0]; }
++      return t;
++    };
++    for (const [a, ca] of [...this.blockCond]) {
++      const j1 = ca && this.blocks.get(a)?.insns.slice(-1)[0].mn;
++      if (!ca || (j1 !== 'jg' && j1 !== 'jl')) continue;
++      const b = ca.fall, cb = this.blockCond.get(b), second = this.blocks.get(b)?.insns;
++      if (!cb || second?.length !== 1 || second[0].mn !== (j1 === 'jg' ? 'jl' : 'jg') || this.predsOf(b).length !== 1) continue;
++      const c = cb.fall, cc = this.blockCond.get(c), op = LOW[this.blocks.get(c)?.insns.slice(-1)[0].mn ?? ''];
++      if (!cc || !op || this.predsOf(c).length !== 1) continue;
++      const [more, less] = j1 === 'jg' ? [ca.taken, cb.taken] : [cb.taken, ca.taken];
++      const [yes, no] = op[0] === '>' ? [more, less] : [less, more];
++      if (to(cc.taken) !== to(yes) || to(cc.fall) !== to(no)) continue;
++      const high = unref(ca.cond), low = unref(cc.cond);
++      if (high.k !== 'b' || low.k !== 'b' || low.op !== op) continue;
++      const l = this.pair(low.l, high.l, true), r = this.pair(low.r, high.r, true);
++      if (!merge || !this.repeats(a, b) || !this.repeats(a, c)) continue;
++      this.blockCond.set(a, { cond: { k: 'b', op, l, r }, taken: cc.taken, fall: cc.fall });
++      this.succ.set(a, [cc.taken, cc.fall]);
++      this.blockStmts.set(a, [...(this.blockStmts.get(a) ?? []), ...(this.blockStmts.get(c) ?? []).filter(s => this.stmtText(s) === null)]);
++      for (const x of [b, c]) { this.noise.add(x); this.succ.delete(x); this.blockCond.delete(x); }
++      this.predCache = undefined;
++    }
++  }
++
+   /**
+    * Simplify the CFG before structuring:
+    *   1. jump threading: edges into blocks that show nothing and only jump on go straight
+@@ -2146,6 +2272,7 @@ export class NativeDecompiler {
+       for (const b of live()) for (const t of this.succ.get(b) ?? []) { const l = m.get(t); if (l) l.push(b); else m.set(t, [b]); }
+       return m;
+     };
++    this.wideTests(true);
+     const entry = this.f.va;
+     // blocks reached only through On Error / Resume (no CFG predecessors) stay roots
+     const origPreds = predMap();
+@@ -2189,7 +2316,7 @@ export class NativeDecompiler {
+           const cb = this.blockCond.get(b);
+           if (!cb || b === a || b === entry || vis(b) || (preds.get(b) ?? []).length !== 1) continue;
+           if (cb.taken === b || cb.fall === b) continue;
+-          let merged: { cond: E; taken: number; fall: number } | undefined;
++          let merged: { cond: E; taken: number; fall: number; then?: number } | undefined;
+           if (!viaTaken) {
+             // if A goto X; if B goto ?
+             if (cb.taken === other) merged = { cond: { k: 'b', op: 'Or', l: ca.cond, r: cb.cond }, taken: other, fall: cb.fall };
+@@ -2199,6 +2326,7 @@ export class NativeDecompiler {
+             else if (cb.taken === other) merged = { cond: { k: 'b', op: 'And', l: ca.cond, r: negate(cb.cond) }, taken: cb.fall, fall: other };
+           }
+           if (!merged || merged.taken === merged.fall) continue;
++          merged.then = cb.then ?? cb.fall;
+           this.blockCond.set(a, merged);
+           this.succ.set(a, [merged.taken, merged.fall]);
+           // B's (invisible) statements feed its condition: keep them with A
+@@ -2392,10 +2520,14 @@ export class NativeDecompiler {
+             sub(taken, cond.cond);
+             lines.push({ text: 'End If', indent: depth });
+           } else {
+-            const mark = sub(fall, negate(cond.cond));
++            // the code after the last test is the Then part. The body of a list of values
++            // (every test jumps to it) lies elsewhere, and the next test follows
++            const onTaken = isCaseList(cond.cond) || (cond.then === taken && !isCaseList(negate(cond.cond)));
++            const yes = onTaken ? cond.cond : negate(cond.cond), no = onTaken ? negate(cond.cond) : cond.cond;
++            const mark = sub(onTaken ? taken : fall, yes);
+             const elseMark = lines.length;
+             lines.push({ text: 'Else', indent: depth });
+-            emitRegion(taken, join, depth + 1, ctx);
++            emitRegion(onTaken ? fall : taken, join, depth + 1, ctx);
+             const real = (a: number, b: number) => lines.slice(a, b).filter(l => !l.text.startsWith('\u0000'));
+             const thenPart = real(mark + 1, elseMark), elsePart = real(elseMark + 1, lines.length);
+             const endsInJump = (part: Line[]) => part.length > 0 && isJump(part[part.length - 1].text) && part[part.length - 1].indent === depth + 1;
+@@ -2403,15 +2535,15 @@ export class NativeDecompiler {
+             const ifLine = (c: E): Line => ({ text: `If ${printE(c)} Then`, indent: depth, va: this.lastVA(node!) });
+             if (!thenPart.length) {
+               // empty Then: invert the condition and drop the Else
+-              lines.splice(mark, elseMark - mark + 1, ifLine(cond.cond));
++              lines.splice(mark, elseMark - mark + 1, ifLine(no));
+               lines.push({ text: 'End If', indent: depth });
+             } else if (join === undefined && endsInJump(elsePart) && (!endsInJump(thenPart) || elsePart.length <= thenPart.length)) {
+               // guard clause: "If c Then ... Exit Do / Exit Sub / GoTo" and the other branch after it
+               const thenLs = lines.slice(mark + 1, elseMark), elseLs = lines.slice(elseMark + 1);
+-              lines.splice(mark, lines.length - mark, ifLine(cond.cond), ...elseLs, { text: 'End If', indent: depth }, ...dedent(thenLs));
++              lines.splice(mark, lines.length - mark, ifLine(no), ...elseLs, { text: 'End If', indent: depth }, ...dedent(thenLs));
+             } else if (join === undefined && endsInJump(thenPart)) {
+               const thenLs = lines.slice(mark + 1, elseMark), elseLs = lines.slice(elseMark + 1);
+-              lines.splice(mark, lines.length - mark, ifLine(negate(cond.cond)), ...thenLs, { text: 'End If', indent: depth }, ...dedent(elseLs));
++              lines.splice(mark, lines.length - mark, ifLine(yes), ...thenLs, { text: 'End If', indent: depth }, ...dedent(elseLs));
+             } else {
+               lines.push({ text: 'End If', indent: depth });
+             }
+@@ -2759,6 +2891,8 @@ function asmText(i: Insn): string {
+   return `${i.mn} ${i.ops.map(op).join(', ')}`.trim();
+ }
+ 
++/** The type word of a constant that a Variant comparison reads (8002h Integer ... 8008h String). */
++function isTypeTag(e: E) { const u = unref(e); return u.k === 'c' && u.v >= 0x8002 && u.v <= 0x8011; }
+ /** A constant or a plain name: as readable as the variable it is copied to. */
+ function isAtom(e: E) { return e.k === 'c' || e.k === 'f' || e.k === 's' || e.k === 'v' || e.k === 'raw' || e.k === 'reg'; }
+ 
+@@ -2772,6 +2906,24 @@ function isBoolE(e: E): boolean {
+   return false;
+ }
+ 
++/** x = 1 Or x = 2, x < 3 Or x >= 5 And x <= 9: two or more tests of one value, as Case writes them
++ *  (x < 3 Or x > 9 alone is the complement of a range). */
++function isCaseList(e: E): boolean {
++  const u = unref(e);
++  if (u.k !== 'b' || u.op !== 'Or') return false;
++  let x: string | undefined, exact = false;
++  const test = (t: E, ops: string[]) => { const b = unref(t); if (b.k !== 'b' || !ops.includes(b.op) || !isPure(b.l)) return ''; const n = printE(b.l); x ??= n; return n === x ? b.op : ''; };
++  const work: E[] = [u];
++  for (let g = 0; work.length; g++) {
++    const t = unref(work.pop()!);
++    if (g > 2000) return false;
++    if (t.k === 'b' && t.op === 'Or') work.push(t.l, t.r);
++    else if (t.k === 'b' && t.op === 'And') { const a = test(t.l, ['>=', '<=']), b = test(t.r, ['>=', '<=']); if (!a || !b || a === b) return false; exact = true; }
++    else { const op = test(t, ['=', '<', '>', '<=', '>=']); if (!op) return false; exact ||= op === '='; }
++  }
++  return exact;
++}
++
+ function stmtCall(e: E): string {
+   const u = e.k === 'ref' ? e : e;
+   if (u.k === 'call') {
+@@ -2789,6 +2941,7 @@ function stmtCall(e: E): string {
+ 
+ function cleanupLines(lines: Line[]): Line[] {
+   let out: Line[] = [];
++  const placeholder = (l: Line) => /\bcond_[a-z]+\b/.test(l.text) && /\bcond_[a-z]+\b/.test(l.text.replace(/"(?:[^"]|"")*"/g, ''));
+   for (let k = 0; k < lines.length; k++) {
+     const l = lines[k];
+     // "If x Then" immediately followed by "End If" -> drop both
+@@ -2807,11 +2960,12 @@ function cleanupLines(lines: Line[]): Line[] {
+   out = helperLoops(out);
+   out = countedLoops(out);
+   out = forLoops(out);
+-  out = elseIfs(out);
++  out = elseIfs(earlyValues(out));
+   out = selectCases(out);
+   out = nameCounters(out);
+   while (out.length && out[out.length - 1].text === '') out.pop();
+-  return out;
++  // a test whose flags or upper half are unknown
++  return out.map(l => l.kind !== 'comment' && placeholder(l) ? { ...l, issues: [...new Set([...(l.issues ?? []), 'unproven-line'])] } : l);
+ }
+ 
+ /** tmp = value directly before its only use as a plain copy. */
+@@ -3050,7 +3204,7 @@ function forLoops(lines: Line[]): Line[] {
+ }
+ 
+ /** Split a condition at top-level " Or " (outside strings and parentheses). */
+-function splitOr(t: string): string[] {
++function splitOr(t: string, by = ' Or '): string[] {
+   const parts: string[] = [];
+   let depth = 0, inStr = false, last = 0;
+   for (let i = 0; i < t.length; i++) {
+@@ -3058,63 +3212,161 @@ function splitOr(t: string): string[] {
+     if (c === '"') inStr = !inStr;
+     else if (!inStr && c === '(') depth++;
+     else if (!inStr && c === ')') depth--;
+-    else if (!inStr && depth === 0 && t.startsWith(' Or ', i)) { parts.push(t.slice(last, i)); last = i + 4; i += 3; }
++    else if (!inStr && depth === 0 && t.startsWith(by, i)) { parts.push(t.slice(last, i)); last = i + by.length; i = last - 1; }
+   }
+   parts.push(t.slice(last));
+   return parts;
+ }
+ 
+-/** "x = 1 Or x = 2" -> { x, values: ['1', '2'] } (x must be a plain variable or member). */
+-function caseCond(cond: string, x?: string): { x: string; values: string[] } | undefined {
++/** Without the parentheses around the whole text. */
++function bare(t: string): string {
++  const p = t.trim();
++  if (p[0] !== '(' || !p.endsWith(')')) return p;
++  let depth = 0, inStr = false;
++  for (let i = 0; i < p.length - 1; i++) {
++    if (p[i] === '"') inStr = !inStr;
++    else if (!inStr && p[i] === '(') depth++;
++    else if (!inStr && p[i] === ')' && !--depth) return p;
++  }
++  return p.slice(1, -1);
++}
++
++/** "x <= 5" -> [x, '<=', '5'], for one comparison and nothing else. */
++function relation(t: string): [string, string, string] | undefined {
++  const p = bare(t);
++  let found: [string, string, string] | undefined;
++  for (const op of ['=', '<>', '<=', '>=', '<', '>', 'And', 'Or', 'Xor', 'Eqv', 'Imp', 'Is', 'Like']) {
++    const s = splitOr(p, ` ${op} `);
++    if (s.length === 1) continue;
++    if (found || s.length > 2 || /^[A-Z]/.test(op)) return undefined;
++    found = [s[0], op, s[1]];
++  }
++  return found && !found[0].startsWith('Not ') ? found : undefined;
++}
++
++/** "x = 1 Or x >= 4 And x <= 9 Or x > 100" -> { x, values: ['1', '4 To 9', 'Is > 100'] }
++ *  (x must be a plain variable or member). tests: the comparisons made. */
++function caseCond(cond: string, x?: string): { x: string; values: string[]; tests: number } | undefined {
+   const values: string[] = [];
++  let tests = 0;
+   for (const part of splitOr(cond)) {
+-    let p = part.trim();
+-    if (p.startsWith('(') && p.endsWith(')') && splitOr(p.slice(1, -1)).length === 1) p = p.slice(1, -1);
+-    const m = /^([A-Za-z_][\w.]*(?:\(\w+\))?) = (.+)$/.exec(p);
+-    if (!m || (x !== undefined && m[1] !== x)) return undefined;
+-    if (/ (And|Or|Xor) | = /.test(m[2]) && !/^".*"$/.test(m[2])) return undefined;
+-    x = m[1];
+-    values.push(m[2]);
+-  }
+-  return x === undefined ? undefined : { x, values };
++    const r = splitOr(bare(part), ' And ').map(relation);
++    if (r.length > 2 || r.some(q => !q || q[0] !== (x ?? r[0]![0]) || !/^[A-Za-z_][\w.]*(?:\(\w+\))?$/.test(q[0]))) return undefined;
++    const [a, b] = r as [string, string, string][];
++    x = a[0];
++    tests += r.length;
++    if (!b) { if (a[1] === '<>' && values.length) return undefined; values.push(a[1] === '=' ? a[2] : `Is ${a[1]} ${a[2]}`); continue; }
++    const low = [a, b].find(q => q[1] === '>='), high = [a, b].find(q => q[1] === '<=');
++    if (!low || !high) return undefined;
++    values.push(`${low[2]} To ${high[2]}`);
++  }
++  return x === undefined ? undefined : { x, values, tests };
+ }
+ 
+-/** If x = a Then / ElseIf x = b Or x = c Then / ... -> Select Case x / Case a / Case b, c */
++/** The arms of the If at line k when all of them test one value. */
++function caseArms(lines: Line[], k: number) {
++  const m = /^If (.+) Then$/.exec(lines[k].text), first = m && caseCond(m[1]);
++  if (!first) return undefined;
++  const d = lines[k].indent, arms: { at: number; values?: string[] }[] = [{ at: k, values: first.values }];
++  let tests = first.tests;
++  for (let j = k + 1; j < lines.length; j++) {
++    const l = lines[j];
++    if (l.indent < d && l.kind !== 'label' && l.text) return undefined;
++    if (l.indent !== d || l.kind === 'label') continue;
++    if (l.text === 'End If') return { x: first.x, arms, end: j, tests };
++    if (l.text === 'Else') { arms.push({ at: j }); continue; }
++    const em = /^ElseIf (.+) Then$/.exec(l.text), c = em && caseCond(em[1], first.x);
++    if (!c) return undefined;
++    arms.push({ at: j, values: c.values });
++    tests += c.tests;
++  }
++  return undefined;
++}
++
++/** If x = a Then / ElseIf x = b Or x = c Then / ... -> Select Case x / Case a / Case b, c.
++ *  Both spellings mean the same; a value copied for the tests alone comes from Select Case. */
+ export function selectCases(lines: Line[]): Line[] {
++  // names that occur only in "x = value" and in the tests that follow it
++  const seen = new Map<string, number>(), own = new Map<string, number>();
++  const copy = (k: number, x: string) => k > 0 && /^(var_|tmp|reg_)\w+$/.test(x) && lines[k - 1].indent === lines[k].indent && lines[k - 1].text.startsWith(`${x} = `) && !names(lines[k - 1].text.slice(x.length)).includes(x);
++  for (const l of lines) for (const n of new Set(names(l.text))) seen.set(n, (seen.get(n) ?? 0) + 1);
++  for (let k = 1; k < lines.length; k++) {
++    const c = /^(?:var_|tmp|reg_)\w+ = /.test(lines[k - 1].text) ? caseArms(lines, k) : undefined;
++    if (c && copy(k, c.x)) own.set(c.x, (own.get(c.x) ?? 0) + 1 + c.arms.filter(a => a.values).length);
++  }
+   for (let k = 0; k < lines.length; k++) {
+-    const m = /^If (.+) Then$/.exec(lines[k].text);
+-    if (!m) continue;
+-    const d = lines[k].indent;
+-    const first = caseCond(m[1]);
+-    if (!first) continue;
+-    // collect the arms of this If at indent d
+-    const arms: { at: number; values?: string[] }[] = [{ at: k, values: first.values }];
+-    let end = -1, ok = true;
+-    for (let j = k + 1; j < lines.length; j++) {
+-      const l = lines[j];
+-      if (l.indent < d) { ok = false; break; }
+-      if (l.indent !== d || l.kind === 'label') continue;
+-      if (l.text === 'End If') { end = j; break; }
+-      if (l.text === 'Else') { arms.push({ at: j }); continue; }
+-      const em = /^ElseIf (.+) Then$/.exec(l.text);
+-      const c = em && caseCond(em[1], first.x);
+-      if (!c) { ok = false; break; }
+-      arms.push({ at: j, values: c.values });
+-    }
+-    const conds = arms.filter(a => a.values).length;
+-    if (!ok || end < 0 || conds < 3) continue;
+-    const out: Line[] = [{ ...lines[k], text: `Select Case ${first.x}` }];
++    const c = caseArms(lines, k);
++    if (!c) continue;
++    const d = lines[k].indent, { arms, end } = c, conds = arms.filter(a => a.values).length;
++    const copied = copy(k, c.x) && own.get(c.x) === seen.get(c.x);
++    if (conds < 3 && !(copied && c.tests > 1) && !(conds > 1 && c.tests > 3)) continue;
++    const out: Line[] = [{ ...lines[k], text: `Select Case ${copied ? lines[k - 1].text.slice(c.x.length + 3) : c.x}` }];
+     for (let a = 0; a < arms.length; a++) {
+       const arm = arms[a], next = a + 1 < arms.length ? arms[a + 1].at : end;
+       out.push({ text: arm.values ? `Case ${arm.values.join(', ')}` : 'Case Else', indent: d + 1, va: lines[arm.at].va });
+       for (let j = arm.at + 1; j < next; j++) out.push(lines[j].kind === 'label' ? lines[j] : { ...lines[j], indent: lines[j].indent + 1 });
+     }
+     out.push({ text: 'End Select', indent: d });
++    if (copied) k--;
+     lines.splice(k, end - k + 1, ...out);
+   }
+   return lines;
+ }
+ 
++const FIXED = /^(?:-?\d[\w.]*[#@]?|&H[0-9A-F]+&?|True|False|"(?:[^"]|"")*"|(?:reg_|local)\w+)$/;
++/**
++ * The compiler loads a register before the test that decides whether the value is wanted:
++ *   If a Then / r = 1 / If c Then / r = 2 / End If / Else / r = 2 / End If  ->  If a And Not c Then r = 1 Else r = 2
++ *   If a Then / r = 2 / Else / r = 1 / If c Then / r = 2 / End If / End If  ->  If a Or c Then r = 2 Else r = 1
++ *   If a Then / r = 1 / Else / r = 0 / If c ... End If / End If             ->  r = 0 in front of the whole If,
++ * the last one when no test reads r and every other arm sets r before anything reads it.
++ */
++function earlyValues(lines: Line[]): Line[] {
++  const is = (k: number, d: number, t?: string) => lines[k]?.indent === d && lines[k].kind !== 'label' && (t === undefined || lines[k].text === t);
++  const cond = (k: number, d: number) => is(k, d) ? /^If (.+) Then$/.exec(lines[k].text)?.[1] : undefined;
++  const set = (k: number, d: number) => { const m = is(k, d) ? /^((?:reg_|local|var_)\w+) = (.+)$/.exec(lines[k].text) : null; return m && !names(m[2]).includes(m[1]) ? { r: m[1], v: m[2] } : undefined; };
++  const operand = (c: string) => splitOr(c).length > 1 || splitOr(c, ' Xor ').length > 1 ? `(${c})` : c;
++  for (let k = lines.length - 1; k >= 0; k--) { // inner blocks first
++    if (lines[k]?.text !== 'Else') continue;
++    const d = lines[k].indent, own = set(k + 1, d + 1);
++    if (!own) continue;
++    const { r, v } = own, same = (s: { r: string; v: string } | undefined) => !!s && s.r === r && s.v === v;
++    const a = cond(k - 5, d), early = set(k - 4, d + 1), c = cond(k - 3, d + 1);
++    if (a && c && early?.r === r && FIXED.test(early.v) && same(set(k - 2, d + 2)) && is(k - 1, d + 1, 'End If') && is(k + 2, d, 'End If') && !names(c).includes(r)) {
++      lines.splice(k - 5, 5, { ...lines[k - 5], text: `If ${operand(a)} And ${operand(not(c))} Then` }, lines[k - 4]);
++      k -= 4;
++      continue;
++    }
++    const next = cond(k + 2, d + 1);
++    if (!FIXED.test(v) || !next || names(next).includes(r)) continue;
++    const first = cond(k - 2, d), one = set(k - 1, d + 1), two = set(k + 3, d + 2);
++    if (first && one?.r === r && two?.r === r && one.v === two.v && is(k + 4, d + 1, 'End If') && is(k + 5, d, 'End If')) {
++      lines.splice(k - 2, 7, { ...lines[k - 2], text: `If ${first} Or ${next} Then` }, lines[k - 1], lines[k], lines[k + 1]);
++      continue;
++    }
++    // the rest of the Else part has to be one If block
++    if (!is(lineEnd(lines, k + 2, /^(?:End If|Else|ElseIf .+)$/), d + 1)) continue;
++    let end = k + 3;
++    while (end < lines.length && !is(end, d + 1, 'End If')) end++;
++    if (!is(end + 1, d, 'End If')) continue;
++    // back to the first test, through arms that all set r themselves
++    let top = -1, sets = false;
++    for (let j = k - 1; j >= 0; j--) {
++      const l = lines[j];
++      if (l.kind === 'label' || l.indent < d) break;
++      if (l.indent > d) { if (names(l.text).includes(r)) sets = !!set(j, d + 1); else if (/^(GoTo|GoSub|Exit|Return|Resume|On|End)\b(?! (If|Select))/.test(l.text)) sets = false; continue; }
++      const test = /^(?:Else)?If (.+) Then$/.exec(l.text)?.[1];
++      if (!test || !sets || names(test).includes(r)) break;
++      if (l.text.startsWith('If ')) { top = j; break; }
++      sets = false;
++    }
++    if (top < 0) continue;
++    const [load] = lines.splice(k + 1, 1);
++    lines.splice(top, 0, { ...load, indent: d });
++  }
++  return lines;
++}
++
+ /** Else / If ... End If / End If  ->  ElseIf */
+ function elseIfs(lines: Line[]): Line[] {
+   let changed = true;
+diff --git a/src/core/decompiler/runtime.ts b/src/core/decompiler/runtime.ts
+index 9c98326..186e72e 100644
+--- a/src/core/decompiler/runtime.ts
++++ b/src/core/decompiler/runtime.ts
+@@ -516,8 +516,16 @@ export function runtimeCall(name: string, ctx: RtCtx): void {
+     return;
+   }
+   if (VAR_TST[name]) {
++    // push &x / push &y / call: the first push, deeper on the stack, is the left operand (x op y),
++    // as in __vbaVarCmp* and __vbaVarSub, which push the destination last
+     const [a1, a2] = ctx.pop(2);
+-    ctx.result({ k: 'b', op: VAR_TST[name], l: ctx.variant(a1), r: ctx.variant(a2) });
++    ctx.result({ k: 'b', op: VAR_TST[name], l: ctx.variant(a2), r: ctx.variant(a1) });
++    return;
++  }
++  if (name === '__vbaBoolVarNull') {
++    // what If does with a Variant (Null counts as False): a comparison is the test itself
++    const [a] = ctx.pop(1), v = ctx.variant(a);
++    ctx.result(isTest(v) ? v : call('CBool', [v], { bool: true }));
+     return;
+   }
+   if (CONV1[name]) {
+@@ -567,6 +575,13 @@ export function runtimeCall(name: string, ctx: RtCtx): void {
+   ctx.result(call(vbName, args));
+ }
+ 
++export function isTest(e: E, depth = 0): boolean {
++  const u = unref(e);
++  if (u.k === 'u') return u.op === 'Not' && isTest(u.e, depth + 1);
++  if (u.k !== 'b' || depth > 200) return false;
++  return /^(=|<>|<|>|<=|>=|Is|Like)$/.test(u.op) || (/^(And|Or|Xor|Eqv|Imp)$/.test(u.op) && isTest(u.l, depth + 1) && isTest(u.r, depth + 1));
++}
++
+ const NEXT_VAR = 5;
+ 
+ /** counter <= limit, or >= for a negative step. An unknown step keeps the helper visible. */
+diff --git a/src/core/session.ts b/src/core/session.ts
+index d2ae04f..da96d04 100644
+--- a/src/core/session.ts
++++ b/src/core/session.ts
+@@ -25,7 +25,7 @@ export interface TreeNode {
+   detail?: string;
+ }
+ 
+-export interface CodeLine { text: string; va?: number; indent: number; kind?: string }
++export interface CodeLine { text: string; va?: number; indent: number; kind?: string; issues?: string[] }
+ export interface CodeDoc { title: string; header: string; lines: CodeLine[]; va?: number; end?: number; obj?: number; errors: string[]; footer?: string }
+ 
+ export interface DisasmRow {
+@@ -247,7 +247,7 @@ export class Session {
+     return {
+       title: f.fullName,
+       header: r.header,
+-      lines: this.withComments(r.lines.map(l => ({ text: l.text, va: l.va, indent: l.indent, kind: l.kind }))),
++      lines: this.withComments(r.lines.map(l => ({ text: l.text, va: l.va, indent: l.indent, kind: l.kind, ...(l.issues ? { issues: l.issues } : {}) }))),
+       va: f.va, end: f.end, obj: f.obj, errors: r.errors,
+       footer: `End ${kw}`,
+     };

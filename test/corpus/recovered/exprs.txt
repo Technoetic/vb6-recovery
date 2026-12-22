@@ -1,0 +1,55 @@
+==> Program.bas
+Attribute VB_Name = "Program"
+' Recovered for static review. Signatures, types and behavior require validation.
+' Unverified signature: Private Declare Function lstrlenA Lib "kernel32" (...)
+' Unverified signature: Private Declare Function GetTickCount Lib "kernel32" (...)
+' In the calls ByVal marks a value. An argument without it passes an address (ByRef).
+
+' 0x004015A4
+Public Sub Proc_0_3_4015A4(arg_C As Long, arg_10 As Long) ' types inferred from the code
+    Dim var_88 As Long
+    var_88 = arg_C
+    arg_C = arg_10
+    arg_10 = var_88
+End Sub
+
+' 0x004015E8
+Public Sub Main() ' types inferred from the code
+    Dim var_88 As Long
+    Dim var_8C As Long
+    Dim var_94 As Double
+    Dim var_98 As String
+    Dim var_A8 As Variant
+    Dim var_D2 As Integer
+    var_88 = 7
+    var_8C = 3
+    var_94 = (var_88 * var_8C + var_88 \ var_8C - var_88 Mod var_8C) / 2
+    var_98 = "x" & var_88 & "y"
+    var_A8 = var_88 & var_98
+    var_A8 = var_A8 & "z"
+    var_D2 = FreeFile
+    Open "out.txt" For Output As #var_D2
+    Print #var_D2, var_98; var_94
+    Close #var_D2
+    var_88 = GetTickCount + lstrlenA(ByVal var_98)
+    Proc_0_3_4015A4 var_88, var_8C
+    If var_88 > var_8C Then
+        var_98 = Left$(var_98, 2)
+    Else
+        var_98 = Mid$(var_98, 2)
+    End If
+    Select Case var_88
+        Case 1
+            var_8C = 2
+        Case 2 To 5
+            var_8C = 3
+        Case Else
+            var_8C = 4
+    End Select
+End Sub
+
+==> Project.vbp
+Type=Exe
+Module=Program; Program.bas
+Name="Exprs"
+Startup="Sub Main"

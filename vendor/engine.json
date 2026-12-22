@@ -2,10 +2,48 @@
   "upstream": "https://github.com/SoWhatNaniv/VBLens.git",
   "tag": "v1.1.0",
   "commit": "24d9dd897fc58c615433c5afc0192d5f214676fb",
+  "patches": {
+    "01-form-decoding.patch": "e075d7850f3474da1da70a68cf98c46262b3f4bedeb1d6c28a930f3cada12bf0",
+    "02-error-records-and-tests.patch": "257c809384eea94316359d6ed40b2732eae7775c5c0f21be53c6150b6d60b6fd",
+    "03-register-variables.patch": "17468b2920183a054c0dfba010cc8270615b6afed07cc2be3b01c7423fad6727",
+    "04-results-and-resume.patch": "22cc1d9952a016027cc8f05aff08f752a676ba0c06949b30864d10f7997a26f4",
+    "05-loops-reals-and-events.patch": "9c28f5c017976a79b1523394f9d0384098698438db25cb431c766d770247b8b3",
+    "06-visible-instructions.patch": "78f009dc288eb4918348cdb6fdbd652b99c89d18c743126bdbff6e27d738a1df",
+    "07-results-from-exits.patch": "f3effb357660bc840d24d2646454fecde12398beba9ecdf96c3c6c8fd5d33835",
+    "08-select-case.patch": "0f781e062e32b4eed0b5620fba5351752d7eb3d449ee82a28d5208a4e9c65559",
+    "09-variants-and-calls.patch": "0d84032ac52230e72ed3301622a3ebc27ee0ff3c0d2e9205e481ee7061ba4bdb",
+    "10-arrays.patch": "f0caae5b13f5dbaf7e97ff79af6a8f9f6beb7ea338991f31cb319a78c5c9baf2",
+    "11-register-loops.patch": "1758a54d4d08d8f308434691aa0fc995c89c9227b23e44771932f4d1bba75c6c",
+    "12-jump-tables-and-order.patch": "8a083959969be72496e2d3c53dc52b355f1f2bf831f2b4d0457cfbcddc5e7e6a",
+    "13-parameters-and-results.patch": "4d559327e26e06a6472c4d04df336f9ef7ce16101b577d5abb476808ba6ff0e4",
+    "14-late-calls-and-types.patch": "0cfbc13f5279e9df71c945ab16e7b63b3a3cc5d8942bf5b676bab67301a0db43"
+  },
+  "opcodes": {
+    "upstream": "https://github.com/ATRAPSLLC/visualbasic-rs.git",
+    "tag": "v0.7.1",
+    "commit": "8e93622c42f5550309523024a30821b016c6f9d2",
+    "sha256": "483238dcadccdc57a495f85beaf4c226950166f0b40eb14b803c8e86c0a45b05",
+    "corrected": [
+      "LitVar_Null",
+      "NextEachVar",
+      "OnGosub",
+      "OnGoto",
+      "LateMemNamedCall",
+      "LateMemNamedCallLdVar",
+      "LateMemNamedCallSt",
+      "LateMemNamedStAd",
+      "LateIdNamedCall",
+      "LateIdNamedCallLdVar",
+      "LateIdNamedCallSt",
+      "LateIdNamedStAd",
+      "LitVarCy",
+      "LitVarDate"
+    ]
+  },
   "packages": {
     "fflate": "0.8.3",
     "iconv-lite": "0.7.3",
     "safer-buffer": "2.1.2"
   },
-  "sha256": "dddd6bd541459a9d3af41deb60886c02136d68cff127774657602ff079f488bc"
+  "sha256": "45720d78582306e9e2542ae103a19408212aa5fc4722dd3ceecf9cd3e7769dba"
 }

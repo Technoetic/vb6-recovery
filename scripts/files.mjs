@@ -9,17 +9,15 @@ export const paths=[
   '.claude-plugin/marketplace.json','.claude-plugin/plugin.json','.codex-plugin/plugin.json',
   'assets/icon.png','assets/icon.svg','plugin.json','package.json','Recover.cmd','bin/vb6-recovery.mjs',
   'skills/vb6-recovery/SKILL.md','skills/vb6-recovery/agents/openai.yaml',
-  'README.md','THIRD_PARTY.md','LICENSE','docs/recovery-28.md','docs/format.md','docs/english.md',
+  'README.md','THIRD_PARTY.md','LICENSE',
+  ...['recovery-28','format','english','english-filters','english-format'].map(n=>'docs/'+n+'.md'),
   ...[
-    'badge-core.svg','badge-deps.svg','badge-hosts.svg','badge-license.svg','badge-node.svg',
-    'badge-passes.svg','badge-release.svg','badge-tables.svg','badge-target.svg','badge-tests.svg',
-    'evidence-sankey.svg','hero.svg','kpi.svg','limits-bar.svg',
-    'recovery-loop.gif','recovery-loop.png',
-    'rounds-donut.svg','rounds-heatmap.svg','rounds-timeline.svg',
+    'accuracy.svg','accuracy-en.svg','badge-deps.svg','badge-license.svg','badge-node.svg','badge-release.svg',
+    'hero.svg','report-index.png','report-index-en.png','review-filters.svg','review-filters-en.svg',
   ].map(n=>'docs/art/'+n),
-  ...['alternatives','arguments','engine','example','files','flow','frames','gaps','inventory','native-flow','recover','report','review','rounds','verify','worker'].map(n=>'lib/'+n+'.mjs'),
-  'vendor/engine.json','vendor/vblens.cjs',
-  ...['VBLens','fflate','iconv-lite','safer-buffer','visualbasic-Apache-2.0'].map(n=>'vendor/licenses/'+n+'.txt'),
+  ...['alternatives','arguments','decompile','engine','example','files','flags','flow','frames','gaps','inventory','native-check','native-flow','native-module','options','pcode','pcode-calls','pcode-decode','pcode-eval','pcode-expr','pcode-frame','pcode-names','pcode-structure','prototypes','recover','report','review','rounds','runtime-names','unwind','verify','worker'].map(n=>'lib/'+n+'.mjs'),
+  'vendor/engine.json','vendor/pcode-opcodes.json','vendor/vblens.cjs',
+  ...['VBLens','fflate','iconv-lite','safer-buffer','visualbasic-Apache-2.0','visualbasic-NOTICE'].map(n=>'vendor/licenses/'+n+'.txt'),
 ].sort();
 export function distribution() {
   const all=new Map();
@@ -34,12 +32,6 @@ export function distribution() {
     const data=fs.readFileSync(current);
     if (file.endsWith('.png')) {
       assert.equal(data.readUInt32BE(0),0x89504e47,file);
-      assert.ok(data.length<=256*1024,file);
-      all.set(file,data);
-      continue;
-    }
-    if (file.endsWith('.gif')) {
-      assert.equal(data.subarray(0,6).toString('ascii'),'GIF89a',file);
       assert.ok(data.length<=256*1024,file);
       all.set(file,data);
       continue;

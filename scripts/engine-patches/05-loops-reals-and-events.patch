@@ -1,0 +1,766 @@
+diff --git a/src/core/decompiler/ir.ts b/src/core/decompiler/ir.ts
+index 11e421f..55e1d7c 100644
+--- a/src/core/decompiler/ir.ts
++++ b/src/core/decompiler/ir.ts
+@@ -104,6 +104,7 @@ export function printE(e: E, prec = 0): string {
+     case 'b': {
+       // canonical order: constants on the right of commutative operators
+       if ((e.op === '+' || e.op === '*') && unref(e.l).k === 'c' && unref(e.r).k !== 'c') return printE({ ...e, l: e.r, r: e.l }, prec);
++      if (e.op === 'Is' && unref(e.r).k === 'c' && (unref(e.r) as { v: number }).v === 0) return printE({ ...e, r: { k: 'v', n: 'Nothing' } }, prec);
+       const p = PREC[e.op] ?? 7;
+       const s = `${printE(e.l, p)} ${e.op} ${printE(e.r, p + 1)}`;
+       return p < prec ? `(${s})` : s;
+diff --git a/src/core/decompiler/native.ts b/src/core/decompiler/native.ts
+index 7cf45a5..7e15829 100644
+--- a/src/core/decompiler/native.ts
++++ b/src/core/decompiler/native.ts
+@@ -230,11 +230,91 @@ export function resultShape(an: Analysis, f: Func): ResultShape {
+     return ps.length > 0 && ps.every(moved);
+   };
+   if (exits.every(moved)) { res.via ??= 'eax'; if (!res.size || width < res.size) res.size = width; }
++  // edx:eax: the exit loads edx as well, and nothing there reads it
++  if (res.via === 'eax' && res.size === 4 && exits.every(b => {
++    const from = b.insns.reduce((k, i, j) => i.mn === 'call' ? j : k, -1);
++    const tail = b.insns.slice(from + 1), at = tail.findIndex(i => i.mn === 'mov' && i.ops[0].r === 'edx' && !(i.ops[1].t === 'm' && !i.ops[1].base && i.ops[1].seg));
++    return at >= 0 && !tail.slice(at + 1).some(i => i.ops.some(o => reg(o, 'edx')));
++  })) res.via = 'pair';
+   if (sig?.returns && !res.via) res.via = /^(Single|Double|Date)$/.test(sig.returns) ? 'st0' : sig.returns === 'Currency' ? 'pair' : 'eax';
+   m.set(f.va, res);
+   return res;
+ }
+ 
++const FP_READ = /^f(ld|add|sub|subr|mul|div|divr|com|comp|st|stp)$/;
++const singleResults = new WeakMap<Analysis, Set<number>>(); // procedures whose callers load a Single
++const text4 = (srcs: E[]) => srcs.some(u => u.k === 's' || u.k === 'mc' || (u.k === 'b' && u.op === '&'));
++const fieldCache = new WeakMap<Analysis, Map<number, Map<number, number>>>();
++const paramCache = new WeakMap<Analysis, Map<number, Map<number, number>>>();
++/** Fields of an object that the coprocessor reads or writes: offset -> 4 (Single) or 8 bytes. */
++export function realFields(an: Analysis, obj: number): Map<number, number> {
++  let m = fieldCache.get(an);
++  if (!m) fieldCache.set(an, m = new Map());
++  let out = m.get(obj);
++  if (out) return out;
++  m.set(obj, out = new Map());
++  if (!an.project.objects[obj] || an.project.objects[obj].kind === 'Module') return out;
++  for (const f of an.funcs) {
++    if (f.obj !== obj) continue;
++    const me = new Set<string>();
++    let leas = new Set<number>(), pushed: string | undefined, called: { va: number; slots: Set<number> } | undefined;
++    for (const b of disassembleFunction(an, f).blocks) {
++      for (const r of ['eax', 'ecx', 'edx']) me.delete(r);
++      for (const i of b.insns) {
++        const [d, s] = i.ops;
++        // a result that the caller reads as Single
++        if (i.mn === 'lea' && s.base === 'ebp' && !s.idx) leas.add(s.disp ?? 0);
++        if (i.mn === 'push') pushed = d.t === 'r' ? d.r : undefined;
++        if (called && FP_READ.test(i.mn) && d?.t === 'm' && d.base === 'ebp' && d.sz === 4 && called.slots.has(d.disp ?? 0) && !/^fst/.test(i.mn)) { const l = singleResults.get(an) ?? new Set<number>(); singleResults.set(an, l.add(called.va)); }
++        if (i.mn === 'call') {
++          const m = d.t === 'm' && d.base && pushed && me.has(pushed) ? an.project.objects[obj].methods.find(m => m.vtableOffset === d.disp) : undefined;
++          called = m && { va: m.targetVA, slots: leas };
++          leas = new Set(); pushed = undefined;
++        }
++        const x = i.ops.find(o => o.t === 'm');
++        if (x && x.base && !x.idx && me.has(x.base) && FP_READ.test(i.mn) && (x.sz === 4 || x.sz === 8)) out.set(x.disp ?? 0, x.sz);
++        if (i.mn === 'call') for (const r of ['eax', 'ecx', 'edx']) me.delete(r);
++        else if (d?.t === 'r' && !/^(push|cmp|test)$/.test(i.mn) && !(i.mn === 'and' && s.t === 'i' && (s.v! | 0) === -2)) {
++          const from = i.mn === 'mov' && s && ((s.t === 'm' && s.base === 'ebp' && s.disp === 8 && !s.idx) || (s.t === 'r' && me.has(s.r!)));
++          if (from) me.add(d.r!); else me.delete(REG32[d.r!] ?? '');
++        }
++      }
++    }
++  }
++  return out;
++}
++/** Parameters with coprocessor evidence: offset from ebp -> 4 (Single) or 8 bytes (Double, Date). */
++export function realParams(an: Analysis, f: Func): Map<number, number> {
++  let m = paramCache.get(an);
++  if (!m) paramCache.set(an, m = new Map());
++  let out = m.get(f.va);
++  if (out) return out;
++  m.set(f.va, out = new Map());
++  if (!f.argBytes) return out;
++  const fc = disassembleFunction(an, f);
++  const framed = fc.blocks.find(b => b.start === f.va)?.insns.some(i => i.mn === 'mov' && i.ops[0].r === 'ebp' && i.ops[1].r === 'esp');
++  const fields = f.obj >= 0 ? realFields(an, f.obj) : new Map<number, number>();
++  const held = new Map<string, number>();
++  let depth = 0;
++  for (const i of fc.insns) {
++    const off = (o?: Operand) => {
++      if (o?.t !== 'm' || o.idx) return undefined;
++      const p = framed && o.base === 'ebp' ? o.disp ?? 0 : !framed && o.base === 'esp' ? (o.disp ?? 0) - depth + 4 : NaN;
++      return p >= 8 && p < f.argBytes + 8 ? p : undefined;
++    };
++    const p = off(i.ops.find(o => o.t === 'm')), x = i.ops.find(o => o.t === 'm');
++    if (p !== undefined && FP_READ.test(i.mn) && (x!.sz === 4 || x!.sz === 8)) out.set(p, x!.sz);
++    const [d, s] = i.ops;
++    if (i.mn === 'mov' && d.t === 'r') { const q = off(s); if (q !== undefined && s.sz === 4) held.set(d.r!, q); else held.delete(d.r!); }
++    else if (i.mn === 'mov' && d.t === 'm' && s.t === 'r' && d.base && !/^e[bs]p$/.test(d.base) && !d.idx && held.has(s.r!) && fields.get(d.disp ?? 0) === 4 && !out.has(held.get(s.r!)!)) out.set(held.get(s.r!)!, 4);
++    if (framed) continue;
++    if (i.mn === 'push') depth += 4; else if (i.mn === 'pop') depth -= 4;
++    else if ((i.mn === 'sub' || i.mn === 'add') && d.r === 'esp' && s.t === 'i') depth += i.mn === 'sub' ? s.v! : -s.v!;
++    else if (i.mn === 'call' || i.mn === 'ret') depth = NaN;
++  }
++  return out;
++}
++
+ /** Does this object method write its result through the hidden last [out, retval] pointer? */
+ export function hasHiddenRet(an: Analysis, f: Func): boolean {
+   return resultShape(an, f).out !== undefined;
+@@ -528,8 +608,10 @@ export class NativeDecompiler {
+   private load(addr: E, sz: number, st: State): E {
+     const a = unref(addr);
+     if (a.k === 'sp') {
++      if (sz === 8) this.wide8.add(a.o);
+       const v = st.slots.get(a.o);
+       if (v) return v;
++      if (sz === 4 && (this.wide8.has(a.o - 4) || realParams(this.an, this.f).get(a.o) === 8) && !this.wide8.has(a.o)) return HIGH;
+       return this.slotE(a.o);
+     }
+     if (a.k === 'a') return a.e;
+@@ -603,6 +685,18 @@ export class NativeDecompiler {
+     const a = unref(addr);
+     if (a.k === 'sp') {
+       const o = a.o;
++      if (opts.sz === 8) { this.wide8.add(o); st.slots.set(o + 4, HIGH); }
++      else if (this.wide8.has(o - 4) && !this.wide8.has(o) && value !== HIGH && o - 4 >= this.localsBottom) {
++        // the second half of a constant
++        const low = st.slots.get(o - 4), d = low?.k === 'ref' ? low.def as AssignStmt : undefined;
++        const v = low && unref(low).k === 'c' ? this.wide(low, value) : undefined;
++        if (v && d) { d.src = v; st.slots.set(o, HIGH); return value; }
++        if (v) { this.store({ k: 'sp', o: o - 4 }, v, st, va); st.slots.set(o, HIGH); return value; }
++      } else if (this.wide8.has(o) && unref(value).k === 'c') {
++        const up = st.slots.get(o + 4), d = up?.k === 'ref' ? up.def as AssignStmt : undefined;
++        const v = d && unref(up!).k === 'c' ? this.wide(value, up!) : undefined;
++        if (v) { d!.inline = true; value = v; st.slots.set(o + 4, HIGH); }
++      }
+       // argument staging area below the locals: no statement
+       if (value === HIGH) { st.slots.set(o, value); return value; }
+       if (o < this.localsBottom || opts.silent) { st.slots.set(o, value); return value; }
+@@ -612,6 +706,7 @@ export class NativeDecompiler {
+       if (uv.k === 'sp') { st.slots.set(o, value); return value; }
+       if (this.inPrologue && uv.k === 'c' && uv.v === 0) { st.slots.set(o, ZERO_INIT); return value; } // zero-initialisation
+       const dst = this.slotE(o);
++      if (uv.k === 'c' && opts.sz === 4 && this.singles.has(printE(dst)) && Math.abs((single(uv.v) as { v: number }).v) > 1e-9 && Math.abs((single(uv.v) as { v: number }).v) < 1e12) value = single(uv.v);
+       const s: AssignStmt = { k: 'assign', va, dst, src: value, set: opts.set, vt: opts.vt };
+       const ref: E = { k: 'ref', def: s };
+       this.overwrite(st, dst, value, ref, va, o);
+@@ -620,6 +715,10 @@ export class NativeDecompiler {
+       return ref;
+     }
+     if (value === HIGH) return value; // the store of the lower half covers it
++    if (this.f.obj >= 0 && opts.sz === 4 && unref(value).k === 'c' && (unref(value) as { v: number }).v) {
++      const t = this.lv(addr, 4);
++      if (t.k === 'm' && printE(t.base) === 'Me' && realFields(this.an, this.f.obj).get(t.off) === 4) value = single((unref(value) as { v: number }).v);
++    }
+     if (a.k === 'raw' && a.t.startsWith('fs:')) return value; // SEH frame manipulation
+     const dst = this.lv(addr, opts.sz ?? 4);
+     const s: AssignStmt = { k: 'assign', va, dst, src: value, set: opts.set, vt: opts.vt };
+@@ -633,9 +732,9 @@ export class NativeDecompiler {
+    *  computed from its old content are kept in a temporary (dropped later when nothing reads it). */
+   private overwrite(st: State, dst: E, value: E, ref: E, va: number, slot?: number) {
+     const name = printE(dst);
+-    const stale = (e: E) => {
++    const stale = (e: E): boolean => {
+       let hit = false;
+-      walkE(e, x => { if (hit) return; if (x.k === 'ref') hit = !x.def.k || (!(x.def as AssignStmt).temp && printE((x.def as AssignStmt).dst) === name); else if (x.k === 'v' || x.k === 'm') hit = printE(x) === name; });
++      walkE(e, x => { if (hit) return; if (x.k === 'ref') { const d = x.def as AssignStmt; hit = d.temp ? !d.snap && stale(d.src) : printE(d.dst) === name; } else if (x.k === 'v' || x.k === 'm') hit = printE(x) === name; });
+       return hit;
+     };
+     const kept = new Map<E, E>();
+@@ -655,6 +754,7 @@ export class NativeDecompiler {
+     };
+     for (const r of Object.keys(st.regs)) { const v = st.regs[r]; if (v) st.regs[r] = next(v); }
+     st.fpu = st.fpu.map(v => v && next(v));
++    for (const f of new Set([st.flags, st.fcmp])) if (f) { if (f.a) f.a = next(f.a); if (f.b) f.b = next(f.b); }
+     for (const [o, v] of st.slots) if (o < this.localsBottom && v !== ZERO_INIT) { const t = stale(v) ? next(v) : v; if (t !== v) st.slots.set(o, t); }
+   }
+ 
+@@ -787,7 +887,7 @@ export class NativeDecompiler {
+   pendingArgCount(st: State): number {
+     // contiguous pushed slots from esp upward
+     let n = 0;
+-    while (st.slots.has(st.esp + n * 4) && st.esp + n * 4 < this.localsBottom && n < 32) n++;
++    while (st.slots.has(st.esp + n * 4) && st.esp + n * 4 < this.localsBottom && n < 32 && st.slots.get(st.esp + n * 4)!.k !== 'reg') n++;
+     return n;
+   }
+ 
+@@ -1062,6 +1162,9 @@ export class NativeDecompiler {
+       if (op.t === 'm' && op.sz === 4 && !int) {
+         const a = unref(this.addrOf(op, st));
+         if (a.k === 'c' && this.an.img.isMapped(a.v) && !this.an.globals.has(a.v)) return single(this.an.img.u32(a.v));
++        if (a.k === 'sp') this.singles.add(this.slotName(a.o));
++        const v = this.val(op, st), u = unref(v);
++        return u.k === 'c' && u.v ? single(u.v) : v;
+       }
+       return this.val(op, st);
+     };
+@@ -1193,6 +1296,10 @@ export class NativeDecompiler {
+       return op === '<>' ? a : negate(a);
+     }
+     if (ub.k === 'c' && ub.v === 0 && ua.k === 'u' && ua.op === 'Not' && (op === '=' || op === '<>')) return op === '<>' ? a : negate(a);
++    if (ub.k === 'c' && ua.k === 'u' && ua.op === 'Not') {
++      const flip: Record<string, string> = { '<': '>', '<=': '>=', '>': '<', '>=': '<=', '=': '=', '<>': '<>' };
++      return { k: 'b', op: flip[op] ?? op, l: ua.e, r: C(~ub.v) };
++    }
+     return { k: 'b', op, l: a, r: b };
+   }
+ 
+@@ -1204,9 +1311,10 @@ export class NativeDecompiler {
+     st.flags = { k: 'none' };
+     if (rtName) {
+       const ctx: RtCtx = this.rtCtx(st, va);
++      this.pairResult = undefined;
+       runtimeCall(rtName, ctx);
+       st.regs.ecx = st.regs.ecx && this.isStable(st.regs.ecx) ? st.regs.ecx : undefined;
+-      st.regs.edx = undefined;
++      st.regs.edx = this.pairResult ? HIGH : undefined;
+       return;
+     }
+     // direct call to a procedure or API declare stub
+@@ -1223,7 +1331,7 @@ export class NativeDecompiler {
+       if (f) {
+         let n = f.argBytes / 4;
+         if (!f.argBytes) n = this.pendingArgCount(st);
+-        const rawArgs = this.groupVariants(this.popArgs(st, n), st);
++        const rawArgs = this.groupVariants(this.realArgs(this.popArgs(st, n), realParams(this.an, f), 8), st);
+         const args = rawArgs.map(a => this.byRefArg(a, st));
+         let callArgs = args;
+         let name = f.name;
+@@ -1271,9 +1379,10 @@ export class NativeDecompiler {
+       let n: number;
+       if (r.params !== undefined) n = 1 + r.params;
+       else n = Math.max(1, this.pendingArgCount(st));
+-      const args = this.popArgs(st, n);
+-      const rest = args.slice(1);
+       const target = r.target;
++      const callee = target !== undefined ? this.an.funcByVA.get(target) : undefined;
++      const args = this.realArgs(this.popArgs(st, n), callee ? realParams(this.an, callee) : new Map(), 8);
++      const rest = args.slice(1);
+       if (r.ctl) {
+         // control getter: returns the control object in eax
+         st.regs.eax = { k: 'mc', o: objE, n: r.name, args: [], kind: 'get' };
+@@ -1329,6 +1438,19 @@ export class NativeDecompiler {
+     this.callResult(st, { k: 'call', f: `CallPtr_${printE(this.val(o, st)).replace(/\W+/g, '_')}`, args }, va);
+   }
+ 
++  /** Real constants and 8-byte values passed as dwords; reals: what the callee does with them. */
++  private realArgs(args: E[], reals: Map<number, number>, from: number): E[] {
++    const out: E[] = [];
++    for (let k = 0; k < args.length; k++) {
++      const a = args[k], u = unref(a), size = reals.get(from + k * 4), up = args[k + 1];
++      if (a === HIGH) continue;
++      if (size === 4 && u.k === 'c' && u.v) { out.push(single(u.v)); continue; }
++      if (size === 8 && up) { out.push(this.pair(a, up)); k++; continue; }
++      out.push(a);
++    }
++    return out;
++  }
++
+   /** Collapse 16-byte by-value Variants (4 stack dwords) into a single argument. */
+   groupVariants(args: E[], st: State): E[] {
+     const out: E[] = [];
+@@ -1387,6 +1509,27 @@ export class NativeDecompiler {
+     st.regs.edx = undefined;
+   }
+ 
++  private pairResult?: E;
++  /** Frame offsets of variables that take 8 bytes: their upper half is never shown. */
++  private wide8 = new Set<number>();
++  private gosubs = new Map<number, number>();
++  private gosubLabels = new Map<number, number>();
++  private slotOf(e: E): number | undefined {
++    const d = e.k === 'ref' ? (e.def as AssignStmt).dst : e;
++    return d.k === 'v' && d.slot && /^frame/.test(d.slot) ? Number(d.slot.slice(5)) : undefined;
++  }
++  pair(lo: E, hi: E, currency = false): E {
++    const l = unref(lo), h = unref(hi);
++    if (l.k === 'c' && h.k === 'c') {
++      if (!l.v && !h.v) return C(0);
++      if (!currency) return { k: 'f', v: double(l.v, h.v) };
++      return RAW(Number((BigInt(h.v | 0) << 32n) | BigInt(l.v >>> 0)) / 10000 + '@');
++    }
++    const o = this.slotOf(lo);
++    if (o !== undefined && o >= this.localsBottom && (h === HIGH || this.slotOf(hi) === o + 4)) this.wide8.add(o);
++    return lo;
++  }
++
+   rtCtx(st: State, va: number): RtCtx {
+     const self = this;
+     const nx = self.nextInsn;
+@@ -1425,6 +1568,8 @@ export class NativeDecompiler {
+         if (u.k === 'sp') st.slots.set(u.o, v);
+       },
+       peek: (n: number) => this.popArgs(st, n, false),
++      pair: (lo: E, hi: E, currency?: boolean) => self.pair(lo, hi, currency),
++      setPair: (v: E) => { self.callResult(st, v, va); if (isPure(v)) { const s = self.cur[self.cur.length - 1]; if (s.k === 'assign') s.inline = true; } self.pairResult = v; },
+       freed: (addr: E) => { const u = unref(addr); if (u.k === 'sp') this.freedSlots.add(u.o); },
+     };
+   }
+@@ -1531,12 +1676,31 @@ export class NativeDecompiler {
+           if (cc === 'o' || cc === 'no') { this.succ.set(start, succ.filter(x => !this.noise.has(x))); this.predCache = undefined; }
+           else if (takenNoise && !fallNoise) { this.succ.set(start, [fall]); this.predCache = undefined; }
+           else if (fallNoise && !takenNoise) { this.succ.set(start, [taken]); this.predCache = undefined; }
++          else if (succ.length === 2 && this.gosubCall(st)) {
++            const first = cc === 'e' || cc === 'z' ? taken : fall, cont = first === taken ? fall : taken;
++            let zero = first;
++            for (let g = 0; g < 8; g++) { // the call goes through a jump to the label
++              const q = this.blocks.get(zero), to = this.succ.get(zero) ?? [];
++              if (!q || q.insns.length !== 1 || q.insns[0].mn !== 'jmp' || to.length !== 1) break;
++              zero = to[0];
++            }
++            if (!this.gosubLabels.has(zero)) this.gosubLabels.set(zero, first);
++            zero = this.gosubLabels.get(zero)!;
++            this.gosubs.set(start, zero); this.succ.set(start, [cont]); this.predCache = undefined;
++          }
+           else if (succ.length === 2) { cond = this.condition(cc, st); this.blockCond.set(start, { cond, taken, fall }); }
+         }
++        const sub = this.gosubs.get(start);
++        if (sub !== undefined) {
++          const c = this.gosubCall(st);
++          if (c) c.inline = true;
++          this.usedLabels.add(sub);
++          this.emit({ k: 'text', va: last.va, t: `GoSub ${this.labelNames.get(sub) ?? 'Label_' + hex(sub)}` });
++        }
+         // materialize register variables needed by successors
+         raw.set(start, { ...st.regs });
+         this.materialise(regVarNeeded.get(start) ?? new Set(), st, last?.va ?? start, start);
+-        if (this.cur.some(s => s.k === 'text' && /^Resume( Next)?$/.test(s.t))) { this.succ.set(start, []); this.predCache = undefined; }
++        if (this.cur.some(s => s.k === 'text' && /^(Resume( Next)?|Return)$/.test(s.t))) { this.succ.set(start, []); this.predCache = undefined; }
+         this.blockStmts.set(start, this.cur);
+         this.blockSn.set(start, this.stmtNo);
+         newExit.set(start, { ...st.regs });
+@@ -1583,6 +1747,13 @@ export class NativeDecompiler {
+     };
+   }
+ 
++  /** The test after __vbaGosub. */
++  private gosubCall(st: State): AssignStmt | undefined {
++    const e = st.flags.a ?? st.regs.eax;
++    const u = e && unref(e);
++    return e && e.k === 'ref' && u && u.k === 'call' && u.f === 'GoSub' ? e.def as AssignStmt : undefined;
++  }
++
+   private predCache?: Map<number, number[]>;
+   predsOf(b: number): number[] {
+     if (!this.predCache) {
+@@ -1660,7 +1831,7 @@ export class NativeDecompiler {
+     if (v === STATUS) return undefined;
+     if (v.k === 'ref' && !(v.def as AssignStmt).temp && (v.def as AssignStmt).dst.k === 'v') return (v.def as AssignStmt).dst;
+     const u = unref(v);
+-    if ((u.k === 'raw' && u.t.startsWith('@import:')) || u.k === 'v' || u.k === 'c' || (u.k === 'm' && isPure(u) && unref(u.base).k === 'v')) return u;
++    if ((u.k === 'raw' && /^@(import:|more$)/.test(u.t)) || u.k === 'v' || u.k === 'c' || (u.k === 'm' && isPure(u) && unref(u.base).k === 'v')) return u;
+     return undefined;
+   }
+ 
+@@ -1722,6 +1893,7 @@ export class NativeDecompiler {
+           if (ops[0]?.t === 'r') d(ops[0].r);
+           continue;
+         }
++        if (mn === 'fnstsw' || mn === 'fstsw') { d(ops[0]?.r ?? 'ax'); continue; }
+         if (mn === 'cdq') { u('eax'); d('edx'); continue; }
+         if (mn === 'idiv' || mn === 'div') { u('eax'); u('edx'); if (ops[0].t === 'r') u(ops[0].r); d('eax'); d('edx'); continue; }
+         for (const o of ops) if (o.t === 'r') u(o.r);
+@@ -1776,6 +1948,7 @@ export class NativeDecompiler {
+       const frame = entry.insns.some(i => i.mn === 'mov' && i.ops[0].t === 'r' && i.ops[0].r === 'ebp' && i.ops[1].t === 'r' && i.ops[1].r === 'esp');
+       this.espFrame = !saved && (!frame || entry.insns.some(i => i.mn === 'and' && i.ops[0].r === 'esp'));
+       this.ebpFrame = frame;
++      if (!saved) this.frameTop = frame ? -4 : 0;
+     }
+     // locals live above the deepest point reached by the prologue (minus saved regs)
+     this.localsBottom = esp;
+@@ -2284,7 +2457,7 @@ export class NativeDecompiler {
+         if (!any) continue;
+       }
+       const ended = lines.filter(l => l.text && !l.text.startsWith('\u0000')).pop();
+-      if (ended && !(isJump(ended.text) || /^Resume\b/.test(ended.text)) || (ended && ended.indent !== 1)) lines.push({ text: exitText(), indent: 1 });
++      if (ended && !(isJump(ended.text) || /^(Resume\b|Return$)/.test(ended.text)) || (ended && ended.indent !== 1)) lines.push({ text: exitText(), indent: 1 });
+       const handlers = this.fc.record?.handlers;
+       if (handlers ? handlers.length === 1 && handlers[0].va === b : isRoot && firstRoot && this.onErrorSeen) {
+         firstRoot = false;
+@@ -2384,9 +2557,10 @@ export class NativeDecompiler {
+     let nargs = Math.max(0, f.argBytes / 4 - (this.isObjMethod ? 1 : 0));
+     const first = this.retArgHidden && this.shape.out === 8 ? 1 : 0; // the address of a Variant result comes first
+     if (this.retArgHidden && !first) nargs--;
+-    const params: string[] = [];
++    const params: string[] = [], reals = realParams(this.an, f);
+     for (let k = first; k < nargs; k++) {
+       const o = (this.isObjMethod ? 8 : 4) + k * 4;
++      if (reals.get(o) === 8) continue; // the upper half of the parameter before
+       params.push(this.slotName(o));
+     }
+     const kw = f.kind === 'event' || f.kind === 'main' ? (this.hasReturn() ? 'Private Function' : 'Private Sub') : this.hasReturn() ? 'Public Function' : 'Public Sub';
+@@ -2529,7 +2703,10 @@ export class NativeDecompiler {
+       if (size === 1) t = 'Byte';
+       else if (size === 2) t = t === 'Boolean' || (srcs.length > 0 && srcs.every(isBoolE)) ? 'Boolean' : 'Integer';
+       else if (size === 8) t = srcs.some(u => u.k === 'raw' && u.t.endsWith('@')) || this.currency ? 'Currency' : 'Double';
+-      else if (size === 4 && (!t || t === 'Double' || t === 'Boolean' || t === 'Integer')) t = srcs.some(u => u.k === 'f') || this.singles.has(fname) ? 'Single' : 'Long';
++      else if (size === 4 && !text4(srcs) && (srcs.some(u => u.k === 'm' && printE(u.base) === 'Me' && this.f.obj >= 0 && realFields(this.an, this.f.obj).get(u.off) === 4) || (this.f.obj >= 0 && realFields(this.an, this.f.obj) && singleResults.get(this.an)?.has(this.f.va)))) {
++        t = 'Single';
++        for (const w of valueWrites) { const u = unref(w.src); if (u.k === 'c') w.src = single(u.v); }
++      } else if (size === 4 && (!t || t === 'Double' || t === 'Boolean' || t === 'Integer')) t = srcs.some(u => u.k === 'f') || this.singles.has(fname) ? 'Single' : 'Long';
+     }
+     this.retType = declared ?? t ?? (valueWrites.some(w => w.set) ? 'Object' : 'Variant');
+     this.retArgHidden = true;
+@@ -2580,13 +2757,209 @@ function cleanupLines(lines: Line[]): Line[] {
+     }
+     out.push(l);
+   }
++  out = joinTemps(joinHalves(out));
++  out = helperLoops(out);
++  out = countedLoops(out);
+   out = forLoops(out);
+   out = elseIfs(out);
+   out = selectCases(out);
++  out = nameCounters(out);
+   while (out.length && out[out.length - 1].text === '') out.pop();
+   return out;
+ }
+ 
++/** tmp = value directly before its only use as a plain copy. */
++function joinTemps(lines: Line[]): Line[] {
++  const all = lines.map(l => l.text).join('\n');
++  for (let k = 0; k < lines.length; k++) {
++    const t = /^(tmp\d+) = (.+)$/.exec(lines[k].text);
++    if (!t || (all.match(new RegExp(`\\b${t[1]}\\b`, 'g')) ?? []).length !== 2) continue;
++    // values the compiler keeps in a register while the counter changes
++    let j = k + 1;
++    const reads = names(t[2]);
++    if (reads.some(x => /^(?!var_|reg_|arg_|tmp|And$|Or$|Not$|Mod$|Xor$)/.test(x)) || /[(.]/.test(t[2].replace(/\d\.\d/g, '').replace(/\((?=[\w ]+\))/g, ''))) { if (lines[k + 1]?.text !== undefined && !lines[k + 1].text.endsWith(` = ${t[1]}`)) continue; }
++    while (j < lines.length && lines[j].indent === lines[k].indent && assigned(lines[j].text) && !lines[j].text.endsWith(` = ${t[1]}`)) j++;
++    if (lines[j]?.indent !== lines[k].indent) continue;
++    const to = new RegExp(`^((?:Set )?\\w+) = ${t[1]}$`).exec(lines[j].text);
++    if (!to) continue;
++    // the copy moves up to where the value was computed
++    const name = to[1].replace(/^Set /, '');
++    if (lines.slice(k + 1, j).some(l => names(l.text).includes(name))) continue;
++    lines[k] = { ...lines[k], text: `${to[1]} = ${t[2]}` };
++    lines.splice(j, 1);
++  }
++  return lines;
++}
++/** x = low And (upper half) = high  ->  x = value */
++function joinHalves(lines: Line[]): Line[] {
++  const num = (s: string) => Number(s.replace(/^&H/, '0x').replace(/&$/, ''));
++  return lines.map(l => !l.text.includes('@high') ? l : { ...l, text: l.text.replace(/(\S+) (=|<>) (-?\d+|&H[0-9A-F]+&?) (And|Or) @high \2 (-?\d+|&H[0-9A-F]+&?)/g, (all, x: string, op: string, lo: string, join: string, hi: string) => {
++    if ((op === '=') !== (join === 'And')) return all;
++    const l2 = num(lo) | 0, h = num(hi) | 0;
++    return `${x} ${op} ${h === 0 || h === -1 ? Number((BigInt(h) << 32n) | BigInt(l2 >>> 0)) / 10000 + '@' : printE({ k: 'f', v: double(l2, h) })}`;
++  }) });
++}
++/** Loop counters that live in a register get a name, when nothing else reads the register's value. */
++function nameCounters(lines: Line[]): Line[] {
++  if (lines.some(l => /\bGoTo Label_/.test(l.text))) return lines;
++  const used = new Set(lines.flatMap(l => names(l.text)));
++  const given: string[] = [];
++  for (let k = 0; k < lines.length; k++) {
++    const v = /^For (reg_\w+) = /.exec(lines[k].text)?.[1];
++    if (!v) continue;
++    const end = lineEnd(lines, k, /^Next\b/);
++    const has = (l: Line) => names(l.text).includes(v);
++    const writes = (l: Line) => !names(l.text.replace(new RegExp(`^(For )?${v} = `), '')).includes(v);
++    const after = end < 0 ? undefined : lines.slice(end + 1).find(has);
++    if (end < 0 || (after && !writes(after)) || names(lines[k].text.replace(/^For \w+ = /, '')).includes(v)) continue;
++    // inside another loop the value could come round again
++    let outer = -1, ind = lines[k].indent;
++    for (let q = k - 1; q >= 0; q--) if (lines[q].text && lines[q].indent < ind) { ind = lines[q].indent; if (/^(Do\b|For )/.test(lines[q].text)) outer = q; }
++    if (outer >= 0 && lines.slice(outer, k).some(has)) continue;
++    const inside = new Set(lines.slice(0, k).filter((l, q) => /^For /.test(l.text) && lineEnd(lines, q, /^Next\b/) > k).map(l => l.text.split(' ')[1]));
++    const name = ['i', 'j', 'k', 'l', 'm', 'n'].find(s => !used.has(s) && !inside.has(s) && !lines.slice(k, end).some(l => names(l.text).includes(s)));
++    if (!name) continue;
++    if (!given.includes(name)) given.push(name);
++    for (let q = k; q <= end; q++) lines[q] = { ...lines[q], text: lines[q].text.split(/("(?:[^"]|"")*")/).map((p, i) => i % 2 ? p : p.replace(new RegExp(`\\b${v}\\b`, 'g'), name)).join('') };
++  }
++  return [...given.map(g => ({ text: `Dim ${g} As Long`, indent: 1, kind: 'decl' as const })), ...lines];
++}
++
++const lineEnd = (lines: Line[], k: number, end: RegExp) => {
++  for (let j = k + 1; j < lines.length; j++) {
++    if (lines[j].kind === 'label' || !lines[j].text) continue;
++    if (lines[j].indent < lines[k].indent) return -1;
++    if (lines[j].indent === lines[k].indent) return end.test(lines[j].text) ? j : -1;
++  }
++  return -1;
++};
++const names = (t: string) => t.replace(/"(?:[^"]|"")*"/g, '').match(/[A-Za-z_]\w*/g) ?? [];
++const assigned = (t: string) => /^(?:Set )?(\w+)(?:\.\w+)* = /.exec(t)?.[1];
++/** Exit Do lines that leave the loop starting at k (not a nested one) become Exit For. */
++function exitFor(lines: Line[], k: number, end: number) {
++  for (let j = k + 1; j < end; j++) {
++    if (lines[j].text !== 'Exit Do') continue;
++    let ind = lines[j].indent, own = true;
++    for (let q = j - 1; q > k; q--) if (lines[q].text && lines[q].indent < ind) { ind = lines[q].indent; if (/^Do\b/.test(lines[q].text)) { own = false; break; } }
++    if (own) lines[j] = { ...lines[j], text: 'Exit For' };
++  }
++}
++const shift = (lines: Line[], by: number) => lines.map(l => l.kind === 'label' || !l.text ? l : { ...l, indent: l.indent + by });
++const not = (c: string): string => {
++  const u = /^Not \(([^()]*)\)$/.exec(c);
++  if (u) return u[1];
++  const m = /^([^\s"]+) (=|<>|<=|>=|<|>) ([^\s"]+)$/.exec(c);
++  if (m) return `${m[1]} ${({ '=': '<>', '<>': '=', '<': '>=', '>=': '<', '>': '<=', '<=': '>' } as Record<string, string>)[m[2]]} ${m[3]}`;
++  return /^Not \w+(\([^()]*\))?$/.test(c) ? c.slice(4) : / (And|Or|Xor|Is|Like) /.test(c) ? `Not (${c})` : `Not ${c}`;
++};
++
++/** For and For Each over Variants, collections and arrays: a helper starts the loop and another one
++ *  steps it; both say whether the loop goes on. */
++function helperLoops(lines: Line[]): Line[] {
++  for (let k = 0; k < lines.length; k++) {
++    const f = /^For (?:Each )?(\S+) (?:=|In) /.exec(lines[k].text);
++    if (!f) continue;
++    const d = lines[k].indent, v = f[1];
++    let at = k + 1;
++    while (lines[at]?.indent === d && assigned(lines[at].text) && !names(lines[k].text).includes(assigned(lines[at].text)!)) at++;
++    const guarded = /^If @more <> \w+ Then$/.test(lines[at]?.text ?? '') && lineEnd(lines, at, /^End If$/);
++    const top = guarded ? at + 1 : at;
++    const m = /^Do(?: While @more <> \w+(?: And (.+))?)?$/.exec((lines[top]?.text ?? '').replace(/^Do While Not \(@more = (\w+) Or (.+)\)$/, (_, z, c) => `Do While @more <> ${z} And ${not(c)}`));
++    if (!m || (guarded ? guarded < 0 : lines[top].text === 'Do') || lines[top].indent !== d + (guarded ? 1 : 0)) continue;
++    const end = lineEnd(lines, top, /^Loop( While @more <> \w+)?$/);
++    if (end < 0 || (lines[top].text === 'Do' && lines[end].text === 'Loop') || (guarded && guarded !== end + 1)) continue;
++    // the step is the last thing the loop does; values computed before it may be written after it
++    let next = end - 1;
++    while (next > top && assigned(lines[next].text) && !names(lines[next].text).includes(v)) next--;
++    if (next <= top || lines[next].indent !== lines[top].indent + 1 || !/^Next\b/.test(lines[next].text)) continue;
++    exitFor(lines, top, end);
++    const inner = d + 1, was = lines[top].indent + 1;
++    const body = shift([...lines.slice(top + 1, next), ...lines.slice(next + 1, end)], inner - was);
++    if (m[1]) body.unshift({ text: `If ${not(m[1])} Then`, indent: inner, va: lines[top].va }, { text: 'Exit For', indent: inner + 1 }, { text: 'End If', indent: inner });
++    const last = guarded ? guarded : end;
++    lines.splice(k, last - k + 1, ...lines.slice(k + 1, at), lines[k], ...body, { ...lines[next], text: `Next ${v}`, indent: d });
++  }
++  return lines.map(l => l.text.includes('@') && /@(more|high)\b/.test(l.text.replace(/"(?:[^"]|"")*"/g, '')) ? { ...l, text: l.text.replace(/@more\b/g, 'ForNext()').replace(/@high\b/g, 'cond_high') } : l);
++}
++
++const NUM = /^-?(?:\d[\d.]*(?:E[-+]?\d+)?)[#@]?$/;
++/** v = a : If a <= z Then Do ... v = v + s : If v > z Then Exit Do ... Loop End If  ->  For v = a To z Step s.
++ *  Only when the start, the limit, the step and its sign are all known. */
++function countedLoops(lines: Line[]): Line[] {
++  for (let k = 0; k < lines.length; k++) {
++    if (lines[k].text !== 'Do' && !/^Do While /.test(lines[k].text)) continue;
++    const din = lines[k].indent, first = /^Do While (.+)$/.exec(lines[k].text)?.[1];
++    const end = lineEnd(lines, k, /^Loop\b/);
++    if (end < 0) continue;
++    // the test at the bottom
++    let stay = /^Loop While (.+)$/.exec(lines[end].text)?.[1], inc = end - 1;
++    if (!stay) {
++      if (lines[end].text !== 'Loop' || lines[end - 1].text !== 'End If' || lines[end - 2].text !== 'Exit Do' || lines[end - 1].indent !== din + 1) continue;
++      const c = /^If (.+) Then$/.exec(lines[end - 3].text)?.[1];
++      if (!c) continue;
++      stay = not(c); inc = end - 4;
++    }
++    const t = /^(\w+) (<=|>=) (\S+)$/.exec(stay) ?? /^ForNextCheck\((\w+), ([^\s,]+), (\w+)\)$/.exec(stay);
++    if (!t) continue;
++    const v = t[1], limit = /^[<>]/.test(t[2]) ? t[3] : t[2];
++    let dir = /^[<>]/.test(t[2]) ? t[2] : '';
++    if (!/^\w+$/.test(limit) && !NUM.test(limit)) continue;
++    if (/^(m_|global_)/.test(limit)) continue;
++    while (inc > k && lines[inc].indent === din + 1 && assigned(lines[inc].text) && assigned(lines[inc].text) !== v && !names(lines[inc].text).includes(v)) inc--;
++    if (inc < k || lines[inc].indent !== din + 1) continue;
++    const s = new RegExp(`^${v} = (?:${v} ([+-]) (\\S+)|(\\S+) \\+ ${v})$`).exec(lines[inc].text);
++    if (!s) continue;
++    let step = (s[1] === '-' ? '-' : '') + (s[2] ?? s[3]);
++    // the start value: the last assignment before the loop
++    const guard = lines[k - 1] && lines[k - 1].indent === din - 1 ? /^If (.+) Then$/.exec(lines[k - 1].text)?.[1] : undefined;
++    const close = guard ? lineEnd(lines, k - 1, /^End If$/) : -1;
++    const head = guard && close === end + 1 ? k - 1 : k, d = lines[head].indent;
++    let ini = head - 1;
++    while (ini >= 0 && lines[ini].indent === d && assigned(lines[ini].text) && assigned(lines[ini].text) !== v) ini--;
++    let start = ini >= 0 && lines[ini].indent === d ? new RegExp(`^${v} = (.+)$`).exec(lines[ini].text)?.[1] : undefined;
++    // a local starts at zero
++    if (start === undefined && /^var_/.test(v) && guard && !lines.slice(0, head).some(l => names(l.text).includes(v) || /^(Do\b|For )/.test(l.text) || l.kind === 'label')) { const z = /^(0#?) [<>]=/.exec(guard)?.[1]; if (z) { start = z; ini = head - 1; } }
++    if (start === undefined || names(start).includes(v)) continue;
++    const zero = !(ini >= 0 && assigned(lines[ini].text) === v);
++    const between = zero ? [] : lines.slice(ini + 1, head).map(l => l.text.endsWith(` = ${v}`) && /^\S+$/.test(start!) ? { ...l, text: l.text.slice(0, -v.length) + start } : l);
++    if (between.some(l => names(start!).includes(assigned(l.text)!) || names(l.text.slice(l.text.indexOf('='))).includes(v))) continue;
++    const plain = (x: string) => x.replace(/#$/, ''), same = (a: string, b: string) => plain(a) === plain(b);
++    if (guard && head === k - 1) {
++      const g = /^(.+) (<=|>=) (.+)$/.exec(guard);
++      if (!g) continue;
++      const alias = (x: string) => x === v || same(x, start!) || lines.slice(ini + 1, head).some(l => l.text === `${x} = ${v}`);
++      const fits = (l: string, r: string) => alias(l) && (same(r, limit) || lines.slice(0, head).some(q => q.indent === d && q.text === `${limit} = ${r}`));
++      const op = fits(g[1], g[3]) ? g[2] : fits(g[3], g[1]) ? (g[2] === '<=' ? '>=' : '<=') : '';
++      if (!op || (dir && dir !== op)) continue;
++      dir = op;
++    } else {
++      // no test before the loop: the compiler knew that it runs at least once
++      if (!dir || !NUM.test(start) || !NUM.test(limit)) continue;
++      if (dir === '<=' ? parseFloat(start) > parseFloat(limit) : parseFloat(start) < parseFloat(limit)) continue;
++    }
++    const body = lines.slice(k + 1, inc), tail = lines.slice(inc + 1, stay === /^Loop While (.+)$/.exec(lines[end].text)?.[1] ? end : end - 3);
++    const writes = new Set([...body, ...tail].map(l => assigned(l.text)));
++    if (writes.has(v) || names(limit).some(x => writes.has(x))) continue;
++    if (!NUM.test(step)) {
++      if (!/^\w+$/.test(step) || writes.has(step)) continue;
++      const def = lines.slice(0, k).filter(l => assigned(l.text) === step).pop();
++      const val = def && def.indent <= d ? def.text.slice(step.length + 3) : '';
++      if (!NUM.test(val) && !/^ForNextCheck/.test(stay)) continue;
++      if (NUM.test(val) && (parseFloat(val) < 0) !== (dir === '>=')) continue;
++    } else if (!parseFloat(step) || (parseFloat(step) < 0) !== (dir === '>=')) continue;
++    if ([...body, ...tail].some(l => l.kind === 'label')) continue;
++    exitFor(lines, k, inc);
++    const by = d + 1 - (din + 1);
++    const out = shift([...lines.slice(k + 1, inc), ...tail], by);
++    if (first) out.unshift({ text: `If ${not(first)} Then`, indent: d + 1, va: lines[k].va }, { text: 'Exit For', indent: d + 2 }, { text: 'End If', indent: d + 1 });
++    const loop: Line[] = [{ ...lines[zero ? k : ini], indent: d, text: `For ${v} = ${start} To ${limit}${plain(step) === '1' ? '' : ' Step ' + step}` }, ...out, { ...lines[inc], text: `Next ${v}`, indent: d }];
++    const at = zero ? head : ini;
++    lines.splice(at, (head === k ? end : end + 1) - at + 1, ...between, ...loop);
++    k = at;
++  }
++  return lines;
++}
++
+ /** Do While v <= e ... v = v + 1 Loop  ->  For v = s To e ... Next v */
+ function forLoops(lines: Line[]): Line[] {
+   for (let k = 0; k < lines.length; k++) {
+diff --git a/src/core/decompiler/runtime.ts b/src/core/decompiler/runtime.ts
+index 637e21a..9c98326 100644
+--- a/src/core/decompiler/runtime.ts
++++ b/src/core/decompiler/runtime.ts
+@@ -1,7 +1,7 @@
+ // Knowledge about MSVBVM60 runtime functions: calling convention, arity and
+ // how a call translates back into Visual Basic.
+ 
+-import { C, CALL, E, RAW, Stmt, V, unref } from './ir';
++import { C, CALL, E, HIGH, RAW, Stmt, V, double, single, unref } from './ir';
+ 
+ export interface RtCtx {
+   va: number;
+@@ -33,8 +33,15 @@ export interface RtCtx {
+   peek(n: number): E[];
+   /** A frame slot released by the runtime (__vbaFreeObj...): it holds a compiler temporary. */
+   freed(addr: E): void;
++  /** Two dwords that hold one 8-byte value. */
++  pair(lo: E, hi: E, currency?: boolean): E;
++  /** An 8-byte result in edx:eax. */
++  setPair(v: E): void;
+ }
+ 
++/** The value the helpers of a Variant or For Each loop return: true while the loop goes on. */
++export const MORE: E = RAW('@more');
++
+ // kind: d = first arg is the destination Variant, r = returns in eax, f = returns in st(0),
+ //       s = statement, b = boolean in eax.  n = stack dwords.  vb = VB name.  dbl = indices of 8-byte args
+ interface Rt { n: number; kind: 'd' | 'r' | 'f' | 's' | 'b'; vb: string; dbl?: number[] }
+@@ -240,13 +247,13 @@ export function runtimeCall(name: string, ctx: RtCtx): void {
+       const args = ctx.pop(6);
+       const [counter, , , start, end, step] = args;
+       ctx.emit({ k: 'text', va: ctx.va, t: `For ${print(ctx.lv(counter))} = ${print(ctx.variant(start))} To ${print(ctx.variant(end))}${printStep(ctx.variant(step))}` });
+-      ctx.result(call('ForInit', [], { bool: true }));
++      ctx.setReg('eax', MORE);
+       return;
+     }
+     case '__vbaVarForNext': {
+       const [counter] = ctx.pop(3);
+       ctx.emit({ k: 'text', va: ctx.va, t: `Next ${print(ctx.lv(counter))}` });
+-      ctx.result(call('ForNext', [], { bool: true }));
++      ctx.setReg('eax', MORE);
+       return;
+     }
+     case '__vbaVarIndexLoad': case '__vbaVarIndexLoadRef': case '__vbaVarIndexLoadRefLock': {
+@@ -318,7 +325,8 @@ export function runtimeCall(name: string, ctx: RtCtx): void {
+     case '__vbaRaiseEvent': {
+       const args = ctx.pop((ctx.cdecl ?? Math.max(ctx.pending(), 3)));
+       const [, id, , ...rest] = args;
+-      ctx.emit({ k: 'text', va: ctx.va, t: `RaiseEvent Event_${print(id)}(${rest.map(x => print(ctx.variant(x))).join(', ')})` });
++      const list = args[2] && unref(args[2]).k === 'c' && (unref(args[2]) as { v: number }).v === 0 ? [] : lateArgs(rest, args[2], ctx);
++      ctx.emit({ k: 'text', va: ctx.va, t: `RaiseEvent Event_${print(id)}(${list.map(print).join(', ')})` });
+       return;
+     }
+ 
+@@ -446,20 +454,59 @@ export function runtimeCall(name: string, ctx: RtCtx): void {
+     }
+     case 'DllFunctionCall': { ctx.pop(1); return; }
+     case '__vbaExitEachColl': case '__vbaExitEachAry': case '__vbaExitEachVar': return;
+-    case '__vbaForEachCollObj': case '__vbaForEachVar': case '__vbaForEachCollVar': case '__vbaForEachAry': {
+-      const n = ctx.pending();
+-      const args = ctx.pop(Math.min(n, 4));
+-      ctx.emit({ k: 'text', va: ctx.va, t: `For Each ${print(ctx.lv(args[args.length - 1] ?? RAW('item')))} In ${print(val(args[1] ?? RAW('coll')))}` });
+-      ctx.result(call('ForEach', [], { bool: true }));
++    // the state blocks come first, then the control variable, then the collection
++    case '__vbaForEachCollObj': case '__vbaForEachCollVar': case '__vbaForEachCollAd': case '__vbaForEachVar': case '__vbaForEachAry': {
++      const args = ctx.pop(/Ary$/.test(name) ? 5 : /VbaForEachVar$/i.test(name) ? 6 : 3);
++      const item = args[args.length - 2], coll = args[args.length - 1];
++      ctx.emit({ k: 'text', va: ctx.va, t: `For Each ${print(ctx.lv(item))} In ${print(/EachVar$/.test(name) ? ctx.variant(coll) : unref(coll).k === 'sp' ? ctx.lv(coll) : val(coll))}` });
++      ctx.setReg('eax', MORE);
+       return;
+     }
+-    case '__vbaNextEachCollObj': case '__vbaNextEachVar': case '__vbaNextEachCollVar': case '__vbaNextEachAry': {
+-      const n = ctx.pending();
+-      ctx.pop(Math.min(n, 3));
++    case '__vbaNextEachCollObj': case '__vbaNextEachCollVar': case '__vbaNextEachCollAd': case '__vbaNextEachVar': case '__vbaNextEachAry': {
++      ctx.pop(/Ary$/.test(name) ? 4 : /VbaNextEachVar$/i.test(name) ? NEXT_VAR : 2);
+       ctx.emit({ k: 'text', va: ctx.va, t: 'Next' });
+-      ctx.result(call('ForEachNext', [], { bool: true }));
++      ctx.setReg('eax', MORE);
+       return;
+     }
++
++    // --- counted loops over reals and Currency: the helper compares or steps the counter ---
++    case '__vbaR4ForNextCheck': {
++      const [n, limit, step] = ctx.pop(3).map(x => { const u = unref(x); return u.k === 'c' ? single(u.v) : val(x); });
++      return more(ctx, n, limit, step);
++    }
++    case '__vbaR8ForNextCheck': {
++      const a = ctx.pop(6);
++      return more(ctx, ctx.pair(a[0], a[1]), ctx.pair(a[2], a[3]), ctx.pair(a[4], a[5]));
++    }
++    case '__vbaCyForInit': {
++      const a = ctx.pop(7);
++      const step = ctx.pair(a[5], a[6], true);
++      ctx.store(a[0], ctx.pair(a[1], a[2], true), { vt: 'Currency' });
++      ctx.pair(ctx.lv(a[0]), HIGH);
++      return more(ctx, ctx.lv(a[0]), ctx.pair(a[3], a[4], true), step);
++    }
++    case '__vbaCyForNext': {
++      const a = ctx.pop(5);
++      const step = ctx.pair(a[3], a[4], true), n = ctx.lv(a[0]);
++      ctx.store(a[0], { k: 'b', op: '+', l: n, r: step }, { vt: 'Currency' });
++      return more(ctx, n, ctx.pair(a[1], a[2], true), step);
++    }
++    case '__vbaCyI2': case '__vbaCyI4': case '__vbaCyUI1': { const [a] = ctx.pop(1); ctx.setPair(val(a)); return; }
++    case '__vbaCyAdd': case '__vbaCySub': {
++      const a = ctx.pop(4);
++      ctx.setPair({ k: 'b', op: name === '__vbaCyAdd' ? '+' : '-', l: ctx.pair(a[0], a[1], true), r: ctx.pair(a[2], a[3], true) });
++      return;
++    }
++    case '__vbaCyMulI2': { const a = ctx.pop(3); ctx.setPair({ k: 'b', op: '*', l: ctx.pair(a[1], a[2], true), r: val(a[0]) }); return; }
++    case '__vbaFpCy': case '__vbaFpCY': ctx.setPair(ctx.fpuPop()); return;
++    case '__vbaR8Cy': { const a = ctx.pop(2); ctx.fpuPush(ctx.pair(a[0], a[1], true)); return; }
++    case '__vbaDateR8': { const a = ctx.pop(2); ctx.fpuPush(ctx.pair(a[0], a[1])); return; }
++
++    // --- GoSub: the first return (0) runs the subroutine, the second comes from its Return ---
++    case '__vbaGosub': { const [a] = ctx.pop(1); ctx.result(call('GoSub', [ctx.lv(a)])); return; }
++    case '__vbaGosubReturn': ctx.pop(1); ctx.emit({ k: 'text', va: ctx.va, t: 'Return' }); return;
++    case '__vbaGosubFree': ctx.pop(1); return;
++    case '__vbaOnGoCheck': { const [a] = ctx.pop(1); ctx.setReg('eax', val(a)); return; }
+   }
+   if (VAR_BIN[name]) {
+     const [dst, a1, a2] = ctx.pop(3);
+@@ -520,6 +567,16 @@ export function runtimeCall(name: string, ctx: RtCtx): void {
+   ctx.result(call(vbName, args));
+ }
+ 
++const NEXT_VAR = 5;
++
++/** counter <= limit, or >= for a negative step. An unknown step keeps the helper visible. */
++function more(ctx: RtCtx, n: E, limit: E, step: E) {
++  const s = unref(step);
++  const v = s.k === 'c' || s.k === 'f' ? s.v : s.k === 'raw' ? parseFloat(s.t) : s.k === 'u' && s.op === '-' ? -1 : NaN;
++  if (Number.isNaN(v)) ctx.result(call('ForNextCheck', [n, limit, step], { bool: true }));
++  else ctx.result({ k: 'b', op: v < 0 ? '>=' : '<=', l: n, r: limit });
++}
++
+ function trim(args: E[]): E[] {
+   const a = [...args];
+   while (a.length && unref(a[a.length - 1]).k === 'missing') a.pop();
+@@ -540,9 +597,10 @@ function lateArgs(rest: E[], nargs: E | undefined, ctx: RtCtx): E[] {
+       if (vt & 0x4000) { out.push(ctx.byRef(data)); continue; }
+       const u = unref(data);
+       if (vt === 11 && u.k === 'c') { out.push({ k: 'c', v: u.v ? -1 : 0, t: 'bool' }); continue; }
++      if (vt === 4 && u.k === 'c') { out.push(single(u.v)); continue; }
+       if (vt === 5 && u.k === 'c') {
+         const hi = unref(rest[k * 4 + 3]);
+-        if (hi.k === 'c') { const dv = new DataView(new ArrayBuffer(8)); dv.setUint32(0, u.v >>> 0, true); dv.setUint32(4, hi.v >>> 0, true); out.push({ k: 'f', v: dv.getFloat64(0, true) }); continue; }
++        if (hi.k === 'c') { out.push({ k: 'f', v: double(u.v, hi.v) }); continue; }
+       }
+       if (vt === 2 && u.k === 'c') { out.push({ k: 'c', v: (u.v << 16) >> 16 }); continue; }
+       out.push(data);

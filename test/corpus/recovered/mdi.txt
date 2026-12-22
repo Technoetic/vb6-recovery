@@ -1,0 +1,282 @@
+==> Child.frm
+VERSION 5.00
+Begin VB.Form Child
+   Caption         =   "Child"
+   ClientLeft      =   60
+   ClientTop       =   450
+   ClientWidth     =   4680
+   ClientHeight    =   3090
+   BeginProperty Font
+      Name            =   "MS Sans Serif"
+      Size            =   8
+      Charset         =   0
+      Weight          =   400
+      Underline       =   0  'Underline
+      Italic          =   0  'Italic
+      Strikethrough   =   0  'Strikethrough
+   EndProperty
+   ScaleMode       =   1
+   LinkTopic       =   "Child"
+   MDIChild        =   -1  'True
+   Begin VB.CommandButton Command1
+      Caption         =   "A"
+      BeginProperty Font
+         Name            =   "MS Sans Serif"
+         Size            =   8
+         Charset         =   0
+         Weight          =   400
+         Underline       =   0  'Underline
+         Italic          =   0  'Italic
+         Strikethrough   =   0  'Strikethrough
+      EndProperty
+      Index           =   0
+      Height          =   375
+      Left            =   120
+      Top             =   120
+      Width           =   1215
+      TabIndex        =   0
+   End
+   Begin VB.CommandButton Command1
+      Caption         =   "B"
+      BeginProperty Font
+         Name            =   "MS Sans Serif"
+         Size            =   8
+         Charset         =   0
+         Weight          =   400
+         Underline       =   0  'Underline
+         Italic          =   0  'Italic
+         Strikethrough   =   0  'Strikethrough
+      EndProperty
+      Index           =   1
+      Height          =   375
+      Left            =   120
+      Top             =   600
+      Width           =   1215
+      TabIndex        =   1
+   End
+   Begin VB.TextBox Text1
+      BeginProperty Font
+         Name            =   "MS Sans Serif"
+         Size            =   8
+         Charset         =   0
+         Weight          =   400
+         Underline       =   0  'Underline
+         Italic          =   0  'Italic
+         Strikethrough   =   0  'Strikethrough
+      EndProperty
+      Index           =   0
+      Height          =   375
+      Left            =   1560
+      Top             =   120
+      Width           =   1215
+      Text            =   "0"
+      TabIndex        =   2
+   End
+   Begin VB.TextBox Text1
+      BeginProperty Font
+         Name            =   "MS Sans Serif"
+         Size            =   8
+         Charset         =   0
+         Weight          =   400
+         Underline       =   0  'Underline
+         Italic          =   0  'Italic
+         Strikethrough   =   0  'Strikethrough
+      EndProperty
+      Index           =   1
+      Height          =   375
+      Left            =   1560
+      Top             =   600
+      Width           =   1215
+      Text            =   "1"
+      TabIndex        =   3
+   End
+   Begin VB.Label Label1
+      Caption         =   "x"
+      BeginProperty Font
+         Name            =   "MS Sans Serif"
+         Size            =   8
+         Charset         =   0
+         Weight          =   400
+         Underline       =   0  'Underline
+         Italic          =   0  'Italic
+         Strikethrough   =   0  'Strikethrough
+      EndProperty
+      Index           =   0
+      Height          =   375
+      Left            =   120
+      Top             =   1200
+      Width           =   1215
+      TabIndex        =   4
+   End
+   Begin VB.Label Label1
+      Caption         =   "y"
+      BeginProperty Font
+         Name            =   "MS Sans Serif"
+         Size            =   8
+         Charset         =   0
+         Weight          =   400
+         Underline       =   0  'Underline
+         Italic          =   0  'Italic
+         Strikethrough   =   0  'Strikethrough
+      EndProperty
+      Index           =   1
+      Height          =   375
+      Left            =   120
+      Top             =   1680
+      Width           =   1215
+      TabIndex        =   5
+   End
+End
+Attribute VB_GlobalNameSpace = False
+Attribute VB_Creatable = False
+Attribute VB_PredeclaredId = True
+Attribute VB_Exposed = False
+Attribute VB_Name = "Child"
+' Recovered for static review. Signatures, types and behavior require validation.
+Private m_34 As Long
+
+' 0x00402318
+Private Sub Label1_Click(Index As Integer)
+    m_34 = m_34 - Index
+End Sub
+
+' 0x0040235C
+Private Sub Form_Load()
+    m_34 = Proc_2_2_4027F4
+End Sub
+
+' 0x0040240C
+Public Sub Reset()
+    m_34 = 0
+    Me.Label1(0).Caption = "reset"
+End Sub
+
+' 0x004025FC
+Private Sub Text1_Change(Index As Integer)
+    Me.Label1(Index).Caption = Me.Text1(Index).Text
+End Sub
+
+' 0x00402690
+Public Property Get Total() As Long
+    Total = m_34 + Me.Text1.Count + Me.Label1.UBound + Me.Command1.LBound
+End Property
+
+' 0x0040272C
+Private Sub Command1_Click(Index As Integer)
+    m_34 = m_34 + Index + Proc_2_2_4027F4
+    Me.Text1(Index).Text = m_34
+    Me.Move 0
+    Me.Move 0, 0, 3000
+    Me.Refresh
+End Sub
+
+' 0x004027F4
+Private Function Proc_2_2_4027F4() As Long ' types inferred from the code
+    Dim var_8C As Object
+    Dim var_90 As Long
+    For Each var_8C In Me.Command1
+        var_90 = var_90 + var_8C.Index
+    Next var_8C
+    For Each var_8C In Me.Text1
+        var_90 = var_90 + Len(var_8C.Text)
+    Next var_8C
+    For Each var_8C In Me.Label1
+        var_90 = var_90 + Len(var_8C.Caption)
+    Next var_8C
+    Proc_2_2_4027F4 = var_90
+End Function
+
+==> Frame.frm
+VERSION 5.00
+Begin VB.MDIForm Frame
+   Caption         =   "Frame"
+   BackColor       =   &H8000000C&
+   LinkTopic       =   "Frame"
+   ClientLeft      =   60
+   ClientTop       =   345
+   ClientWidth     =   4680
+   ClientHeight    =   3195
+   StartUpPosition =   3
+End
+Attribute VB_GlobalNameSpace = False
+Attribute VB_Creatable = False
+Attribute VB_PredeclaredId = True
+Attribute VB_Exposed = False
+Attribute VB_Name = "Frame"
+' Recovered for static review. Signatures, types and behavior require validation.
+Private m_34 As Long
+
+' 0x004021E0
+Private Sub MDIForm_Unload(Cancel As Integer)
+    m_34 = 0
+End Sub
+
+' 0x0040221C
+Public Sub Tile()
+    Me.Arrange 1
+End Sub
+
+' 0x004022D8
+Public Property Get Opened() As Long
+    Opened = m_34
+End Property
+
+' 0x00402478
+Private Function Proc_1_3_402478() As Long ' types inferred from the code
+    Dim var_8C As Child
+    If Not Me.ActiveForm Is Nothing Then
+        Set var_8C = Me.ActiveForm
+        Proc_1_3_402478 = var_8C.Total
+    End If
+End Function
+
+' 0x004024F8
+Public Sub OpenChild(ByVal Title As String)
+    Dim var_8C As Child
+    Set var_8C = New Child
+    var_8C.Reset
+    var_8C.Caption = Title
+    var_8C.Show
+    m_34 = m_34 + 1
+    Tile
+End Sub
+
+' 0x00402578
+Private Sub MDIForm_Load()
+    Me.Caption = "Frame " & m_34
+    OpenChild "first"
+    OpenChild "second"
+    m_34 = m_34 + Proc_1_3_402478
+End Sub
+
+==> Program.bas
+Attribute VB_Name = "Program"
+' Recovered for static review. Signatures, types and behavior require validation.
+
+' 0x00402908
+Public Sub Main() ' types inferred from the code
+    Dim var_88 As Child
+    Dim var_8C As Long
+    Frame.Show
+    Set var_88 = New Child
+    Load var_88
+    var_88.Reset
+    var_88.Move 0
+    var_88.Move 0, 0, 2000, 1000
+    var_88.Show
+    var_88.Show 0
+    var_8C = var_88.Total + Frame.Opened
+    Unload var_88
+    Set var_88 = Nothing
+    Child.Reset
+    var_8C = var_8C + Child.Total
+    Frame.OpenChild "third"
+End Sub
+
+==> Project.vbp
+Type=Exe
+Module=Program; Program.bas
+Form=Frame.frm
+Form=Child.frm
+Name="MdiApp"
+Startup="Sub Main"

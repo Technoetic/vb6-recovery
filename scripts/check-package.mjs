@@ -4,6 +4,9 @@ import {spawnSync} from 'node:child_process';
 import assert from 'node:assert/strict';
 import {root,checkEngine,version,hash} from '../lib/files.mjs';
 import {rounds} from '../lib/rounds.mjs';
+import {tables} from '../lib/inventory.mjs';
+import {countProblems,importProblems,listProblems,versionProblems} from '../test/support/package-rules.mjs';
+import {counts as drawn,outdated} from './figures.mjs';
 import {distribution,paths} from './files.mjs';
 
 const all=distribution();
@@ -45,7 +48,30 @@ for (const name of ['README.md','docs/english.md']) {
   assert.ok(text(name).includes('v'+version+'-win-x64.zip'));
   assert.ok(text(name).includes('v'+version+'.zip'));
 }
-assert.equal(fs.readdirSync(path.join(root,'lib')).length,paths.filter(p=>p.startsWith('lib/')).length);
+for (const file of paths.filter(p=>p.endsWith('.md'))) assert.deepEqual(versionProblems(file,text(file),version),[]);
+const old=outdated();
+assert.equal(old.length,0,'Out of date: '+old.join(', ')+'. Run node scripts/figures.mjs');
+for (const folder of ['lib','vendor']) {
+  const actual=fs.readdirSync(path.join(root,folder),{recursive:true,withFileTypes:true}).filter(e=>!e.isDirectory())
+    .map(e=>path.relative(root,path.join(e.parentPath,e.name)).split(path.sep).join('/'));
+  assert.deepEqual(listProblems(folder,actual,paths),[]);
+}
+const counts={
+  ...drawn, tables:Object.keys(tables({table:name=>name})).length,
+  tests:fs.readdirSync(path.join(root,'test')).filter(f=>f.endsWith('.test.mjs')).length,
+};
+const counted=new Set();
+for (const file of paths.filter(p=>p.endsWith('.md'))) {
+  const {problems,keys}=countProblems(file,text(file),counts);
+  assert.deepEqual(problems,[]);
+  for (const k of keys) counted.add(k);
+}
+// The bundled core brings four Node modules of its own dependencies along. A
+// new line here means that an update reaches for something else.
+assert.deepEqual(importProblems('vendor/vblens.cjs',text('vendor/vblens.cjs'),all).sort(),[
+  'createRequire is not called with a literal name at once','import of buffer','import of module',
+  'import of stream','import of string_decoder','use of Function','use of binding',
+].map(p=>'vendor/vblens.cjs: '+p));
 for (const file of paths) {
   assert.ok(!/\.(?:exe|dll|ocx|tlb|frm|frx|bas|cls|vbp|zip|csv|env|bin)$/i.test(file));
   if (file.endsWith('.md')) {
@@ -57,6 +83,7 @@ for (const file of paths) {
   }
   if (!file.endsWith('.mjs')) continue;
   const contents=text(file);
+  assert.deepEqual(importProblems(file,contents,all),[]);
   assert.doesNotMatch(contents,/(?:node:child_process|node:https?|node:(?:net|tls|dgram)|\bfetch\s*\(|\beval\s*\()/);
   const lint=spawnSync(process.execPath,['--check',path.join(root,file)],{windowsHide:true});
   assert.equal(lint.status,0,lint.stderr.toString());
@@ -64,4 +91,5 @@ for (const file of paths) {
 const test=spawnSync(process.execPath,[path.join(root,pkg.bin[pkg.name]),'doctor','--json'],{windowsHide:true});
 assert.equal(test.status,0,test.stderr.toString());
 assert.equal(JSON.parse(test.stdout).ok,true);
-console.log('Verified '+paths.length+' runtime files, 28 passes, three manifests and both parsers at v'+version);
+console.log('Verified '+paths.length+' files, '+rounds.length+' filters, three manifests and both parsers at v'+version);
+console.log('Counts in the documents: '+([...counted].map(k=>k+' '+counts[k]).join(', ')||'none marked'));

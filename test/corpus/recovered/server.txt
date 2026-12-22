@@ -1,0 +1,181 @@
+==> GlobalMulti.cls
+VERSION 1.0 CLASS
+BEGIN
+  MultiUse = -1  'True
+END
+Attribute VB_Name = "GlobalMulti"
+' Recovered for static review. Signatures, types and behavior require validation.
+Public Event Changed(ByVal Value As Long)
+Private m_3C As Long
+
+' 0x00402644
+Public Property Get Value() As Long
+    Value = m_3C
+End Property
+
+' 0x00402914
+Public Function Twice() As Long
+    Twice = m_3C * 2
+End Function
+
+' 0x00402B24
+Public Property Let Value(ByVal v As Long)
+    m_3C = v
+    RaiseEvent Event_1(v)
+End Property
+
+==> GlobalSingle.cls
+VERSION 1.0 CLASS
+BEGIN
+  MultiUse = -1  'True
+END
+Attribute VB_Name = "GlobalSingle"
+' Recovered for static review. Signatures, types and behavior require validation.
+Public Event Changed(ByVal Value As Long)
+Private m_3C As Long
+
+' 0x004027C4
+Public Property Get Value() As Long
+    Value = m_3C
+End Property
+
+' 0x004029A4
+Public Function Twice() As Long
+    Twice = m_3C * 2
+End Function
+
+' 0x00402B74
+Public Property Let Value(ByVal v As Long)
+    m_3C = v
+    RaiseEvent Event_1(v)
+End Property
+
+==> Handed.cls
+VERSION 1.0 CLASS
+BEGIN
+  MultiUse = -1  'True
+END
+Attribute VB_Name = "Handed"
+' Recovered for static review. Signatures, types and behavior require validation.
+Public Event Changed(ByVal Value As Long)
+Private m_3C As Long
+
+' 0x00402544
+Public Property Get Value() As Long
+    Value = m_3C
+End Property
+
+' 0x0040295C
+Public Function Twice() As Long
+    Twice = m_3C * 2
+End Function
+
+' 0x00402A84
+Public Property Let Value(ByVal v As Long)
+    m_3C = v
+    RaiseEvent Event_1(v)
+End Property
+
+==> Hidden.cls
+VERSION 1.0 CLASS
+BEGIN
+  MultiUse = -1  'True
+END
+Attribute VB_Name = "Hidden"
+' Recovered for static review. Signatures, types and behavior require validation.
+Public Event Event_1(ByVal Value As Long) ' name not recorded
+Private m_3C As Long
+
+' 0x00402804
+Public Property Get Value() As Long
+    Value = m_3C
+End Property
+
+' 0x00402884
+Public Function Twice() As Long
+    Twice = m_3C * 2
+End Function
+
+' 0x00402AD4
+Public Property Let Value(ByVal v As Long)
+    m_3C = v
+    RaiseEvent Event_1(v)
+End Property
+
+==> Multi.cls
+VERSION 1.0 CLASS
+BEGIN
+  MultiUse = -1  'True
+END
+Attribute VB_Name = "Multi"
+' Recovered for static review. Signatures, types and behavior require validation.
+Public Event Changed(ByVal Value As Long)
+Private m_3C As Long
+
+' 0x004025C4
+Public Property Get Value() As Long
+    Value = m_3C
+End Property
+
+' 0x004028CC
+Public Function Twice() As Long
+    Twice = m_3C * 2
+End Function
+
+' 0x00402A34
+Public Property Let Value(ByVal v As Long)
+    m_3C = v
+    RaiseEvent Event_1(v)
+End Property
+
+==> Program.bas
+Attribute VB_Name = "Program"
+' Recovered for static review. Signatures, types and behavior require validation.
+
+' 0x00402C14
+Public Sub Main() ' types inferred from the code
+    Dim var_88 As Hidden
+    Dim var_8C As Multi
+    Set var_88 = New Hidden
+    Set var_8C = New Multi
+    var_88.Value = 2
+    var_8C.Value = var_88.Twice
+End Sub
+
+==> Project.vbp
+Type=OleExe
+Module=Program; Program.bas
+Class=Hidden; Hidden.cls
+Class=Handed; Handed.cls
+Class=Single; Single.cls
+Class=GlobalSingle; GlobalSingle.cls
+Class=Multi; Multi.cls
+Class=GlobalMulti; GlobalMulti.cls
+Name="ServerLib"
+Startup="Sub Main"
+
+==> Single.cls
+VERSION 1.0 CLASS
+BEGIN
+  MultiUse = -1  'True
+END
+Attribute VB_Name = "Single"
+' Recovered for static review. Signatures, types and behavior require validation.
+Public Event Changed(ByVal Value As Long)
+Private m_3C As Long
+
+' 0x00402704
+Public Property Get Value() As Long
+    Value = m_3C
+End Property
+
+' 0x004029EC
+Public Function Twice() As Long
+    Twice = m_3C * 2
+End Function
+
+' 0x00402BC4
+Public Property Let Value(ByVal v As Long)
+    m_3C = v
+    RaiseEvent Event_1(v)
+End Property

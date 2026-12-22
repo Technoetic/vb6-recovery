@@ -1,0 +1,281 @@
+==> Bag.cls
+VERSION 1.0 CLASS
+BEGIN
+  MultiUse = -1  'True
+END
+Attribute VB_Name = "Bag"
+' Recovered for static review. Signatures, types and behavior require validation.
+Private m_34 As Long
+Private m_3C(7) As Variant
+Private m_64(7) As Object
+
+' 0x004029A0
+Public Property Let Size(ByVal n As Long)
+    m_34 = n
+End Property
+
+' 0x00402B54
+Public Property Get Size() As Long
+    Size = m_34
+End Property
+
+' 0x00402CFC
+Public Property Get Item(ByVal Index As Long) As Variant
+    Item = m_3C(Index)
+End Property
+
+' 0x00402DE0
+Public Property Get Slot(ByVal Index As Long) As Object
+    Set Slot = m_64(Index)
+End Property
+
+' 0x00402E2C
+Public Property Let Item(ByVal Index As Long, ByVal v As Variant)
+    m_3C(Index) = v
+End Property
+
+' 0x00402E78
+Public Property Set Slot(ByVal Index As Long, ByVal o As Object)
+    Set m_64(Index) = o
+End Property
+
+' 0x00402F20
+Public Sub Store(ByVal Key As String, ByVal Value As Variant)
+    m_3C(m_34) = Key & "=" & Value
+    m_34 = m_34 + 1
+End Sub
+
+==> Dial.ctl
+VERSION 5.00
+Begin VB.UserControl Dial
+   ClientLeft      =   0
+   ClientTop       =   0
+   ClientWidth     =   1500
+   ClientHeight    =   600
+   BeginProperty Font
+      Name            =   "MS Sans Serif"
+      Size            =   8
+      Charset         =   0
+      Weight          =   400
+      Underline       =   0  'Underline
+      Italic          =   0  'Italic
+      Strikethrough   =   0  'Strikethrough
+   EndProperty
+   ScaleMode       =   1
+End
+Attribute VB_GlobalNameSpace = False
+Attribute VB_Creatable = False
+Attribute VB_PredeclaredId = True
+Attribute VB_Exposed = False
+Attribute VB_Name = "Dial"
+' Recovered for static review. Signatures, types and behavior require validation.
+Private m_3C As Long
+Private m_40 As Object ' class not recorded
+Private m_48(7) As String
+Private m_70(7) As Object
+
+' 0x004029DC
+Public Sub Clear()
+    m_3C = 0
+End Sub
+
+' 0x00402A18
+Public Property Let Value(ByVal v As Long)
+    m_3C = v
+End Property
+
+' 0x00402A94
+Public Property Get Value() As Long
+    Value = m_3C
+End Property
+
+' 0x00402B94
+Public Function Scaled(ByVal x As Double) As Double
+    Scaled = x * m_3C
+End Function
+
+' 0x00402BD8
+Public Property Set Target(ByVal o As Object)
+    Set m_40 = o
+End Property
+
+' 0x00402C20
+Public Property Let Item(ByVal i As Long, ByVal s As String)
+    m_48(i) = s
+End Property
+
+' 0x00402C68
+Public Property Get Target() As Object
+    Set Target = m_40
+End Property
+
+' 0x00402CB0
+Public Property Set Slot(ByVal i As Long, ByVal o As Object)
+    Set m_70(i) = o
+End Property
+
+' 0x00402D48
+Public Property Get Slot(ByVal i As Long) As Object
+    Set Slot = m_70(i)
+End Property
+
+' 0x00402D94
+Public Property Get Item(ByVal i As Long) As String
+    Item = m_48(i)
+End Property
+
+' 0x00402EC4
+Public Sub Spin(ByVal n As Long, Optional ByVal Label As String = "")
+    m_3C = m_3C + n
+    m_48(0) = Label
+End Sub
+
+' 0x00402FA4
+Public Function Describe(ByVal prefix As String, Optional ByVal count As Long = 1) As String
+    Describe = prefix & String$(count, "*") & m_3C
+End Function
+
+==> Host.frm
+VERSION 5.00
+Begin VB.Form Host
+   Caption         =   "Host"
+   ClientLeft      =   60
+   ClientTop       =   450
+   ClientWidth     =   4680
+   ClientHeight    =   3090
+   BeginProperty Font
+      Name            =   "MS Sans Serif"
+      Size            =   8
+      Charset         =   0
+      Weight          =   400
+      Underline       =   0  'Underline
+      Italic          =   0  'Italic
+      Strikethrough   =   0  'Strikethrough
+   EndProperty
+   ScaleMode       =   1
+   LinkTopic       =   "Host"
+   StartUpPosition =   3
+   Begin DispId.Dial Dial1
+      Height          =   600
+      Left            =   120
+      Top             =   120
+      Width           =   1500
+      TabIndex        =   0
+      ' (ActiveX property bag not decoded)
+   End
+End
+Attribute VB_GlobalNameSpace = False
+Attribute VB_Creatable = False
+Attribute VB_PredeclaredId = True
+Attribute VB_Exposed = False
+Attribute VB_Name = "Host"
+' Recovered for static review. Signatures, types and behavior require validation.
+
+' 0x004030D0
+Public Function Properties() As Long
+    Dim var_8C As Collection ' or Object
+    Me.Dial1.Value = 5&
+    Properties = Me.Dial1.Value
+    Set var_8C = New Collection
+    Set Me.Dial1.Target = var_8C
+    If Me.Dial1.Target Is var_8C Then
+        Properties = Properties + 1
+    End If
+End Function
+
+' 0x00403284
+Public Function Methods() As Double
+    Me.Dial1.Clear
+    Me.Dial1.Spin 3&, "x"
+    Me.Dial1.Spin 1&
+    Methods = Me.Dial1.Scaled(1.5) + Len(Me.Dial1.Describe("v"))
+End Function
+
+' 0x00403384
+Public Function Extender() As Long
+    Me.Dial1.Left = Me.Dial1.Left + 10
+    Me.Dial1.Visible = True
+    Me.Dial1.Tag = Me.Dial1.Name
+    Extender = Me.Dial1.Width + Len(Me.Dial1.Tag)
+End Function
+
+' 0x00403494
+Public Function Named() As String
+    Me.Dial1.Spin n:=2, Label:="named"
+    Me.Dial1.Item(i:=4) = "four"
+    Set Me.Dial1.Slot(i:=5) = Me.Dial1.Target
+    Named = Me.Dial1.Describe(count:=2, prefix:="p")
+End Function
+
+' 0x004036CC
+Public Function Indexed() As String
+    Me.Dial1.Item(1&) = "one"
+    Me.Dial1.Item(2&) = Me.Dial1.Item(1&) & "two"
+    Set Me.Dial1.Slot(3&) = Me
+    Indexed = Me.Dial1.Item(2&) & TypeName(Me.Dial1.Slot(3&))
+End Function
+
+' 0x00403820
+Public Function ExtenderMembers() As Long
+    Me.Dial1.SetFocus
+    Me.Dial1.ZOrder 0
+    Me.Dial1.Move 1!, 2, 3, 4
+    Me.Dial1.Drag 1
+    Me.Dial1.ShowWhatsThis
+    Me.Dial1.Top = Me.Dial1.Height
+    Me.Dial1.TabIndex = 2
+    Me.Dial1.ToolTipText = "t"
+    Me.Dial1.HelpContextID = 3&
+    Me.Dial1.WhatsThisHelpID = 4&
+    Me.Dial1.CausesValidation = False
+    Me.Dial1.DragMode = 1
+    If Me.Dial1.Parent Is Me Then
+        ExtenderMembers = 1
+    End If
+    If Me.Dial1.Container Is Me Then
+        ExtenderMembers = 2
+    End If
+    If Me.Dial1.Object Is Nothing Then
+        ExtenderMembers = 3
+    End If
+End Function
+
+==> Program.bas
+Attribute VB_Name = "Program"
+' Recovered for static review. Signatures, types and behavior require validation.
+
+' 0x0040319C
+Public Sub Main() ' types inferred from the code
+    Dim var_8C As Double
+    Dim var_90 As String
+    var_8C = Proc_0_0_4035A4
+    Load Host
+    var_8C = var_8C + Host.Properties + Host.Methods + Host.Extender
+    var_90 = Host.Indexed & Host.Named
+    Unload Host
+End Sub
+
+' 0x004035A4
+Public Function Proc_0_0_4035A4() As Long ' types inferred from the code
+    Dim var_8C As Object
+    Dim var_90 As Long
+    Set var_8C = New Bag
+    var_8C.Size = 2
+    var_90 = var_8C.Size
+    var_8C.Store Key:="a", Value:=1
+    var_8C.Store "b", 2
+    var_8C.Item(Index:=1) = 3
+    var_8C.Item(2) = var_8C.Item(Index:=1)
+    Set var_8C.Slot(Index:=0) = var_8C
+    Set var_8C.Slot(1) = Nothing
+    Proc_0_0_4035A4 = var_90 + var_8C.Size
+End Function
+
+==> Project.vbp
+Type=Exe
+Module=Program; Program.bas
+Class=Bag; Bag.cls
+Form=Host.frm
+UserControl=Dial.ctl
+Name="DispId"
+Startup="Sub Main"

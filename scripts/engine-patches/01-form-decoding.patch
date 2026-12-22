@@ -1,0 +1,73 @@
+diff --git a/src/core/vb/forms.ts b/src/core/vb/forms.ts
+index b548669..c72eff3 100644
+--- a/src/core/vb/forms.ts
++++ b/src/core/vb/forms.ts
+@@ -123,7 +123,7 @@ class Reader {
+ const vbStr = (s: string) => '"' + s.replace(/"/g, '""').replace(/\r\n/g, '" & vbCrLf & "') + '"';
+ const hexColor = (v: number) => '&H' + (v >>> 0).toString(16).toUpperCase().padStart(8, '0') + '&';
+ 
+-export function parseForm(img: Image, project: VBProject, obj: VBObject, codepage?: string): ParsedForm {
++export function parseForm(img: Image, project: VBProject, obj: VBObject, codepage?: string, alternate?: (bytes: Uint8Array, cp: string) => string, retry = 0): ParsedForm {
+   const out: ParsedForm = { controls: [], byId: new Map(), frm: '', errors: [], codepage: 'windows-1252' };
+   if (!obj.formDataVA) { out.errors.push('No form data'); return out; }
+   const b = img.slice(obj.formDataVA, obj.formDataSize || 0x100000);
+@@ -131,13 +131,14 @@ export function parseForm(img: Image, project: VBProject, obj: VBObject, codepag
+   out.codepage = cp;
+   let dec: TextDecoder;
+   try { dec = new TextDecoder(cp); } catch { dec = new TextDecoder('windows-1252'); }
++  if (alternate) dec = {decode: (b: Uint8Array) => alternate(b, cp)} as TextDecoder;
+   // Locate the first control header: <len16> 00 <flags> <id> <nameLen16> <name> 00 <type>
+   const nm = obj.name;
+   let start = -1;
+   for (let i = 0x30; i + nm.length + 8 < b.length && i < 0x400; i++) {
+     if (b[i] === (nm.length & 0xff) && b[i + 1] === nm.length >> 8) {
+       let ok = true;
+-      for (let k = 0; k < nm.length; k++) if (b[i + 2 + k] !== nm.charCodeAt(k)) { ok = false; break; }
++      for (let k = 0; k < nm.length; k++) if (b[i + k + 2] !== nm.charCodeAt(k) && (!(retry & 1) || String.fromCharCode(b[i+k+2]).toUpperCase() !== nm[k].toUpperCase())) { ok = false; break; }
+       if (ok && b[i + 2 + nm.length] === 0) { start = i - 5; break; }
+     }
+   }
+@@ -184,7 +185,7 @@ export function parseForm(img: Image, project: VBProject, obj: VBObject, codepag
+       return c;
+     }
+     try {
+-      decodeProps(r, c, end);
++      decodeProps(r, c, end, retry);
+     } catch (e) {
+       c.partial = true;
+       out.errors.push(`${name}: ${(e as Error).message}`);
+@@ -301,7 +302,7 @@ function findSeparator(b: Uint8Array, near: number): number {
+ 
+ const dec = (r: Reader) => r.dec.decode(r.bytes(r.u16()));
+ 
+-function decodeProps(r: Reader, c: FormControl, end: number) {
++function decodeProps(r: Reader, c: FormControl, end: number, retry: number) {
+   const tname = c.className.replace(/^VB\./, '');
+   const known = VB_CLASSES_BY_NAME[tname];
+   const dispids = known?.dispids ?? {};
+@@ -369,7 +370,15 @@ function decodeProps(r: Reader, c: FormControl, end: number) {
+     }
+     if (ty === 'String') {
+       if (name === 'Text' && tname === 'ComboBox' && c.style === 2) continue; // dropdown list: no text stored
+-      const s = r.str();
++      let text: string | undefined;
++if ((retry & 4) && name === "Tag" && (tname === "Label" || tname === "TextBox")) {
++  const n = r.b[r.p] | r.b[r.p + 1] << 8, next = r.p+2+n*2;
++  if (n > 0 && n <= 2048 && next < end && dispids[String(65536 + r.b[next])]) {
++    const guess = new TextDecoder("utf-16le").decode(r.b.subarray(r.p + 2, next));
++    if (/^[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7a3]+$/u.test(guess)) {text = guess; r.p = next;}
++  }
++}
++const s = text ?? r.str();
+       c.props.push({ name, value: vbStr(s), raw: s });
+       if (name === 'Caption') c.caption = s;
+       if (name === 'Text') c.text = s;
+@@ -393,7 +402,7 @@ function decodeProps(r: Reader, c: FormControl, end: number) {
+       if (name === 'Enabled') c.enabled = v;
+       if (name === 'Checked') c.checked = v;
+     } else if (ty === 'Integer') {
+-      const v = INT16_PROPS.has(name) ? r.i16() : r.u8();
++      const v = INT16_PROPS.has(name) && !((retry & 2) && tname === "CheckBox" && name === "Value") ? r.i16() : r.u8();
+       c.props.push({ name, value: String(v), raw: v });
+       if (name === 'BorderStyle') c.borderStyle = v;
+       if (name === 'Alignment') c.alignment = v;

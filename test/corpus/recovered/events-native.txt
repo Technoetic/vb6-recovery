@@ -1,0 +1,303 @@
+==> Listener.cls
+VERSION 1.0 CLASS
+BEGIN
+  MultiUse = -1  'True
+END
+Attribute VB_Name = "Listener"
+' Recovered for static review. Signatures, types and behavior require validation.
+' Names like m_34 are not the original ones.
+Private m_34 As String
+Private WithEvents m_Source As Source
+
+' 0x004043F0
+Public Function Listen(ByVal steps As Long) As Long
+    Set Me.m_Source = New Source
+    Listen = Me.m_Source.Run(steps)
+    Set Me.m_Source = Nothing
+End Function
+
+' 0x00404540
+Public Property Get Log() As String
+    Log = m_34
+End Property
+
+' 0x004045D0
+Private Sub m_Source_Started()
+    m_34 = "start"
+End Sub
+
+' 0x00404650
+Private Sub m_Source_Ticked(ByVal n As Long, ByVal ratio As Double, Cancel As Boolean)
+    m_34 = m_34 & "," & CStr(n)
+    If ratio > 0.5 Then
+        Cancel = True
+    End If
+End Sub
+
+' 0x00404760
+Private Sub m_Source_Named(ByVal s As String, ByVal v As Variant, ByVal o As Object)
+    m_34 = m_34 & s & v & TypeName(o)
+End Sub
+
+==> Measure.cls
+VERSION 1.0 CLASS
+BEGIN
+  MultiUse = -1  'True
+END
+Attribute VB_Name = "Measure"
+' Recovered for static review. Signatures, types and behavior require validation.
+
+' 0x00403500
+Public Function Area() As Single
+End Function
+
+' 0x00403570
+Public Function Perimeter() As Double
+End Function
+
+' 0x004035E0
+Public Function Cost() As Currency
+End Function
+
+' 0x00403650
+Public Function Made() As Date
+End Function
+
+' 0x004036C0
+Public Function Sides() As Byte
+End Function
+
+' 0x00403730
+Public Function Label() As String
+End Function
+
+' 0x004037B0
+Public Function Weight() As Variant
+End Function
+
+' 0x00403840
+Public Property Get Valid() As Boolean
+End Property
+
+' 0x004038B0
+Public Sub Resize(ByVal factor As Single)
+End Sub
+
+==> Program.bas
+Attribute VB_Name = "Program"
+' Recovered for static review. Signatures, types and behavior require validation.
+
+' 0x00402D60
+Public Function Proc_0_402D60(ByVal arg_8 As Measure) As Double
+    Dim var_1C As Double  ' or Date
+    
+    var_1C = arg_8.Area + arg_8.Perimeter + arg_8.Cost + arg_8.Made + arg_8.Sides
+    var_1C = Len(arg_8.Label) + var_1C + arg_8.Weight
+    If arg_8.Valid Then
+        var_1C = var_1C + 1#
+    End If
+    arg_8.Resize 2#
+    Proc_0_402D60 = arg_8.Area + var_1C
+End Function
+
+' 0x00403070
+Private Sub Main()
+    Dim var_14 As Listener
+    Dim var_1C As Double  ' or Date
+    Dim var_20 As Ring
+    Dim tmp1 As Variant ' a value without a name of its own, type not known
+    
+    Set var_14 = New Listener
+    var_1C = var_14.Listen(4) + Len(var_14.Log)
+    Set var_20 = New Ring
+    var_20.Radius = 2.5
+    tmp1 = var_20.Radius + var_1C + var_20.Proc_3_4_403AC0 + Proc_0_402D60(var_20)
+    Set var_20 = Nothing
+    Set var_14 = Nothing
+End Sub
+
+==> Project.vbp
+Type=Exe
+Module=Program; Program.bas
+Class=Source; Source.cls
+Class=Measure; Measure.cls
+Class=Ring; Ring.cls
+Class=Listener; Listener.cls
+Name="Events"
+Startup="Sub Main"
+
+==> Ring.cls
+VERSION 1.0 CLASS
+BEGIN
+  MultiUse = -1  'True
+END
+Attribute VB_Name = "Ring"
+' Recovered for static review. Signatures, types and behavior require validation.
+' Names like m_34 are not the original ones.
+Implements Measure
+Private m_34 As Single
+
+' 0x00403910
+Private Sub Class_Initialize()
+    m_34 = 1#
+End Sub
+
+' 0x00403980
+Private Sub Class_Terminate()
+    m_34 = 0
+End Sub
+
+' 0x004039F0
+Public Property Let Radius(ByVal r As Single)
+    m_34 = r
+End Property
+
+' 0x00403A50
+Public Property Get Radius() As Single
+    Radius = m_34
+End Property
+
+' 0x00403AC0
+Public Function Proc_3_4_403AC0() As Double
+    Proc_3_4_403AC0 = m_34 * 2
+End Function
+
+' 0x00403B10
+Public Function Proc_3_5_403B10() As Single
+    Proc_3_5_403B10 = 3.14159
+End Function
+
+' 0x00403B20
+Public Function Proc_3_6_403B20() As Double
+    Proc_3_6_403B20 = 3.14159265358979
+End Function
+
+' 0x00403B40
+Public Function Proc_3_7_403B40() As Currency
+    Proc_3_7_403B40 = 3.1416@
+End Function
+
+' 0x00403B60
+Public Function Proc_3_8_403B60() As Double
+    Proc_3_8_403B60 = 36527#
+End Function
+
+' 0x00403B80
+Public Function Proc_3_9_403B80() As Byte
+    Proc_3_9_403B80 = 1
+End Function
+
+' 0x00403BA0
+Public Function Proc_3_10_403BA0() As Integer
+    Proc_3_10_403BA0 = 2
+End Function
+
+' 0x00403BB0
+Public Function Proc_3_11_403BB0() As Long
+    Proc_3_11_403BB0 = 3
+End Function
+
+' 0x00403BC0
+Public Function Proc_3_12_403BC0() As String
+    Proc_3_12_403BC0 = "ring"
+End Function
+
+' 0x00403C40
+Public Function Proc_3_13_403C40() As Variant
+    Proc_3_13_403C40 = m_34
+End Function
+
+' 0x00403CE0
+Public Function Proc_3_14_403CE0() As Object
+    Set Proc_3_14_403CE0 = Me
+End Function
+
+' 0x00403D60
+Public Function Proc_3_15_403D60() As Boolean
+    Proc_3_15_403D60 = m_34 > 0#
+End Function
+
+' 0x00403DA0
+Private Function Measure_Area() As Single
+    Measure_Area = Me.Proc_3_5_403B10 * m_34 * m_34
+End Function
+
+' 0x00403E40
+Private Function Measure_Perimeter() As Double
+    Measure_Perimeter = Me.Proc_3_6_403B20 * 2 * m_34
+End Function
+
+' 0x00403EE0
+Private Function Measure_Cost() As Currency
+    Measure_Cost = Me.Proc_3_7_403B40 * Me.Proc_3_9_403B80
+End Function
+
+' 0x00403F90
+Private Function Measure_Made() As Date
+    Measure_Made = Me.Proc_3_8_403B60
+End Function
+
+' 0x00404030
+Private Function Measure_Sides() As Byte
+    Measure_Sides = Me.Proc_3_9_403B80 - 1
+End Function
+
+' 0x004040D0
+Private Function Measure_Label() As String
+    Measure_Label = Me.Proc_3_12_403BC0 & CStr(Me.Proc_3_10_403BA0 + Me.Proc_3_11_403BB0)
+End Function
+
+' 0x004041F0
+Private Function Measure_Weight() As Variant
+    Measure_Weight = Me.Proc_3_13_403C40
+End Function
+
+' 0x004042B0
+Private Property Get Measure_Valid() As Boolean
+    Measure_Valid = Me.Proc_3_15_403D60 And Not Me.Proc_3_14_403CE0 Is Nothing
+End Property
+
+' 0x00404370
+Private Sub Measure_Resize(ByVal factor As Single)
+    m_34 = m_34 * factor
+End Sub
+
+==> Source.cls
+VERSION 1.0 CLASS
+BEGIN
+  MultiUse = -1  'True
+END
+Attribute VB_Name = "Source"
+' Recovered for static review. Signatures, types and behavior require validation.
+Public Event Started()
+Public Event Ticked(ByVal n As Long, ByVal ratio As Double, Cancel As Boolean)
+Public Event Named(ByVal s As String, ByVal v As Variant, ByVal o As Object)
+' Names like m_3C are not the original ones.
+Private m_3C As Variant ' type not known
+
+' 0x00403250
+Private Sub Class_Initialize()
+    m_3C = 1
+End Sub
+
+' 0x004032C0
+Private Sub Class_Terminate()
+    m_3C = 0
+End Sub
+
+' 0x00403330
+Public Function Run(ByVal steps As Long) As Long
+    Dim i As Long
+    Dim var_1C As Boolean
+    
+    RaiseEvent Started()
+    For i = 1 To steps
+        RaiseEvent Ticked(i, i / steps, var_1C)
+        If var_1C Then
+            Exit For
+        End If
+    Next i
+    RaiseEvent Named("done", i, Me)
+    m_3C = m_3C + i
+    Run = m_3C
+End Function

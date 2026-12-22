@@ -1,0 +1,42 @@
+// The width of an instruction and names inside a wider variable, in the second reading.
+// file: [exact text (must occur once), replacement, test files]
+export default {
+  'lib/native-check.mjs':[
+    ["const signed=v=>(v<<16)>>16;","const signed=v=>v&65535;",'native-bytes'],
+    ["whole=bits|~((x.sz===1?255:65535)<<shift);","whole=bits;",'native-bytes'],
+    ["const own=shift && mn==='and'?[]:[bits], long","const own=[bits], long",'native-compare'],
+    ["const own=shift && mn==='and'?[]:[bits], long","const own=shift?[]:[bits], long",'native-compare'],
+    ["return filled===4?[long]:filled?","return filled===4?[long,bits]:filled?",'native-bytes'],
+    ["mn==='test'?[long,signed(long)]:[signed(long)];","mn==='test'?[long,signed(long)]:[long];",'native-bytes'],
+    ["mn==='test'?[long,signed(long)]:[signed(long)];","[signed(long)];",'native-compare'],
+    ["out.masks.push({va:i.va,values:[128<<8*sign]});",";",'native-bytes'],
+    ["values:[128<<8*sign]","values:[128]",'native-bytes'],
+    ["if (code.scaled) for (const v of list) for (const n of code.shifts)","if (false) for (const v of list) for (const n of code.shifts)",'native-division'],
+    ["if (parseInt(hex,16)&3) mark(id,'part of a variable');",";",'native-parts'],
+    ["if (parseInt(hex,16)&3) mark(id,'part of a variable');","if (parseInt(hex,16)&1) mark(id,'part of a variable');",'native-parts'],
+    ["if (place) {const to=8*place,","if (false) {const to=8*place,",'native-parts'],
+    ["(mn==='and'?~(255<<to):0);return","0;return",'native-parts'],
+    ["if (mn==='call') filled.eax=filled.ecx=filled.edx=undefined;\n      else if","if",'native-compare'],
+    ["(x.sz===2?signed(y.v):y.v|0)===-1?{c:-1}","y.v===-1?{c:-1}",'native-compare'],
+    ["const masks=new Set([255,65280,65535]);","const masks=new Set([255,65280,65535,...held]);",'native-bytes'],
+    ["if (!masks.has(v)) mark(id,'mask '+v);","",'native-bytes'],
+    ["(m[2]?parseInt(m[2],16)|0:+m[3])","(m[2]?parseInt(m[2],16):+m[3])",'native-parts'],
+    ["for (const v of numbers(plain)) if (!small","for (const v of numbers(body)) if (!small",'native-parts'],
+    ["(kind==='arg' && n&3)","false",'native-parts'],
+    ["(bits && n&1) || inner","inner",'native-parts'],
+    ["if (o===x && !/^(?:cmp|test)$/.test(mn) || !out.inner.has(n)) out.inner.set(n,o===x && !/^(?:cmp|test)$/.test(mn));","out.inner.set(n,true);",'native-parts'],
+    ["  partsShown(code,lines,texts,mark);\n","",'native-parts'],
+    ["doc.inner=[...code.inner].filter(q=>q[0][0]==='g');","doc.inner=[];",'native-parts'],
+  ],
+  'lib/native-module.mjs':[
+    ["if (!field) return inner.get('g'+u.at)","if (!field) return undefined",'native-parts'],
+    ["?? (u.at&1?false:undefined);",";",'native-parts'],
+    ["Math.min(4,sizeOf(type.type))>k","sizeOf(type.type)>k+2",'native-parts'],
+    ["Math.min(4,sizeOf(type.type))>k","Math.min(4,sizeOf(type.type))>=k",'native-parts'],
+    ["for (let k=1;k<4 && k<=u.at;k++) {","for (let k=1;k<2 && k<=u.at;k++) {",'native-parts'],
+    ["if (sure || !inner.has(at)) inner.set(at,sure);","inner.set(at,false);",'native-parts'],
+  ],
+  'lib/recover.mjs':[
+    ["    modules.markParts(f,doc);\n","",'native-parts'],
+  ],
+};

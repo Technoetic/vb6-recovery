@@ -1,0 +1,623 @@
+diff --git a/src/core/decompiler/native-arrays.ts b/src/core/decompiler/native-arrays.ts
+new file mode 100644
+index 0000000..f6e5cfd
+--- /dev/null
++++ b/src/core/decompiler/native-arrays.ts
+@@ -0,0 +1,250 @@
++// Array descriptors (SAFEARRAY) in native code.
++//
++//   +0 cDims  +2 fFeatures  +4 cbElements  +8 cLocks  +0xC pvData
++//   +0x10 {cElements, lLbound} for each dimension, the last dimension first
++//
++// The first index varies fastest:
++//   address = pvData + ((i - lLbound1) + cElements1 * ((j - lLbound2) + ...)) * cbElements
++// A dynamic array is read through its descriptor. The bounds of a fixed array are known
++// to the compiler, so only the indexes and one constant are left in the code.
++
++import { C, type E, type Stmt, printE, unref, walkE } from './ir';
++
++type Assign = Extract<Stmt, { k: 'assign' }>;
++type Memory = Extract<E, { k: 'm' }>;
++
++/** Dimensions in the order of the source. */
++export interface Shape { dims: { low: number; count: number }[]; size: number; features: number; vt: number }
++export interface Element { arr: E; index: E[]; size: number; field: number; sure: boolean }
++export interface Host {
++  shape(desc: E): Shape | undefined;
++  /** Nothing the statement read has changed since it ran. */
++  current(d: Assign): boolean;
++  /** The address of an element or field that was already given a name. */
++  address(e: E): E | undefined;
++}
++interface Image { u16(va: number): number; u32(va: number): number; i32(va: number): number; isMapped(va: number): boolean }
++
++const DEPTH = 32;
++
++/** The template __vbaAryConstruct2 copies into the frame. */
++export function readShape(img: Image, va: number, vt: number): Shape | undefined {
++  const n = img.u16(va), size = img.u32(va + 4);
++  if (n < 1 || n > 60 || !size || size > 0x10000 || !img.isMapped(va + 0x0f + 8 * n)) return undefined;
++  const dims: Shape['dims'] = [];
++  for (let k = n - 1; k >= 0; k--) {
++    const count = img.u32(va + 0x10 + 8 * k);
++    if (!count) return undefined;
++    dims.push({ low: img.i32(va + 0x14 + 8 * k), count });
++  }
++  return { dims, size, features: img.u16(va + 2), vt };
++}
++
++const TYPES: Record<number, string> = { 2: 'Integer', 3: 'Long', 4: 'Single', 5: 'Double', 6: 'Currency', 7: 'Date', 8: 'String', 9: 'Object', 0x0b: 'Boolean', 0x0c: 'Variant', 0x0d: 'Object', 0x11: 'Byte' };
++/** VB name of the element type; undefined for records. */
++export function elementType(s: { features: number; vt: number }): string | undefined {
++  if (s.features & 0x800) return 'Variant';
++  if (s.features & 0x100) return 'String';
++  if (s.features & 0x600) return 'Object';
++  return s.features & 0x80 ? TYPES[s.vt] : undefined;
++}
++
++const ids = new WeakMap<Stmt, number>();
++let lastId = 0;
++/** Text of an expression that also tells unnamed values apart. */
++function key(e: E): string {
++  let s = printE(e);
++  walkE(e, x => {
++    if (x.k !== 'ref' || !(x.def as Assign).temp) return;
++    let n = ids.get(x.def);
++    if (!n) ids.set(x.def, n = ++lastId);
++    s += '#' + n;
++  });
++  return s;
++}
++const field = (base: E, off: number): string => key({ k: 'm', base, off, sz: 4 });
++
++const source = (e: Extract<E, { k: 'ref' }>): E => (e.def as Assign).src;
++const pointed = (e: E, h: Host): E | undefined => e.k === 'a' ? h.address(e.e) : e.k === 'call' && e.f === 'VarPtr' && e.args[0] ? h.address(e.args[0]) : undefined;
++
++let budget = 0; // nodes left for one address: values that are used twice would be opened twice each time
++/** Reads of a field +0xC that are added to the address. */
++function dataPointers(e: E, h: Host, out: Memory[], depth = 0): void {
++  if (depth > DEPTH || out.length > 3 || --budget < 0) return;
++  if (e.k === 'ref') { if (unref(e).k !== 'c') dataPointers(source(e), h, out, depth + 1); return; }
++  if (e.k === 'b' && (e.op === '+' || e.op === '-')) {
++    dataPointers(e.l, h, out, depth + 1);
++    if (e.op === '+') dataPointers(e.r, h, out, depth + 1);
++    return;
++  }
++  const a = pointed(e, h);
++  if (a) dataPointers(a, h, out, depth + 1);
++  else if (e.k === 'm' && e.off === 0x0c) out.push(e);
++}
++
++// sums of products: the counts of the inner dimensions are factors
++interface Term { coef: number; atoms: [string, E][] }
++type Sum = Map<string, Term>;
++const number = (v: number): Sum => new Map(v ? [['', { coef: v, atoms: [] }]] : []);
++const single = (e: E): Sum => { const k = key(e); return new Map([[k, { coef: 1, atoms: [[k, e]] }]]); };
++function add(a: Sum, b: Sum, factor: number): Sum {
++  const out: Sum = new Map(a);
++  for (const [k, t] of b) {
++    const coef = (out.get(k)?.coef ?? 0) + t.coef * factor;
++    if (coef) out.set(k, { coef, atoms: t.atoms }); else out.delete(k);
++  }
++  return out;
++}
++function multiply(a: Sum, b: Sum): Sum | undefined {
++  if (a.size * b.size > 64) return undefined;
++  let out: Sum = new Map();
++  for (const x of a.values()) for (const y of b.values()) {
++    const atoms = [...x.atoms, ...y.atoms].sort((p, q) => p[0] < q[0] ? -1 : p[0] > q[0] ? 1 : 0);
++    out = add(out, new Map([[atoms.map(t => t[0]).join('*'), { coef: x.coef * y.coef, atoms }]]), 1);
++  }
++  return out;
++}
++function expand(e: E, h: Host, open: (d: Assign) => boolean, depth = 0): Sum {
++  if (depth > DEPTH || --budget < 0) return single(e);
++  const sub = (x: E) => expand(x, h, open, depth + 1);
++  if (e.k === 'ref') {
++    const u = unref(e);
++    if (u.k === 'c') return number(u.v);
++    return open(e.def as Assign) ? sub(source(e)) : single(e);
++  }
++  if (e.k === 'c') return number(e.v);
++  if (e.k === 'b' && (e.op === '+' || e.op === '-')) return add(sub(e.l), sub(e.r), e.op === '+' ? 1 : -1);
++  if (e.k === 'b' && e.op === '*') return multiply(sub(e.l), sub(e.r)) ?? single(e);
++  if (e.k === 'u' && e.op === '-') return add(new Map(), sub(e.e), -1);
++  const a = pointed(e, h);
++  return a ? sub(a) : single(e);
++}
++/** Does the value contain a bound or the data pointer of this array? */
++function mentions(e: E, desc: string, h: Host, depth = 0): boolean {
++  if (depth > DEPTH || --budget < 0) return false;
++  let hit = false;
++  walkE(e, x => {
++    if (hit) return;
++    if (x.k === 'm' && x.off >= 0x0c && x.off < 0x200 && key(x.base) === desc) hit = true;
++    else if (x.k === 'ref') hit = mentions(source(x), desc, h, depth + 1);
++    else { const a = pointed(x, h); if (a) hit = mentions(a, desc, h, depth + 1); }
++  });
++  return hit;
++}
++
++function print(p: Sum): E {
++  let e: E | undefined;
++  const terms = [...p].filter(([k]) => k).map(([, t]) => t);
++  for (const t of [...terms.filter(t => t.coef > 0), ...terms.filter(t => t.coef < 0)]) {
++    let m = t.atoms.map(a => a[1]).reduce((l, r) => ({ k: 'b', op: '*', l, r }));
++    if (Math.abs(t.coef) !== 1) m = { k: 'b', op: '*', l: m, r: C(Math.abs(t.coef)) };
++    e = !e ? (t.coef < 0 ? { k: 'u', op: '-', e: m } : m) : { k: 'b', op: t.coef < 0 ? '-' : '+', l: e, r: m };
++  }
++  const c = p.get('')?.coef ?? 0;
++  if (!e) return C(c);
++  return c ? { k: 'b', op: c > 0 ? '+' : '-', l: e, r: C(Math.abs(c)) } : e;
++}
++
++const put = (p: Sum, atoms: Term['atoms'], coef: number) => { if (coef) p.set(atoms.map(t => t[0]).join('*'), { coef, atoms }); };
++
++/** Indexes read through the descriptor. */
++function dynamicIndex(all: Sum, desc: E): Omit<Element, 'arr'> | undefined {
++  // only the lower bound of the first dimension, the last one stored, has no count as a factor
++  let n = 0, size = 0;
++  for (let q = 0; q < 8; q++) { const t = all.get(field(desc, 0x14 + 8 * q)); if (t && t.coef < 0) { n = q + 1; size = -t.coef; } }
++  if (!n) return undefined;
++  const parts: Sum[] = Array.from({ length: n }, () => new Map());
++  for (const t of all.values()) {
++    const atoms = [...t.atoms];
++    let d = 0;
++    for (; d < n - 1; d++) {
++      const count = field(desc, 0x10 + 8 * (n - 1 - d)), at = atoms.findIndex(a => a[0] === count);
++      if (at < 0) break;
++      atoms.splice(at, 1);
++    }
++    put(parts[d], atoms, t.coef);
++  }
++  let rest = 0;
++  const index: E[] = [];
++  for (let d = 0; d < n; d++) {
++    const low = field(desc, 0x14 + 8 * (n - 1 - d)), p: Sum = new Map();
++    if (parts[d].get(low)?.coef !== -size) return undefined;
++    for (const [k, t] of parts[d]) {
++      if (k === low) continue;
++      let coef = t.coef / size;
++      if (!k && !d) { coef = Math.floor(coef); rest = t.coef - coef * size; }
++      if (!Number.isInteger(coef)) return undefined;
++      put(p, t.atoms, coef);
++    }
++    index.push(print(p));
++  }
++  return { index, size, field: rest, sure: true };
++}
++
++/** Indexes into an array whose bounds are known. */
++function fixedIndex(all: Sum, s: Shape): Omit<Element, 'arr'> | undefined {
++  const strides: number[] = [];
++  let total = 1;
++  for (const d of s.dims) { strides.push(total); total *= d.count; }
++  const parts: Sum[] = s.dims.map(() => new Map());
++  for (const [k, t] of all) {
++    if (!k) continue;
++    let d = s.dims.length - 1;
++    while (d >= 0 && t.coef % (strides[d] * s.size)) d--;
++    if (d < 0) return undefined;
++    put(parts[d], t.atoms, t.coef / (strides[d] * s.size));
++  }
++  const c = all.get('')?.coef ?? 0;
++  let r = Math.floor(c / s.size), sure = true;
++  const rest = c - r * s.size;
++  s.dims.forEach((d, k) => { if (parts[k].size) r += d.low * strides[k]; });
++  const index: E[] = [];
++  for (let k = s.dims.length - 1; k >= 0; k--) {
++    const { low, count } = s.dims[k], varies = parts.slice(0, k).some(p => p.size);
++    // a constant below a variable index can belong to either
++    const v = varies ? Math.round(r / strides[k]) : Math.floor(r / strides[k]);
++    r -= v * strides[k];
++    if (varies && r) sure = false;
++    if (parts[k].size) put(parts[k], [], v);
++    else if (v < 0 || v >= count) return undefined;
++    else put(parts[k], [], v + low);
++    index.unshift(print(parts[k]));
++  }
++  return { index, size: s.size, field: rest, sure };
++}
++
++/** The array element an address points into. */
++export function elementAt(addr: E, h: Host): Element | undefined {
++  budget = 5000;
++  const found: Memory[] = [];
++  dataPointers(addr, h, found);
++  for (const p of found) {
++    const desc = key(p.base);
++    const all = expand(addr, h, d => mentions(d.src, desc, h) && h.current(d));
++    const at = key(p);
++    if (all.get(at)?.coef !== 1) continue;
++    all.delete(at);
++    const shape = h.shape(p.base);
++    const r = shape ? fixedIndex(all, shape) : dynamicIndex(all, p.base);
++    if (r) return { arr: p.base, ...r };
++  }
++  return undefined;
++}
++
++/** A pointer read from a module variable and indexed. VB has no pointers: this is the data of an
++ *  array with fixed bounds, whose descriptor starts 12 bytes before. Its lower bound is not here. */
++export function pointedAt(addr: E): Element | undefined {
++  budget = 500;
++  const all = expand(addr, { shape: () => undefined, current: () => true, address: () => undefined }, () => false);
++  const bases = [...all.values()].filter(t => t.coef === 1 && t.atoms.length === 1 && isModuleVariable(t.atoms[0][1]));
++  const rest = [...all].filter(([k, t]) => k && t !== bases[0]);
++  if (bases.length !== 1 || rest.length !== 1 || rest[0][1].coef < 1) return undefined;
++  const base = bases[0].atoms[0][1], [, t] = rest[0], c = all.get('')?.coef ?? 0, size = t.coef;
++  const index: Sum = new Map(), field = ((c % size) + size) % size;
++  put(index, t.atoms, 1);
++  put(index, [], (c - field) / size);
++  const arr: E | undefined = base.k === 'm' && base.off >= 0x40 ? { ...base, off: base.off - 0x0c }
++    : base.k === 'v' ? { k: 'v', n: base.n.replace(/[0-9A-F]+$/, h => (parseInt(h, 16) - 0x0c).toString(16).toUpperCase()) } : undefined;
++  return arr && { arr, index: [print(index)], size, field, sure: false };
++}
++const isModuleVariable = (e: E) => e.k === 'm' ? printE(e.base) === 'Me' : e.k === 'v' && /^global_[0-9A-F]+$/.test(e.n);
+diff --git a/src/core/decompiler/native.ts b/src/core/decompiler/native.ts
+index f1b3abf..67a6abf 100644
+--- a/src/core/decompiler/native.ts
++++ b/src/core/decompiler/native.ts
+@@ -21,6 +21,7 @@ import { arrayElement } from './linear';
+ import { INTERFACES_BY_GUID, lookupMember, IfaceInfo, VB_CLASSES_BY_NAME, KnownClass } from '../data/vbclasses';
+ import type { VBObject } from '../vb/structures';
+ import type { ParsedForm } from '../vb/forms';
++import { type Host, type Shape, elementAt, elementType, pointedAt, readShape } from './native-arrays';
+ 
+ export interface Line { text: string; va?: number; indent: number; kind?: 'code' | 'comment' | 'label' | 'decl' | 'header'; issues?: string[] }
+ export interface DecompileResult { lines: Line[]; header: string; errors: string[]; stats: { blocks: number; statements: number; gotos: number } }
+@@ -673,6 +674,7 @@ export class NativeDecompiler {
+   private load(addr: E, sz: number, st: State): E {
+     const a = unref(addr);
+     if (a.k === 'sp') {
++      if (this.fixedArrays.has(a.o - 0x0c)) return { k: 'm', base: this.slotE(a.o - 0x0c), off: 0x0c, sz: 4 };
+       if (sz === 8) this.wide8.add(a.o);
+       const v = st.slots.get(a.o);
+       if (v) return v;
+@@ -690,7 +692,7 @@ export class NativeDecompiler {
+       return V(this.globalName(va));
+     }
+     const el = this.element(addr);
+-    if (el) return el;
++    if (el) return this.upperHalf(el) ? HIGH : el;
+     if (a.k === 'b' && a.op === '+' && unref(a.r).k === 'c') {
+       const base = a.l;
+       const off = (unref(a.r) as { v: number }).v;
+@@ -700,18 +702,266 @@ export class NativeDecompiler {
+   }
+ 
+   /** SAFEARRAY element access -> arr(index)[.field_X] */
+-  element(addr: E): E | undefined {
++  element(addr: E, value = false): E | undefined {
+     const u = unref(addr);
+-    if (u.k !== 'b') return undefined;
+-    const el = arrayElement(addr);
++    if (u.k !== 'b' && !(u.k === 'm' && u.off === 0x0c)) return undefined;
++    const found = elementAt(addr, this.arrays), rough = found || value ? undefined : arrayElement(addr);
++    // only a memory operand is known to be an address; a value could be a sum
++    const el = found ?? (rough && { ...rough, index: [rough.index], size: rough.elemSize, sure: false }) ?? (value ? undefined : pointedAt(addr));
+     if (!el) return undefined;
+     // the descriptor is usually loaded from the array variable: m(var) / V(var)
+     let arr = el.arr;
+-    const ua = unref(arr);
++    const ua = unref(arr), shape = this.arrays.shape(arr);
+     if (ua.k === 'm' && ua.off === 0 && unref(ua.base).k !== 'b') arr = this.lvOfPointer(ua.base);
+-    const e: E = { k: 'call', f: printE(arr), args: [el.index] };
+-    if (el.field) return { k: 'v', n: `${printE(e)}.field_${hex(el.field)}` };
+-    return e;
++    const e: E = { k: 'mc', o: arr, n: '', args: el.index, kind: 'get' };
++    const part: E = el.field || (shape && !shape.vt && !elementType(shape)) ? { k: 'mc', o: e, n: `field_${hex(el.field)}`, args: [], kind: 'get' } : e;
++    // the lines that filled a folded argument array are gone
++    this.elements.set(part, { addr, arr: el.arr, index: el.index, field: el.field, size: el.size, sure: el.sure && !this.argArrays.get(ua)?.folded });
++    return part;
++  }
++
++  /** Arrays with fixed bounds: frame offset of the descriptor -> its template. */
++  private fixedArrays = new Map<number, Shape>();
++  /** Element types that ReDim names. */
++  private redimTypes = new Map<string, string | undefined>();
++  private elements = new Map<E, { addr: E; arr: E; index: E[]; field: number; size: number; sure: boolean }>();
++  /** Temporary arrays that may hold the arguments of Array, Choose or Switch. */
++  private argArrays = new Map<E, { redim: Stmt; at: number; count: number; folded?: number; released?: boolean; failed?: boolean }>();
++  private unproven = new Set<number>(); // addresses of statements that are only partly understood
++  private arrays: Host = {
++    shape: d => { const u = unref(d); return u.k === 'v' && u.slot ? this.fixedArrays.get(Number(u.slot.slice(5))) : undefined; },
++    address: e => this.elements.get(e)?.addr ?? (e.k === 'm' ? { k: 'b', op: '+', l: e.base, r: C(e.off) } : undefined),
++    current: d => {
++      const from = d.idx ?? -1;
++      if (this.stmts[from] !== d || this.stmts.length - from > 300) return false;
++      const reads = new Set<string>();
++      walkE(d.src, x => { if (x.k === 'v' || x.k === 'm') reads.add(printE(x)); else if (x.k === 'ref' && !(x.def as AssignStmt).temp) reads.add(printE((x.def as AssignStmt).dst)); });
++      return !this.stmts.slice(from + 1).some(s => s.k === 'assign' && !s.temp && reads.has(printE(s.dst)));
++    },
++  };
++
++  private arrayType(arr: E): string | undefined {
++    const s = this.arrays.shape(arr);
++    return s ? elementType(s) : this.redimTypes.get(printE(arr));
++  }
++  /** The second dword of a Double, Date or Currency element. */
++  private upperHalf(e: E): boolean {
++    const el = this.elements.get(e);
++    return !!el && el.size === 8 && el.field === 4 && /^(Double|Date|Currency)$/.test(this.arrayType(el.arr) ?? '');
++  }
++  /** A constant written to such an element in two halves becomes one value. */
++  private joinHalves(addr: E, value: E): boolean {
++    if (unref(value).k !== 'c') return false;
++    const e = this.element(addr), el = e && this.elements.get(e);
++    if (!e || !el || !this.upperHalf(e) || e.k !== 'mc') return false;
++    const whole = printE(e.o);
++    for (const s of this.stmts.slice(-6).reverse()) {
++      if (s.k !== 'assign' || printE(s.dst) !== whole) continue;
++      const low = unref(s.src);
++      if (low.k !== 'c') return false;
++      s.src = this.pair(low, value, this.arrayType(el.arr) === 'Currency');
++      return true;
++    }
++    return false;
++  }
++
++  /** With list(i): the frame keeps the address of the element. Later blocks read it by name; they
++   *  get the element back when nothing on the way can change the index. */
++  private pointers = new Map<AssignStmt, E>();
++  private namePointers() {
++    if (!this.pointers.size) return;
++    const home = new Map<Stmt, number>(), writes = new Map<string, number>();
++    for (const [b, l] of this.blockStmts) for (const s of l) home.set(s, b);
++    for (const s of this.stmts) if (s.k === 'assign' && s.dst.k === 'v') writes.set(s.dst.n, (writes.get(s.dst.n) ?? 0) + 1);
++    const exprs = (s: Stmt): E[] => s.k === 'assign' ? [s.src, s.dst] : s.k === 'expr' ? [s.e] : [];
++    for (const [s, e] of [...this.pointers].slice(0, 64)) {
++      const start = home.get(s), name = printE(s.dst), el = this.elements.get(e);
++      if (s.inline || s.dst.k !== 'v' || start === undefined || !el || writes.get(name) !== 1) continue;
++      const index = new Set<string>();
++      for (const x of el.index) walkE(x, y => { if (y.k === 'v' || y.k === 'm') index.add(printE(y)); else if (y.k === 'ref') index.add(printE((y.def as AssignStmt).dst)); });
++      const uses = (list: E[]) => { const out: E[] = []; for (const x of list) walkE(x, y => { if (y.k === 'v' && y.n === name) out.push(y); }); return out; };
++      const changes = (t: Stmt) => {
++        if (t.k === 'text') return [...index].some(n => t.t.includes(n));
++        if (t.k === 'assign' && index.has(printE(t.dst))) return true;
++        let hit = false; // passed by reference
++        for (const x of exprs(t)) walkE(x, y => { if ((y.k === 'call' || y.k === 'mc') && y.args.some(a => index.has(printE(a))) && !this.elements.has(y)) hit = true; });
++        return hit;
++      };
++      const seen = new Set<string>(), work: [number, number, boolean][] = [[start, this.blockStmts.get(start)!.indexOf(s) + 1, false]];
++      let ok = true;
++      while (work.length && ok) {
++        const [b, from, was] = work.pop()!;
++        let changed = was, back = false;
++        for (const t of (this.blockStmts.get(b) ?? []).slice(from)) {
++          if (t === s) { back = true; break; }
++          if (changed && uses(exprs(t)).length) { ok = false; break; }
++          if (index.size && !changed) changed = changes(t);
++        }
++        if (back || !ok) continue;
++        const c = this.blockCond.get(b);
++        if (changed && c && uses([c.cond]).length) ok = false;
++        for (const n of this.succ.get(b) ?? []) { const k = n + '|' + changed; if (!seen.has(k)) { seen.add(k); work.push([n, 0, changed]); } }
++      }
++      if (!ok) continue;
++      // name + offset, [name + offset] and name itself as an argument
++      const all = [...this.stmts.filter(t => t !== s).flatMap(exprs), ...[...this.blockCond.values()].flatMap(c => c ? [c.cond] : [])];
++      const whole = e.k === 'mc' && e.n ? e.o : e;
++      const put = (y: E, off: number) => {
++        const field = el.field + off;
++        Object.assign(y, { base: undefined, op: undefined, l: undefined, r: undefined }, field ? { k: 'mc', o: { ...whole }, n: `field_${hex(field)}`, args: [], kind: 'get' } : { ...whole });
++        this.elements.set(y, { ...el, field });
++      };
++      for (const x of all) walkE(x, y => {
++        if (y.k === 'm' && y.base.k === 'v' && y.base.n === name) put(y, y.off);
++        else if (y.k === 'b' && y.op === '+' && y.l.k === 'v' && y.l.n === name && y.r.k === 'c') put(y, y.r.v);
++        else if (y.k === 'call' || y.k === 'mc') y.args.forEach((a, k) => { if (a.k === 'v' && a.n === name) put(y.args[k] = { ...a }, 0); });
++      });
++      if (!uses(all).length) s.inline = true;
++    }
++  }
++
++  /** One name for every access to a field, and a note of the statements whose indexes are a guess. */
++  private nameElements() {
++    this.namePointers();
++    const records = new Set<string>();
++    for (const [e, el] of this.elements) if (el.field && !this.upperHalf(e)) records.add(printE(el.arr));
++    for (const [e, el] of this.elements) {
++      if (el.field || e.k !== 'mc' || e.n !== '' || !records.has(printE(el.arr)) || this.arrayType(el.arr)) continue;
++      Object.assign(e, { o: { ...e }, n: 'field_0', args: [] });
++    }
++    const known = new Map<Stmt, boolean>(); // each definition once
++    const guess = (e: E, depth = 0): boolean => {
++      let hit = false;
++      walkE(e, x => {
++        if (hit) return;
++        if (x.k !== 'ref') { hit = this.elements.get(x)?.sure === false; return; }
++        const d = x.def as AssignStmt;
++        if (!d.inline || depth > 200) return;
++        if (!known.has(d)) { known.set(d, false); known.set(d, guess(d.src, depth + 1)); }
++        hit = known.get(d)!;
++      });
++      return hit;
++    };
++    // an argument array that lives on after the call was not a temporary one
++    for (const b of this.argArrays.values()) if (b.folded && !b.released) this.unproven.add(b.folded);
++    for (const s of this.stmts) if (s.k === 'assign' ? !s.inline && (guess(s.src) || guess(s.dst)) : s.k === 'expr' && guess(s.e)) this.unproven.add(s.va);
++    for (const [b, c] of this.blockCond) if (c && guess(c.cond)) this.unproven.add(this.lastVA(b));
++  }
++
++  /** Runtime calls that create, size, fill, lock or release arrays. */
++  private arrayCall(name: string, st: State, va: number): boolean {
++    const held = (p: E) => { const u = unref(p), v = u.k === 'sp' ? st.slots.get(u.o) : undefined; return v && this.argArrays.get(v); };
++    switch (name) {
++      case '__vbaAryConstruct2': {
++        const [desc, from, vt] = this.popArgs(st, 3).map(unref);
++        const shape = from.k === 'c' ? readShape(this.an.img, from.v >>> 0, vt.k === 'c' ? vt.v : 0) : undefined;
++        if (desc.k === 'sp' && shape) this.fixedArrays.set(desc.o, shape);
++        return true;
++      }
++      case '__vbaRedim': case '__vbaRedimPreserve': {
++        // cdecl: features, element size, &array, type, dimensions, then {upper, lower} of each, the last one first
++        const count = unref(this.popArgs(st, 5, false)[4]), n = count.k === 'c' && count.v > 0 && count.v <= 60 ? count.v : 0;
++        const [features, , to, vt, , ...bounds] = this.popArgs(st, 5 + 2 * n, false);
++        const dims: E[] = [];
++        for (let k = n - 1; k >= 0; k--) dims.push({ k: 'b', op: 'To', l: bounds[2 * k + 1], r: bounds[2 * k] });
++        const target = this.lv(to), f = unref(features), t = unref(vt), p = unref(to);
++        const s: Stmt = { k: 'expr', va, e: { k: 'call', f: name === '__vbaRedim' ? 'ReDim' : 'ReDim Preserve', noParens: true, args: [{ k: 'mc', o: target, n: '', args: dims }] } };
++        const at = this.stmts.length;
++        this.emit(s);
++        if (!n || bounds.some(b => unref(b).k === 'raw' && printE(b) === '?')) this.unproven.add(va);
++        if (f.k === 'c') this.redimTypes.set(printE(target), elementType({ features: f.v, vt: t.k === 'c' ? t.v : 0 }));
++        if (p.k !== 'sp') return true;
++        const array = this.slotE(p.o), low = n === 1 && unref(bounds[1]), high = n === 1 && unref(bounds[0]);
++        st.slots.set(p.o, array);
++        if (f.k === 'c' && f.v & 0x800 && low && high && low.k === 'c' && !low.v && high.k === 'c') this.argArrays.set(array, { redim: s, at, count: high.v + 1 });
++        return true;
++      }
++      case '__vbaErase': {
++        const [, to] = this.popArgs(st, 2), u = unref(to), b = held(to);
++        if (u.k === 'sp') st.slots.delete(u.o);
++        if (b?.folded) return b.released = true;
++        if (b?.failed) this.unproven.add(va);
++        this.emit({ k: 'text', va, t: `Erase ${printE(this.lv(to))}` });
++        return true;
++      }
++      case 'rtcArray': case 'rtcSwitch': case 'rtcChoose': {
++        const args = this.popArgs(st, name === 'rtcChoose' ? 3 : 2), dst = args[0], from = args[args.length - 1];
++        const list = args.slice(1, -1), b = held(from);
++        const items = b && this.collected(b, st.slots.get((unref(from) as { o: number }).o)!, va);
++        if (items) list.push(...items); else { list.push(this.lv(from)); this.unproven.add(va); }
++        this.store(dst, { k: 'call', f: name.slice(3), args: list }, st, va, { vt: 'Variant' });
++        st.regs.eax = dst; st.regs.ecx = st.regs.edx = undefined;
++        return true;
++      }
++      case '__vbaVarZero': {
++        // moves a Variant: the source is Empty afterwards
++        const dst = st.regs.ecx, src = st.regs.edx, u = src && unref(src);
++        if (!dst || !u || u.k !== 'sp') return false;
++        this.store(dst, this.variantAt(src, st), st, va, { vt: 'Variant' });
++        st.slots.set(u.o, C(0));
++        st.regs.eax = dst; st.regs.ecx = st.regs.edx = undefined;
++        return true;
++      }
++      case '__vbaAryLock': {
++        // the locked copy of the pointer stands for the array itself
++        const [to, from] = this.popArgs(st, 2), u = unref(to);
++        if (u.k === 'sp') st.slots.set(u.o, from);
++        return true;
++      }
++      case '__vbaUbound': case '__vbaLbound': {
++        const [dim, from] = this.popArgs(st, 2), d = unref(dim), u = unref(from);
++        const arr = u.k === 'sp' ? this.slotE(u.o) : u.k === 'a' ? u.e : u.k === 'm' && u.off === 0 && unref(u.base).k !== 'b' ? this.lvOfPointer(u.base) : from;
++        this.callResult(st, { k: 'call', f: name === '__vbaUbound' ? 'UBound' : 'LBound', args: d.k === 'c' && d.v === 1 ? [arr] : [arr, dim] }, va);
++        return true;
++      }
++    }
++    return false;
++  }
++
++  /** The values stored in a temporary argument array, when each element was written once and nothing
++   *  else used the array. The statements that built it disappear. */
++  private collected(b: { redim: Stmt; at: number; count: number; folded?: number; failed?: boolean }, array: E, va: number): E[] | undefined {
++    const name = printE(array), items = new Map<number, AssignStmt>();
++    let ok = b.count > 0;
++    for (const s of this.stmts.slice(b.at + 1)) {
++      const el = s.k === 'assign' ? this.elements.get(s.dst) : undefined;
++      const at = el && unref(el.arr) === array && el.index.length === 1 ? unref(el.index[0]) : undefined;
++      if (at && at.k === 'c' && !el!.field && !items.has(at.v)) { items.set(at.v, s as AssignStmt); continue; }
++      // the compiler reads the bounds of the array to find its elements
++      const seen = (e: E) => { let n = 0; walkE(e, x => { if (x.k === 'v' && x.n === name) n++; else if (x.k === 'm' && x.off >= 0x0c && x.base.k === 'v' && x.base.n === name) n--; }); return n > 0; };
++      if (s.k === 'assign' ? seen(s.dst) || seen(s.src) : s.k === 'expr' && seen(s.e)) ok = false;
++    }
++    for (let k = 0; k < b.count && ok; k++) if (!items.has(k)) ok = false;
++    if (!ok || items.size !== b.count) {
++      b.failed = true;
++      this.unproven.add(b.redim.va);
++      for (const s of items.values()) this.unproven.add(s.va);
++      return undefined;
++    }
++    b.folded = va;
++    const out = Array.from({ length: b.count }, (_, k) => items.get(k)!.src);
++    for (const s of [b.redim, ...items.values()]) Object.assign(s, { k: 'assign', dst: V('__array'), src: C(0), e: undefined, inline: true, vt: undefined });
++    return out;
++  }
++
++  /** Declared bounds, one name per field, and flags for lines that still show address arithmetic. */
++  private finishArrays(lines: Line[]) {
++    const flag = (l: Line) => { l.issues = [...new Set([...(l.issues ?? []), 'unproven-line'])]; };
++    const dims = new Map([...this.fixedArrays].map(([o, s]) => [this.slotName(o), s]));
++    const read = new Set([...this.elements.values()].map(el => printE(el.arr)));
++    for (const l of lines) {
++      const d = l.kind === 'decl' && /^Dim (\w+)(?:\(\))? As /.exec(l.text), s = d && dims.get(d[1]);
++      if (s) {
++        const t = elementType(s);
++        l.text = `Dim ${d[1]}(${s.dims.map(q => `${q.low} To ${q.low + q.count - 1}`).join(', ')}) As ${t ?? 'Variant'}${t ? '' : `  ' records of ${s.size} bytes`}`;
++        if (!t) flag(l);
++      } else if (d && this.redimTypes.get(d[1])) l.text = `Dim ${d[1]}() As ${this.redimTypes.get(d[1])}`;
++      else if (d && read.has(d[1])) l.text = l.text.replace(/^Dim (\w+)(?:\(\))? As /, 'Dim $1() As ');
++      if (l.kind === 'decl' || l.kind === 'comment' || l.kind === 'label') continue;
++      const text = l.text.replace(/"(?:[^"]|"")*"/g, '""');
++      if ((l.va !== undefined && this.unproven.has(l.va)) || /\b(?:var|m|global)_[0-9A-F]+\.field_|\bVarPtr\(/.test(text)
++        || (/\)\.(?:Value|field_)/.test(text) && /(?:^|[^\w)])\((?:[^()]|\([^()]*\))*[-+*](?:[^()]|\([^()]*\))*\)\.(?:Value|field_)/.test(text))) flag(l);
++    }
+   }
+ 
+   lvOfPointer(p: E): E {
+@@ -781,6 +1031,7 @@ export class NativeDecompiler {
+       this.emit(s);
+       if (!whole && uv.k === 'c' && this.variants.has(o)) this.tags.set(s, o);
+       st.slots.set(o, ref);
++      if (uv.k === 'b') { const e = this.element(value, true); if (e) this.pointers.set(s, e); }
+       return ref;
+     }
+     if (value === HIGH) return value; // the store of the lower half covers it
+@@ -789,6 +1040,7 @@ export class NativeDecompiler {
+       if (t.k === 'm' && printE(t.base) === 'Me' && realFields(this.an, this.f.obj).get(t.off) === 4) value = single((unref(value) as { v: number }).v);
+     }
+     if (a.k === 'raw' && a.t.startsWith('fs:')) return value; // SEH frame manipulation
++    if (this.joinHalves(addr, value)) return value;
+     const dst = this.lv(addr, opts.sz ?? 4);
+     const s: AssignStmt = { k: 'assign', va, dst, src: value, set: opts.set, vt: opts.vt };
+     const ref: E = { k: 'ref', def: s };
+@@ -982,6 +1234,7 @@ export class NativeDecompiler {
+       if (a.k === 'a') return a.e;
+       if (a.k === 'c') return this.an.img.isMapped(a.v >>> 0) && (a.v >>> 0) > this.an.img.imageBase ? this.lv(addr) : a;
+       if (a.k === 'm') return this.lv(addr);
++      if (a.k === 'b') return this.element(addr, true) ?? addr;
+       return addr;
+     }
+     const o = a.o;
+@@ -1483,6 +1736,7 @@ export class NativeDecompiler {
+     const va = i.va;
+     st.flags = { k: 'none' };
+     if (rtName) {
++      if (this.arrayCall(rtName, st, va)) return;
+       const ctx: RtCtx = this.rtCtx(st, va);
+       this.pairResult = undefined;
+       runtimeCall(rtName, ctx);
+@@ -1684,6 +1938,7 @@ export class NativeDecompiler {
+       return this.slotE(u.o);
+     }
+     if (u.k === 'a') return u.e;
++    if (u.k === 'b') return this.element(a, true) ?? a;
+     return a;
+   }
+ 
+@@ -1859,6 +2114,7 @@ export class NativeDecompiler {
+       final = pass >= 3 && (stable || pass >= 12);
+       this.stmts = []; this.retVals = []; this.tmpCounter = 0; this.blockStmts.clear(); this.blockCond.clear(); this.consumed.clear(); this.tested.clear(); this.tags.clear();
+       const newExit = new Map<number, Record<string, E | undefined>>();
++      this.elements.clear(); this.argArrays.clear(); this.unproven.clear(); this.pointers.clear();
+       this.stmtNo = 0;
+       const raw = new Map<number, Record<string, E | undefined>>(); // before the register variables are written
+       const exitFull = new Map<number, State>();
+@@ -1965,6 +2221,7 @@ export class NativeDecompiler {
+     }
+     this.detectReturn();
+     this.postProcess();
++    this.nameElements();
+     this.restructureCFG(order);
+     let lines = this.structure(order.filter(b => !this.noise.has(b)));
+     // local variable declarations with recovered types
+@@ -1972,6 +2229,7 @@ export class NativeDecompiler {
+     lines = declareLocals(lines, types, /^var_[0-9A-F]+$/);
+     const decl = lines.filter(l => l.kind === 'decl');
+     if (decl.length) { lines = lines.filter(l => l.kind !== 'decl'); if (!lines[0]?.text) lines.shift(); lines.unshift(...decl, { text: '', indent: 1 }); }
++    this.finishArrays(lines);
+     return {
+       lines,
+       header: this.signature(),

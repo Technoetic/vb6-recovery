@@ -1,6 +1,4 @@
-<!-- md-viz:start:hero -->
-![VB6 RECOVERY — Offline VB5/6 Native x86 & P-Code Static Analysis](docs/art/hero.svg)
-<!-- md-viz:end:hero -->
+![VB6 RECOVERY](docs/art/hero.svg)
 
 <div align="center">
 
@@ -10,78 +8,142 @@
 
 **VB6 실행 파일 하나를 넣으면 폼, 모듈, 호출 관계와 검토할 코드를 한 폴더에 정리합니다.**
 
-Classic Visual Basic 5/6 · Native x86 / P‑Code · Windows, macOS, Linux
+Classic Visual Basic 5/6 · 네이티브 x86 / P‑Code · Windows, macOS, Linux
 
 <p>
-  <a href="https://github.com/Technoetic/vb6-recovery/releases/tag/v0.1.0"><img src="docs/art/badge-release.svg" alt="Release v0.1.0"></a>
-  <a href="#passes-28"><img src="docs/art/badge-target.svg" alt="VB5/6 Native x86 and P-Code"></a>
-  <a href="package.json"><img src="docs/art/badge-node.svg" alt="Node.js >= 22.16.0"></a>
-  <a href="package.json"><img src="docs/art/badge-deps.svg" alt="0 Runtime Dependencies Offline"></a>
+  <a href="https://github.com/Technoetic/vb6-recovery/releases/tag/v0.2.0"><img src="docs/art/badge-release.svg" alt="Release v0.2.0"></a>
+  <a href="https://github.com/Technoetic/vb6-recovery/actions/workflows/verify.yml"><img src="https://github.com/Technoetic/vb6-recovery/actions/workflows/verify.yml/badge.svg?branch=main" height="28" alt="시험 상태"></a>
+  <a href="https://github.com/Technoetic/vb6-recovery/actions/workflows/accuracy.yml"><img src="https://github.com/Technoetic/vb6-recovery/actions/workflows/accuracy.yml/badge.svg?branch=main" height="28" alt="정확도 측정 상태"></a>
+  <a href="package.json"><img src="docs/art/badge-node.svg" alt="Node.js 22.16 이상"></a>
+  <a href="package.json"><img src="docs/art/badge-deps.svg" alt="실행에 필요한 외부 패키지 없음"></a>
   <a href="LICENSE"><img src="docs/art/badge-license.svg" alt="MIT License"></a>
 </p>
-<p>
-  <a href="docs/recovery-28.md"><img src="docs/art/badge-passes.svg" alt="28 Review Passes"></a>
-  <a href="docs/format.md"><img src="docs/art/badge-tables.svg" alt="31 Evidence CSV Tables"></a>
-  <a href="https://github.com/Technoetic/vb6-recovery/actions"><img src="docs/art/badge-tests.svg" alt="36 Passing Offline Tests"></a>
-  <a href="#agent-plugins"><img src="docs/art/badge-hosts.svg" alt="Codex, Claude Code, Antigravity Hosts"></a>
-  <a href="THIRD_PARTY.md"><img src="docs/art/badge-core.svg" alt="VBLens v1.1.0 Core Engine"></a>
-</p>
 
-[📦 Windows x64용 ZIP](https://github.com/Technoetic/vb6-recovery/releases/download/v0.1.0/vb6-recovery-v0.1.0-win-x64.zip) · [🌐 공용 ZIP](https://github.com/Technoetic/vb6-recovery/releases/download/v0.1.0/vb6-recovery-v0.1.0.zip) · [🇺🇸 English](docs/english.md) · [📋 1~28차 검토 가이드](docs/recovery-28.md) · [🧾 출력·검증 형식](docs/format.md)
+[📦 Windows x64용 ZIP](https://github.com/Technoetic/vb6-recovery/releases/download/v0.2.0/vb6-recovery-v0.2.0-win-x64.zip) · [🌐 공용 ZIP](https://github.com/Technoetic/vb6-recovery/releases/download/v0.2.0/vb6-recovery-v0.2.0.zip) · [🇺🇸 English](docs/english.md) · [📋 28가지 검토 필터](docs/recovery-28.md) · [🧾 출력·검증 형식](docs/format.md)
 
 </div>
 
-<!-- md-viz:start:kpi -->
-![VB6 Recovery v0.1.0 — Verified Offline Footprint](docs/art/kpi.svg)
-<!-- md-viz:end:kpi -->
-
 ---
 
-## 🌊 오프라인 정적 복원 파이프라인
+## 무엇을 얻나
 
-```mermaid
-flowchart LR
-    IN["📦 PE32 바이너리\n.exe · .dll · .ocx\n(최대 256 MiB)"]:::src --> CORE["⚙️ VBLens v1.1.0\nNative x86 / P-Code\n워커 격리 추출"]:::cyan
-    CORE --> RAW["🧱 raw-utf8/\n디컴파일 기준본 보존"]:::slate
-    CORE --> GUARD["🛡️ 조건부 보정 6차\n오류테이블 · 컨트롤 · 프레임"]:::lime
-    CORE --> FLOW["🧭 흐름·거래 분석\n블록 · Switch · GoSub · 경로"]:::magenta
-    RAW & GUARD & FLOW --> OUT["🗂️ review-utf8/ · vb6-<cp>/\n31개 evidence/*.csv\nindex.html · SHA256SUMS"]:::amber
-    OUT --> CHK["✅ verify / compare\n결정적 ZIP · 해시 재검증"]:::violet
+파일을 실행하지 않고 바이트로만 읽어, 브라우저로 열어 보는 검토 화면과 VB6 형식의 소스 폴더를 만듭니다.
 
-    classDef src fill:#131621,stroke:#38bdf8,color:#f8fafc,stroke-width:2px
-    classDef cyan fill:#083344,stroke:#00f5d4,color:#ccfbf1,stroke-width:2px
-    classDef slate fill:#1e293b,stroke:#94a3b8,color:#f8fafc,stroke-width:2px
-    classDef lime fill:#1a2e05,stroke:#c8ff00,color:#ecfccb,stroke-width:2px
-    classDef magenta fill:#500724,stroke:#ff2e93,color:#fce7f3,stroke-width:2px
-    classDef amber fill:#451a03,stroke:#ffbb54,color:#fef3c7,stroke-width:2px
-    classDef violet fill:#2e1065,stroke:#c084fc,color:#f3e8ff,stroke-width:2px
+![검토 화면. 프로시저 목록과 검토할 항목의 수를 보여 준다](docs/art/report-index.png)
+
+프로시저 이름을 누르면 해당 소스 행으로 이동합니다. 확정하지 못한 곳에는 표식이 붙습니다.
+
+<!-- example:start -->
+[공개 예제](https://github.com/ATRAPSLLC/visualbasic-rs/blob/8e93622c42f5550309523024a30821b016c6f9d2/tests/fixtures/flow/Program.bas)를 P-Code로 컴파일한 파일에서 복원한 프로시저입니다.
+
+<table>
+<tr><th>원본</th><th>복원한 소스</th></tr>
+<tr><td valign="top">
+
+```vb
+Private Function GoSubs(ByVal n As Long) As Long
+    Dim s As Long
+    s = n
+    GoSub Twice
+    GoSub Twice
+    GoSub Outer
+    GoSubs = s
+    Exit Function
+Twice:
+    s = s * 2
+    Return
+Outer:
+    s = s + 1
+    GoSub Twice
+    If s > 1000 Then Return
+    s = s + 1
+    Return
+End Function
 ```
 
+</td><td valign="top">
+
+```vb
+Public Function Proc_0_12_4018D4(ByVal arg_C As Long) As Long ' types inferred from the code
+    Dim var_8C As Long
+    var_8C = arg_C
+    GoSub Label_4018ED
+    GoSub Label_4018ED
+    GoSub Label_4018FB
+    Proc_0_12_4018D4 = var_8C
+    Exit Function
+Label_4018ED:
+    var_8C = var_8C * 2
+    Return
+Label_4018FB:
+    var_8C = var_8C + 1
+    GoSub Label_4018ED
+    If var_8C > 1000 Then
+        Return
+    End If
+    var_8C = var_8C + 1
+    Return
+End Function
+```
+
+</td></tr>
+</table>
+
+지역 변수의 이름, 비공개 프로시저의 이름과 공개 범위는 실행 파일에 남지 않습니다. 나머지 구조와 계산, 형식은 원본과 같습니다.
+<!-- example:end -->
+
 ---
 
-## 🪟 Windows에서 파일 하나로 시작하기
+## 얼마나 맞나
 
-1. [휴대용 ZIP과 SHA256SUMS](https://github.com/Technoetic/vb6-recovery/releases/tag/v0.1.0)를 받아 압축을 풉니다. Windows x64용에는 Node.js가 들어 있습니다.
-2. 분석 권한이 있는 `.exe`, `.dll`, `.ocx` 한 개를 **<kbd>Recover.cmd</kbd>에 끌어다 놓습니다.** 더블클릭하면 파일 선택창이 열립니다.
-3. 원본 옆 `파일명.recovered` 폴더에서 **`index.html`**을 엽니다. 프로시저를 고르면 해당 소스 행으로 이동합니다. 먼저 검토 표식과 인수, 거래 호출을 확인하세요.
+공개된 VB6 예제 프로그램 30개에는 원본 소스와 컴파일된 파일이 함께 있습니다. 복원한 소스를 원본과 문장 단위로 대조했습니다. VB6는 프로그램을 기계어(네이티브)나 P-Code(VB 런타임이 읽어 실행하는 중간 코드)로 컴파일합니다.
 
-> [!TIP]
-> 결과 폴더가 이미 있거나 원본 위치가 읽기 전용이면 아래 명령에서 <kbd>--out</kbd>으로 새 위치를 지정합니다. Windows 휴대용은 `node` 대신 `.\runtime\node.exe`를 사용할 수 있습니다.
+![공개 VB6 프로그램 30개의 원본 소스와 대조한 결과](docs/art/accuracy.svg)
 
----
+<!-- accuracy:start -->
+| 코드 | 버전 | 원본 문장 | 원본과 같음 | 다르지만 표식 있음 | 다른데 표식 없음 | 원본에 없는 줄 | 프로시저 선언 일치 | 변수 형식 일치 |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| P-Code | v0.1.0 | 2,193 | 942 (43.0%) | 314 (14.3%) | 937 (42.7%) | 1,068 (표식 없음 550) | 116 / 413 (표식 없이 다름 166) | 13 / 241 (표식 없이 다름 228) |
+| P-Code | v0.2.0 | 2,193 | 2,147 (97.9%) | 43 (2.0%) | 3 (0.1%) | 3 (표식 없음 1) | 390 / 413 (표식 없이 다름 0) | 416 / 459 (표식 없이 다름 0) |
+| 네이티브 | v0.1.0 | 496 | 105 (21.2%) | 236 (47.6%) | 155 (31.3%) | 506 (표식 없음 319) | 16 / 79 (표식 없이 다름 27) | 8 / 17 (표식 없이 다름 9) |
+| 네이티브 | v0.2.0 | 496 | 459 (92.5%) | 3 (0.6%) | 34 (6.9%) | 2 (표식 없음 2) | 73 / 79 (표식 없이 다름 0) | 53 / 59 (표식 없이 다름 0) |
 
-## ⚡ 명령 한 번으로 복원하기
+변수 선언(`Dim`, 모듈 변수, `Type`)은 문장으로 세지 않고, 변수의 형식만 마지막 열에서 따로 대조했습니다. 네이티브 수치는 프로그램 30개 중 3개에서, P-Code 수치는 27개에서 나왔습니다.
+<!-- accuracy:end -->
+
+- **원본과 같음**: 파일에 남지 않는 이름(지역 변수, 상수 등)과 주석을 빼면 그 문장이 원본과 같습니다. 무엇을 같다고 보는지는 [비교 기준](https://github.com/Technoetic/vb6-recovery/blob/v0.2.0/test/corpus/README.md)에 적었습니다.
+- **다르지만 표식 있음**: 확정하지 못했다고 결과에 표시한 문장입니다.
+- **다른데 표식 없음**: 읽는 사람이 알아차리기 어려운 차이입니다. 이 도구가 가장 먼저 줄이려는 수입니다. 이번 버전에 남은 <!-- count:silent -->40<!-- /count -->줄(원본에 없는 줄 포함)은 원본과 하나씩 대조했으며, 같은 계산을 다른 모양으로 적은 줄이었습니다(변수 대신 적힌 값, 더하는 순서, 결과를 담는 변수, 모양이 다른 반복문, 임시 변수 등).
 
 > [!IMPORTANT]
-> 공용 ZIP이나 소스 체크아웃에서는 **Node.js 22.16 이상**이 필요합니다. 압축을 푼 폴더에서 실행하세요. 일반 사용에는 `npm install`, VB6 IDE, 별도 디컴파일러, API 키가 필요 없습니다.
+> 예제는 작은 프로그램입니다. 이 비율을 실제 업무 프로그램의 복원율로 읽지 마세요. 실제 파일에서는 표식 수와 `issues.csv`가 확인할 양을 알려 줍니다.
+
+측정은 [GitHub Actions](https://github.com/Technoetic/vb6-recovery/actions/workflows/accuracy.yml)에서 변경할 때마다 다시 실행하며, 원본과 같은 문장·선언·변수 형식이 줄거나 표식 없이 다른 곳이 늘면 실패합니다. 예제의 출처는 [visualbasic-rs](https://github.com/ATRAPSLLC/visualbasic-rs/tree/8e93622c42f5550309523024a30821b016c6f9d2/tests/fixtures)(Apache-2.0)입니다.
+
+---
+
+## 🪟 Windows에서 시작하기
+
+1. [릴리스 페이지](https://github.com/Technoetic/vb6-recovery/releases/tag/v0.2.0)에서 `vb6-recovery-v0.2.0-win-x64.zip`을 받아 압축을 풉니다. Node.js 공식 실행 파일이 들어 있어([출처](THIRD_PARTY.md)) 설치도 관리자 권한도 필요 없습니다. 받은 ZIP은 PowerShell의 `Get-FileHash`로 같은 페이지의 `SHA256SUMS`와 대조할 수 있습니다.
+2. 분석 권한이 있는 `.exe`, `.dll`, `.ocx` 한 개를 **<kbd>Recover.cmd</kbd>에 끌어다 놓습니다.** 더블클릭하면 파일 선택창이 열립니다. 서명이 없는 스크립트라서 Windows가 처음에 경고할 수 있습니다.
+3. 원본 옆에 생긴 폴더(예: `Sample.exe.recovered`)에서 **`index.html`**을 엽니다.
+
+> [!TIP]
+> 결과 폴더가 이미 있거나 원본 위치가 읽기 전용이면 아래 명령에서 <kbd>--out</kbd>으로 새 위치를 지정합니다. 네트워크 폴더(`\\서버\…`)의 파일은 먼저 이 컴퓨터로 복사하세요.
+>
+> 폴더나 파일 이름에서 `&` 바로 뒤에 여는 괄호나 `if`, `for` 같은 낱말이 오고 경로에 빈칸이 없으면(예: `A&(1).exe`, `a&if=1.exe`, `a&for;x.exe`) 끌어다 놓을 때 창이 바로 닫힐 수 있습니다. 이름을 바꾸거나, <kbd>Recover.cmd</kbd>를 더블클릭해서 고르세요.
+
+## ⚡ 명령으로 실행하기
+
+압축을 푼 폴더에서 실행합니다. Windows x64용 ZIP에서는 아래의 `node`를 `runtime\node.exe`로 바꿔 쓰세요. 공용 ZIP이나 내려받은 저장소에서는 **Node.js 22.16 이상**이 필요합니다. `npm install`, VB6 IDE, 별도 디컴파일러, API 키는 필요 없습니다.
 
 ```powershell
 node bin/vb6-recovery.mjs "C:\Legacy\Sample.exe" --out "D:\Review\Sample-01" --zip
 ```
 
-복원과 파일 검증을 한 번에 수행합니다. <kbd>--zip</kbd>은 선택 사항으로 결과 폴더 안에 검증한 `recovery.zip`을 만듭니다. 대상은 실행하지 않으며 복원 명령은 네트워크를 사용하지 않습니다.
+복원과 파일 검증을 한 번에 수행합니다. <kbd>--zip</kbd>은 결과 폴더 안에 검증한 `recovery.zip`을 만듭니다. 대상 파일은 읽기만 하고 실행하거나 바꾸지 않으며, 복원 명령은 네트워크를 사용하지 않습니다.
 
-### 🧪 파일 없이 먼저 시험하기
+파일 없이 먼저 시험해 볼 수 있습니다. `doctor`는 프로그램 자체를 점검하고, `demo`는 들어 있는 예제를 복원하고, `verify`는 결과 폴더를 검증합니다.
 
 ```sh
 node bin/vb6-recovery.mjs doctor
@@ -89,86 +151,52 @@ node bin/vb6-recovery.mjs demo --out demo.recovered --zip
 node bin/vb6-recovery.mjs verify demo.recovered
 ```
 
-> [!NOTE]
-> 예제는 실행할 수 없는 합성 데이터로 실제 파서를 통과합니다. `demo.recovered/index.html`에서 `Quantity`를 클릭하면 `var_14 = 42`가 보입니다. `demo --native`는 단일 반환 명령을 가진 빈 본문이 검토 대상으로 남는 사례입니다.
-
 ---
 
-<a id="passes-28"></a>
-
-## 🔬 28차례의 복원 경험을 어떻게 담았나
-
-한 번의 추출에서 **28가지 관점으로 같은 결과를 검토**합니다. 원시 추출본을 보존하고 증거가 충분한 변경만 검토본에 기록합니다. 예를 들어 오류 처리 목적지는 함수 내부의 블록 주소와 유일한 오류 테이블이 일치해야 연결합니다. 조건 분기 앞의 스택 상태를 반영한 별도 해석은 해당 행 아래에서 검토할 수 있습니다.
-
-<details open>
-<summary><strong>📊 28차 검토 관점 · 자동화 분포 · 오프라인 안전 한도 대시보드 (Pure-SVG)</strong></summary>
-
-<br>
-
-| 🍩 28차 처리 모드 구성 (`lib/rounds.mjs`) | 🔥 4개 구간 × 3모드 분포 매트릭스 |
-|:---:|:---:|
-| ![28 Review Passes by Automation Mode](docs/art/rounds-donut.svg) | ![4 Review Phases x 3 Automation Modes](docs/art/rounds-heatmap.svg) |
-
-| 🌊 구간 → 처리 모드 배분 흐름 (`28` passes) | 📏 Fail-Closed 오프라인 용량 상한 (`docs/format.md`) |
-|:---:|:---:|
-| ![Phase-to-Mode Allocation Across 28 Passes](docs/art/evidence-sankey.svg) | ![Fail-Closed Offline Safety Caps](docs/art/limits-bar.svg) |
-
-</details>
-
-<!-- md-viz:start:rounds-timeline -->
-![28-Pass Review Matrix (Passes 1 to 28 in lib/rounds.mjs)](docs/art/rounds-timeline.svg)
-<!-- md-viz:end:rounds-timeline -->
-
-### 🎬 1~28차 관점 스캔 시퀀서 (`lib/rounds.mjs` 실측 패턴)
-
-<!-- md-viz:start:recovery-loop -->
-<picture>
-  <source media="(prefers-reduced-motion: reduce)" srcset="docs/art/recovery-loop.png">
-  <img src="docs/art/recovery-loop.gif" width="840" alt="VB6 Recovery 28-Pass Sequencer (Passes 1 to 28 across inventory, guarded, and review modes)">
-</picture>
-<!-- md-viz:end:recovery-loop -->
-
-> 🟦 **Track 1 — 추출 (`inventory`, 6개 차수):** `1, 3, 9, 12, 13, 28` · 🟩 **Track 2 — 조건부 보정 (`guarded`, 6개 차수):** `2, 4, 5, 7, 11, 27` · 🟥 **Track 3 — 직접 검토 (`review`, 16개 차수):** `6, 8, 10, 14–26`
-
-### 🧮 28차 후보 합집합과 Fail-Closed 검증 조건
-
-각 차수 $r \in \{1, \dots, 28\}$ 는 필터 집합 $F_r$ 의 합집합으로 후보 프로시저를 선별하므로 한 프로시저가 여러 차수에 중복 속할 수 있습니다(`lib/rounds.mjs`). 또한 승인 편집 `--edits` 와 제어 흐름 탐색은 아래 불변 조건을 모두 만족해야 실행됩니다(`docs/format.md`):
-
-$$R(p) = \left\{\, r \in \{1,\dots,28\} \;\middle|\; \exists\, k \in F_r,\; \text{match}(p, k) \,\right\}, \qquad \sum_{r=1}^{28} |C_r| \ge \left|\bigcup_{r=1}^{28} C_r\right|$$
-
-$$\text{Apply}(e) \iff H(\text{in}) = e.\text{input} \;\land\; H(\text{eng}) = e.\text{engine} \;\land\; H(\text{line}_{p,\ell,\text{va}}) = e.\text{before}, \qquad d_{\text{GoSub}} \le 16,\quad |S| \le 10^5$$
-
-### 🗂️ 산출물 바로 찾기
+## 결과를 읽는 순서
 
 | 하려는 일 | 먼저 볼 곳 |
 |---|---|
-| 폼, 모듈, 클래스 읽기 | `review-utf8/`, `viewer/`, `index.html` |
-| 보정 전후 비교 | `raw-utf8/`, `evidence/changes.csv`, `evidence/alternatives.csv` |
-| VB6 문자셋으로 내보낸 프로젝트 확인 | `vb6-<codepage>/Project.vbp`, `evidence/encoding.csv` |
-| 이벤트와 외부 라이브러리 추적 | `controls.csv`, `events.csv`, `bindings.csv`, `components.csv` |
-| 거래 시작과 커밋·롤백 후보 확인 | `transactions.csv`, `receivers.csv`, `paths.csv`, `routes.csv` |
-| 이관 테스트 계획 세우기 | `rounds.csv`, `manualChecks.csv`, `issues.csv` |
-| 파일과 수치 대조 | `run.json`, `inventory.json`, `SHA256SUMS`, `verify` |
+| 폼, 모듈, 클래스 읽기 | `index.html`, `viewer/`, `review-utf8/` |
+| 확인할 곳 찾기 | `evidence/issues.csv` 또는 화면의 `확인할 프로시저`(영어 화면은 `To check`) |
+| 고친 곳을 원래 해석과 비교 | `raw-utf8/`, `evidence/changes.csv`, `alternatives.csv` |
+| 선언의 근거 확인 | `prototypes.csv`, `bindings.csv`, `events.csv` |
+| 오류 처리 목적지 확인 | `handlers.csv`, `labels.csv` |
+| 데이터베이스 거래(트랜잭션)의 시작과 커밋·롤백 확인 | `transactions.csv`, `paths.csv`, `routes.csv`, `receivers.csv` |
+| VB6가 쓰는 문자 코드(예: cp949)로 바꾼 프로젝트 쓰기 | `vb6-<codepage>/Project.vbp`, `encoding.csv` |
+| 파일과 수치 대조 | `run.json`, `SHA256SUMS`, `verify` |
 
-CSV는 모두 `evidence/`에 있습니다. [28차 검토 가이드](docs/recovery-28.md)는 단계별 자동화 범위와 별도 확인 항목을 설명합니다. [출력과 검증 형식](docs/format.md)에는 변경 승인, 재실행, 비교 예제가 있습니다.
+근거 표 <!-- count:tables -->36<!-- /count -->개는 모두 `evidence/`에 CSV로 있습니다. 표식은 세 단계입니다.
 
-### 🔁 검토자 승인 편집(`--edits`) 및 전후 비교(`compare`) 루프
+| 단계 | 뜻 | 예 |
+|---|---|---|
+| 3 | 그대로 쓰면 안 됩니다. 빠진 값이나 옮기지 못한 명령이 있습니다. | `unknown-argument`, `untranslated-instruction` |
+| 2 | 쓰기 전에 확인해야 합니다. 추정이 들어 있습니다. | `dispatch`, `inferred-member`, `unmapped-range` |
+| 1 | 참고입니다. 이유를 아는 자리입니다. | `cleanup-range` |
+
+화면의 `확인할 프로시저`와 <kbd>--strict</kbd>는 표식 가운데 2단계와 3단계만 셉니다. 표식이 없다고 해서 원본과 같다는 뜻은 아닙니다. 표식 <!-- count:flags -->29<!-- /count -->종과 자동 보정 규칙, [표식이 없어도 다를 수 있는 곳](docs/format.md#표식이-없어도-다를-수-있는-곳)은 [출력과 검증 형식](docs/format.md)에 있습니다.
+
+<a id="passes-28"></a>
+
+### <!-- count:filters -->28<!-- /count -->가지 검토 필터
+
+복원은 한 번만 합니다. 필터는 같은 결과에서 볼 프로시저를 골라 주는 목록이며, 차례로 실행하는 단계가 아닙니다. 한 프로시저가 여러 필터에 나올 수 있으므로 수를 더해 진행률을 계산하지 마세요.
+
+![28가지 검토 필터의 성격](docs/art/review-filters.svg)
+
+실제 VB6 프로그램을 여러 차례 복원하면서 확인한 순서를 정리했습니다. 각 필터에서 무엇을 봐야 하는지는 [검토 필터 안내](docs/recovery-28.md)에 있습니다.
+
+### 확인한 수정을 다시 적용하기
 
 ```mermaid
-sequenceDiagram
-    autonumber
-    participant R as 👤 검토자
-    participant C as ⚙️ vb6-recovery CLI
-    participant D as 🗂️ pass1.recovered / pass2.recovered
-
-    R->>C: demo / recover 실행 (원본 바이너리)
-    C->>D: raw-utf8 · review-utf8 · 31개 evidence CSV · SHA256SUMS 기록
-    R->>D: index.html 및 evidence/alternatives.csv 확인
-    R->>C: edits.json 작성 (입력·엔진·VA·before 해시 바인딩) + --edits 재실행
-    C->>D: 해시 일치 시에만 새 폴더(pass2.recovered)에 반영 (기존 폴더 덮어쓰기 금지)
-    R->>C: compare pass1.recovered pass2.recovered && verify pass2.recovered
-    C-->>R: 프로시저 단위 변경·미확인 표식 증감 및 SHA-256 무결성 확인
+flowchart LR
+    A["1차 결과 폴더"] --> B["소스와 근거 확인"]
+    B --> C["edits.json 작성<br>입력·엔진·주소·원래 줄의 해시"]
+    C --> D["--edits로 새 폴더에 복원"]
+    D --> E["compare로 달라진 프로시저 확인"]
 ```
+
+입력 파일, 엔진, 프로시저 주소, 원래 줄의 해시가 모두 맞을 때만 적용합니다. 기존 폴더는 덮어쓰지 않습니다. [작성 예제](docs/format.md#확인한-수정을-다시-적용하기)를 보세요.
 
 ---
 
@@ -176,21 +204,19 @@ sequenceDiagram
 
 ## 🤖 에이전트 플러그인으로 설치하기
 
-필요한 호스트 한 곳에만 설치하면 됩니다. 저장소에서 설치할 때는 Node.js를 준비하세요. 호스트의 설치와 대화에는 각 서비스의 네트워크 및 데이터 정책이 적용됩니다. 소스 반출이 제한된 환경에서는 독립 실행기를 사용하세요.
-
-<kbd>Codex</kbd> · <kbd>Claude Code</kbd> · <kbd>Antigravity CLI</kbd>
+쓰는 에이전트 프로그램 한 곳에만 설치하면 됩니다. 저장소에서 설치할 때는 Node.js가 필요합니다. 명령에 적힌 버전이 그대로 설치됩니다.
 
 **Codex**
 
 ```sh
-codex plugin marketplace add Technoetic/vb6-recovery@v0.1.0
+codex plugin marketplace add Technoetic/vb6-recovery@v0.2.0
 codex plugin add vb6-recovery@vb6-recovery-local
 ```
 
 **Claude Code**
 
 ```sh
-claude plugin marketplace add Technoetic/vb6-recovery
+claude plugin marketplace add Technoetic/vb6-recovery@v0.2.0
 claude plugin install vb6-recovery@vb6-recovery-local
 ```
 
@@ -203,127 +229,72 @@ agy plugin install .
 
 설치 후 새 세션에서 다음처럼 요청할 수 있습니다.
 
-> vb6-recovery로 내가 관리하는 VB6 파일을 새 폴더에 복원해. 원문과 문자열은 밖으로 보내지 말고, 검증 결과와 먼저 검토할 항목만 알려줘.
+> vb6-recovery로 내가 관리하는 VB6 파일을 새 폴더에 복원해. 소스와 문자열은 읽지 말고, 검증 결과와 표식 수만 알려줘.
+
+> [!WARNING]
+> 복원 자체는 이 컴퓨터에서만 이루어집니다. 그러나 에이전트가 결과 파일을 **읽으면 그 내용은 모델 제공자에게 전송됩니다.** 소스를 밖으로 보낼 수 없는 환경에서는 플러그인 대신 명령이나 `Recover.cmd`를 쓰세요. 스킬은 허락 없이 소스를 읽지 않도록 안내하지만, 강제 장치는 아닙니다.
 
 ---
 
-## 🎛️ 자주 쓰는 옵션
+## 자주 쓰는 옵션
 
 | 옵션 | 쓰는 경우 |
 |---|---|
 | <kbd>--encoding cp949</kbd> | 한국어 폼의 자동 문자셋 추정이 맞지 않을 때 |
-| <kbd>--no-system-libs</kbd> | Windows의 ADO와 OCX 메타데이터를 사용하지 않을 때 |
-| <kbd>--library-dir DIR</kbd> | 로컬 폴더에서 이름과 GUID가 일치하는 OCX를 찾을 때 |
-| <kbd>--type-lib FILE</kbd> | 신뢰할 수 있는 MSFT 형식의 타입 라이브러리를 명시할 때 |
+| <kbd>--no-system-libs</kbd> | Windows의 ADO와 OCX 형식 정보를 쓰지 않을 때 |
+| <kbd>--library-dir DIR</kbd> | 폴더에서 이름과 GUID가 일치하는 OCX를 찾을 때 |
+| <kbd>--type-lib FILE</kbd> | 신뢰할 수 있는 형식 라이브러리(`.tlb` 등)를 지정할 때 |
 | <kbd>--no-resources</kbd> | 그림 목록과 해시만 필요할 때 |
-| <kbd>--edits FILE</kbd> | 같은 입력에 대해 검토자가 승인한 변경을 재적용할 때 |
-| <kbd>--json</kbd>, <kbd>--strict</kbd> | 기계 판독 결과나 검토 표식에 따른 종료 코드가 필요할 때 |
-
-`node bin/vb6-recovery.mjs --help`로 전체 옵션을 볼 수 있습니다.
+| <kbd>--edits FILE</kbd> | 확인한 수정을 다시 적용할 때 |
+| <kbd>--json</kbd>, <kbd>--strict</kbd> | 프로그램에서 결과를 읽거나, 확인할 프로시저가 남으면 실패로 처리할 때 |
+| <kbd>--debug</kbd> | 처리에 실패한 원인을 이 컴퓨터의 화면에만 자세히 볼 때 |
 
 ---
 
-## 🛡️ 해석 범위와 주의사항
+## 해석 범위와 주의사항
 
-> [!WARNING]
-> 원본 주석, 지역 변수명, 최적화로 사라진 로직은 실행 파일만으로 확정할 수 없습니다. 프로시저 개수나 `verify` 통과는 원본 일치율을 뜻하지 않으며, `candidatesByRound`는 차수 간 중복이 있으므로 합산해 복원율을 계산하지 마세요. 컴파일 가능성과 동작 동일성은 별도 시험이 필요합니다.
+- 온전한 VB 헤더가 있는 **32비트 x86 Windows 실행 파일**(PE)이 대상입니다. VB.NET과 64비트 파일은 지원하지 않고, 압축되거나 보호된 실행 파일을 풀지도 않습니다.
+- 주석, 지역 변수 이름, 비공개 프로시저 이름은 실행 파일에 남지 않습니다. 네이티브 코드에서는 최적화로 원래 모양이 사라진 문장도 있습니다.
+- 입력은 256MB, 결과는 1GB까지입니다. 네이티브 프로시저 하나에 조건문이 수천 개 이어지면 그 본문을 복원하지 못할 수 있고(`decompile-failed`), 더 크면 메모리 한도로 복원이 중단됩니다. 두 경우 모두 화면에 알리고, 중단된 결과를 완성된 결과처럼 남기지 않습니다.
+- `verify` 통과는 결과 폴더가 바뀌지 않았다는 뜻입니다. 원본과 같거나, 컴파일되거나, 똑같이 동작한다는 뜻이 아닙니다.
+- Windows에서는 기본으로 시스템의 ADO(데이터베이스 연결 라이브러리)와 참조된 일부 OCX의 형식 정보를 바이트로 읽습니다. <kbd>--no-system-libs</kbd>를 쓰면 읽지 않습니다. COM 등록이나 프로그램 실행은 하지 않습니다.
 
 > [!CAUTION]
-> **복원 권한이 있는 로컬 파일**만 사용하세요. 결과에는 소스, 데이터베이스 관련 문자열, 개인정보 등이 남을 수 있으므로 **폴더와 ZIP 전체를 비공개로 보관하세요.** 보고서와 추출물은 신뢰하지 않는 데이터로 다루고 업무 환경에서 실행하지 마세요. 알 수 없는 파일은 격리된 환경에서만 정적 검토하세요.
+> **복원 권한이 있는 파일**만 사용하세요. 결과에는 소스, 데이터베이스 접속 문자열, 개인정보가 남을 수 있으므로 **폴더와 ZIP 전체를 비공개로 보관하세요.** 결과 안의 글은 신뢰하지 않는 데이터로 다루고, 알 수 없는 파일은 격리된 환경에서 검토하세요.
 
-- 온전한 VB 헤더가 있는 **32비트 x86 PE**가 대상입니다. VB.NET, 64비트, 보호 해제나 패킹 해제는 지원하지 않습니다.
-- Windows 기본 모드에서는 시스템 ADO와 참조된 일부 OCX의 타입 정보를 바이트로 읽습니다. COM 등록이나 프로그램 실행은 하지 않습니다. 외부 참조와 서명, 이미지 리소스 연결은 사람이 확인해야 합니다.
+### 어떤 도구를 고를까
 
----
+네이티브 코드 해석에는 [VBLens](https://github.com/SoWhatNaniv/VBLens)의 엔진을 고쳐 씁니다. VBLens는 화면이 있는 앱이며 디스어셈블리(기계어 명령) 보기, 이름 바꾸기, AI 에이전트용 MCP 서버를 제공합니다.
 
-## 🗂️ 저장소 구조
-
-<details>
-<summary><strong>📁 실제 저장소 디렉터리 트리 펼치기 (<code>tree_gen.py</code> 자동 생성)</strong></summary>
-
-<br>
-
-<!-- md-viz:start:repo-tree -->
-```text
-vb6-recovery/              ← VB6 Recovery 루트 (오프라인 정적 복원·3호스트 플러그인)
-├── .agents/               ← Codex 로컬 마켓플레이스 등록 매니페스트
-│   └── plugins/           ← Codex 플러그인 마켓플레이스 정의
-├── .claude-plugin/        ← Claude Code 플러그인·마켓플레이스 매니페스트
-│   ├── marketplace.json   ← Claude Code 마켓플레이스 색인
-│   └── plugin.json        ← Claude Code 플러그인 메타데이터
-├── .codex-plugin/         ← Codex 플러그인 매니페스트
-│   └── plugin.json        ← Codex 플러그인 메타데이터
-├── .github/               ← GitHub Actions 오프라인 CI 워크플로
-│   └── workflows/         ← Win/Linux × Node 22.16/24 검증·코어 재빌드 CI
-├── assets/                ← 플러그인 아이콘 (SVG/PNG)
-│   ├── icon.png           ← 3개 호스트 공통 PNG 아이콘
-│   └── icon.svg           ← 저장소 벡터 로고 아이콘
-├── bin/                   ← CLI 실행 진입점
-│   └── vb6-recovery.mjs   ← recover · demo · verify · compare · doctor 진입점
-├── docs/                  ← 다국어 문서·28차 가이드·출력 형식·README 시각 자산
-│   ├── art/               ← 무설치 stdlib 생성 네온 배지·SVG 차트·GIF/PNG
-│   ├── english.md         ← 영문 사용 설명서
-│   ├── format.md          ← 출력 폴더·31개 CSV·승인 편집·종료 코드 명세
-│   └── recovery-28.md     ← 1~28차 관점별 자동화 범위 및 검토 가이드
-├── lib/                   ← 무의존성 ESM 오프라인 복원·흐름·검증 모듈 (16종)
-│   ├── alternatives.mjs   ← 조건 분기 스택 보존 미반영 해석 후보 수집
-│   ├── arguments.mjs      ← 실제 인수·초과 정리 크기·ByRef 판별
-│   ├── engine.mjs         ← 고정 해시 VBLens 코어 로더
-│   ├── example.mjs        ← 실행 불가 합성 P-Code/Native 데모 픽스처
-│   ├── files.mjs          ← 안전 경로·SHA-256·CSV 수식 이스케이프·주소 포맷
-│   ├── flow.mjs           ← 블록·거래 시작점·수신자·경로·라우트 탐색
-│   ├── frames.mjs         ← 분할 호출 프레임(split-frame) 보정 규칙
-│   ├── gaps.mjs           ← 미도달 구간(fill/table/gapInstructions) 분류
-│   ├── inventory.mjs      ← 객체·프로시저·인코딩·체크섬 인벤토리 구성
-│   ├── native-flow.mjs    ← 네이티브 x86 분기표·GoSub·오류 핸들러 해석
-│   ├── recover.mjs        ← 단일 추출·28차 분류·산출물 생성 오케스트레이터
-│   ├── report.mjs         ← 오프라인 HTML 뷰어(`index.html`·`viewer/`) 생성
-│   ├── review.mjs         ← 조건부 보정 규칙 및 승인 편집(`--edits`) 적용
-│   ├── rounds.mjs         ← 1~28차 검토 일정·필터 조건·근거 표 정의
-│   ├── verify.mjs         ← 무결성 검증(`verify`) 및 전후 비교(`compare`)
-│   └── worker.mjs         ← 타임아웃 격리 워커 스레드 실행기
-├── scripts/               ← 패키지 검증·엔진 재빌드·결정적 릴리스 패키징
-│   ├── build-engine.mjs   ← VBLens v1.1.0 고정 코어 결정적 재빌드·검증
-│   ├── check-package.mjs  ← 매니페스트·링크·문법·doctor 정합성 게이트
-│   ├── files.mjs          ← 무글롭 명시 배포 파일 목록 및 바이너리 검증
-│   └── release.mjs        ← 공용·Windows x64 휴대용 ZIP 및 SHA256SUMS 생성
-├── skills/                ← 에이전트 스킬 정의 (`$vb6-recovery`)
-│   └── vb6-recovery/      ← SKILL.md 및 OpenAI/Codex 에이전트 메타데이터
-├── test/                  ← 오프라인 자동화 테스트 6개 스위트 (36건)
-│   ├── cli.test.mjs       ← CLI·ZIP 결정성·편집 재적용·덮어쓰기 방지 시험
-│   ├── evidence.test.mjs  ← 안전 파일명·오류 핸들러·거래 경로 시험
-│   ├── frames.test.mjs    ← 분할 프레임·후보 격리 시험
-│   ├── gaps.test.mjs      ← 미도달 구간·채움 바이트 분류 시험
-│   ├── native.test.mjs    ← 네이티브 보정·폼 재시도·CJK 왕복 시험
-│   └── paths.test.mjs     ← Select Case 분기표·GoSub·수신자 동일성 시험
-├── vendor/                ← 고정 해시 번들 엔진 및 제3자 라이선스
-│   ├── licenses/          ← VBLens · fflate · iconv-lite · Apache-2.0 고지
-│   ├── engine.json        ← 번들 코어 패키지 버전 및 SHA-256 고정표
-│   └── vblens.cjs         ← 번들된 VBLens v1.1.0 정적 디컴파일 코어
-├── LICENSE                ← MIT 오픈소스 라이선스
-├── package-lock.json      ← 개발·재빌드 도구 고정 잠금표
-├── package.json           ← Node >= 22.16.0 무런타임의존성 패키지 정의
-├── plugin.json            ← Antigravity CLI 플러그인 매니페스트
-├── README.md              ← 한국어 대표 안내서 및 시각화 대시보드
-├── Recover.cmd            ← Windows 드래그 앤 드롭 실행기
-└── THIRD_PARTY.md         ← 제3자 구성 요소·라이선스·재빌드 안내
-```
-<!-- md-viz:end:repo-tree -->
-
-</details>
+| 필요한 것 | 알맞은 도구 |
+|---|---|
+| 한 파일을 화면에서 탐색하며 명령어까지 보기 | VBLens |
+| 확정한 것과 추정한 것을 구분한 소스 폴더, 근거 표, 재현되는 결과와 비교 | VB6 Recovery |
+| 명령줄이나 자동 빌드에서 반복 실행 | VB6 Recovery |
 
 ---
 
-## 🧰 개발과 출처
+## 개발과 출처
 
-정적 디컴파일 엔진은 [VBLens v1.1.0](https://github.com/SoWhatNaniv/VBLens/tree/24d9dd897fc58c615433c5afc0192d5f214676fb)의 코어를 사용합니다. 이 프로젝트는 별도 도구로, 폼 보정과 근거 추적, 검토 화면, 검증 및 3개 호스트용 플러그인 구성을 제공합니다. [라이선스와 재빌드](THIRD_PARTY.md)에서 원본과 수정 범위를 확인하세요.
+- 네이티브 코드: [VBLens v1.1.0](https://github.com/SoWhatNaniv/VBLens/tree/24d9dd897fc58c615433c5afc0192d5f214676fb)(MIT). 고친 내용은 [scripts/engine-patches](https://github.com/Technoetic/vb6-recovery/tree/v0.2.0/scripts/engine-patches)에 주제별 패치로 있습니다.
+- P-Code: 이 저장소의 해석기(`lib/pcode*.mjs`)입니다. 명령 표는 [visualbasic-rs v0.7.1](https://github.com/ATRAPSLLC/visualbasic-rs/tree/8e93622c42f5550309523024a30821b016c6f9d2)(Apache-2.0)에서 가져왔습니다.
+- 라이선스 전문과 재빌드 방법: [THIRD_PARTY.md](THIRD_PARTY.md)
 
-아래 개발 명령은 Git 저장소를 내려받은 폴더에서 실행합니다.
+아래 명령은 저장소를 내려받은 폴더에서만 됩니다. ZIP에는 `scripts/`와 `test/`가 없습니다.
 
 ```sh
-npm test
-npm run check
-npm run release
+npm test            # 시험
+npm run check       # 배포 파일, 문서의 수치, 그림이 코드와 맞는지 확인
+npm run mutants     # 코드를 일부러 망가뜨려 시험이 잡아내는지 확인
+npm run release     # ZIP과 SHA256SUMS 만들기
 ```
+
+| 폴더 | 내용 |
+|---|---|
+| `bin/`, `lib/` | 명령과 복원 코드. 외부 패키지를 쓰지 않습니다. |
+| `vendor/` | 해시로 고정한 엔진, P-Code 명령 표, 제3자 라이선스 |
+| `scripts/` | 엔진 재빌드, 배포 파일 검사, 그림 만들기 |
+| `test/` | 시험. `test/corpus/`는 공개 프로그램과 대조하는 정확도 측정 |
+| `docs/`, `skills/` | 안내서와 에이전트 스킬 |
 
 코드와 문서는 [MIT](LICENSE)로 제공합니다. 제3자 구성 요소는 각 라이선스를 따릅니다.

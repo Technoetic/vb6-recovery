@@ -1,0 +1,35 @@
+name: macOS
+
+# On its own, because hosted macOS machines are sometimes not available for a long time.
+# Both versions of Node.js run on one machine.
+on:
+  push:
+    branches: [main, 'dev/**']
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Offline tests on macos-latest
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22.16.0'
+          package-manager-cache: false
+      - run: node --version && npm run check && npm test
+      - run: node bin/vb6-recovery.mjs demo --out demo-22.recovered --zip --json && node bin/vb6-recovery.mjs verify demo-22.recovered --json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.x'
+          package-manager-cache: false
+      - run: node --version && npm run check && npm test
+      - run: node bin/vb6-recovery.mjs demo --out demo-24.recovered --zip --json && node bin/vb6-recovery.mjs verify demo-24.recovered --json

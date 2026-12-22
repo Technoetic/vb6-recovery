@@ -9,7 +9,7 @@
       "name": "vb6-recovery",
       "source": "./",
       "description": "Recover VB5/6 native and P-Code projects offline. Export forms, source, call sites and a review report from an authorized EXE, DLL or OCX.",
-      "version": "0.1.0"
+      "version": "0.2.0"
     }
   ]
 }

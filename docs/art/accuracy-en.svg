@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1012" height="308" viewBox="0 0 1012 308" role="img">
+<title>Compared with the sources of 30 public VB6 programs, statement by statement: P-Code · v0.1.0 Same as the source 43.0%, Different, flagged 14.3%, Different, not flagged 42.7%. P-Code · v0.2.0 Same as the source 97.9%, Different, flagged 2.0%, Different, not flagged 0.1%. Native · v0.1.0 Same as the source 21.2%, Different, flagged 47.6%, Different, not flagged 31.3%. Native · v0.2.0 Same as the source 92.5%, Different, flagged 0.6%, Different, not flagged 6.9%</title>
+<rect width="1012" height="308" rx="12" fill="#0B0F1A" stroke="#27304A" stroke-width="1.5"/>
+<text x="26" y="40" fill="#F8FAFC" font-family="ui-sans-serif, system-ui, Segoe UI, Malgun Gothic, Arial, sans-serif" font-size="19" font-weight="700">Compared with the sources of 30 public VB6 programs, statement by statement</text>
+<rect x="26" y="62" width="14" height="14" rx="3" fill="#00A890"/><text x="48" y="74" fill="#CBD5E1" font-family="ui-sans-serif, system-ui, Segoe UI, Malgun Gothic, Arial, sans-serif" font-size="14">Same as the source</text>
+<rect x="211.20000000000005" y="62" width="14" height="14" rx="3" fill="#C28512"/><text x="233.20000000000005" y="74" fill="#CBD5E1" font-family="ui-sans-serif, system-ui, Segoe UI, Malgun Gothic, Arial, sans-serif" font-size="14">Different, flagged</text>
+<rect x="396.4000000000001" y="62" width="14" height="14" rx="3" fill="#F0308C"/><text x="418.4000000000001" y="74" fill="#CBD5E1" font-family="ui-sans-serif, system-ui, Segoe UI, Malgun Gothic, Arial, sans-serif" font-size="14">Different, not flagged</text>
+<text x="180" y="123" text-anchor="end" fill="#F8FAFC" font-family="ui-sans-serif, system-ui, Segoe UI, Malgun Gothic, Arial, sans-serif" font-size="14">P-Code · v0.1.0</text>
+<rect x="196.0" y="104" width="333.9" height="28" rx="4.0" fill="#00A890"/>
+<text x="206.0" y="123" fill="#FFFFFF" font-family="ui-sans-serif, system-ui, Segoe UI, Malgun Gothic, Arial, sans-serif" font-size="14" font-weight="600">43.0%</text>
+<rect x="531.9" y="104" width="110.0" height="28" rx="4.0" fill="#C28512"/>
+<text x="541.9" y="123" fill="#FFFFFF" font-family="ui-sans-serif, system-ui, Segoe UI, Malgun Gothic, Arial, sans-serif" font-size="14" font-weight="600">14.3%</text>
+<rect x="643.9" y="104" width="332.1" height="28" rx="4.0" fill="#F0308C"/>
+<text x="653.9" y="123" fill="#FFFFFF" font-family="ui-sans-serif, system-ui, Segoe UI, Malgun Gothic, Arial, sans-serif" font-size="14" font-weight="600">42.7%</text>
+<text x="180" y="167" text-anchor="end" fill="#F8FAFC" font-family="ui-sans-serif, system-ui, Segoe UI, Malgun Gothic, Arial, sans-serif" font-size="14">P-Code · v0.2.0</text>
+<rect x="196.0" y="148" width="763.6" height="28" rx="4.0" fill="#00A890"/>
+<text x="206.0" y="167" fill="#FFFFFF" font-family="ui-sans-serif, system-ui, Segoe UI, Malgun Gothic, Arial, sans-serif" font-size="14" font-weight="600">97.9%</text>
+<rect x="961.6" y="148" width="13.3" height="28" rx="4.0" fill="#C28512"/>
+<rect x="976.9" y="148" width="2.0" height="28" rx="1.0" fill="#F0308C"/>
+<text x="180" y="219" text-anchor="end" fill="#F8FAFC" font-family="ui-sans-serif, system-ui, Segoe UI, Malgun Gothic, Arial, sans-serif" font-size="14">Native · v0.1.0</text>
+<rect x="196.0" y="200" width="163.5" height="28" rx="4.0" fill="#00A890"/>
+<text x="206.0" y="219" fill="#FFFFFF" font-family="ui-sans-serif, system-ui, Segoe UI, Malgun Gothic, Arial, sans-serif" font-size="14" font-weight="600">21.2%</text>
+<rect x="361.5" y="200" width="370.1" height="28" rx="4.0" fill="#C28512"/>
+<text x="371.5" y="219" fill="#FFFFFF" font-family="ui-sans-serif, system-ui, Segoe UI, Malgun Gothic, Arial, sans-serif" font-size="14" font-weight="600">47.6%</text>
+<rect x="733.6" y="200" width="242.4" height="28" rx="4.0" fill="#F0308C"/>
+<text x="743.6" y="219" fill="#FFFFFF" font-family="ui-sans-serif, system-ui, Segoe UI, Malgun Gothic, Arial, sans-serif" font-size="14" font-weight="600">31.3%</text>
+<text x="180" y="263" text-anchor="end" fill="#F8FAFC" font-family="ui-sans-serif, system-ui, Segoe UI, Malgun Gothic, Arial, sans-serif" font-size="14">Native · v0.2.0</text>
+<rect x="196.0" y="244" width="721.7" height="28" rx="4.0" fill="#00A890"/>
+<text x="206.0" y="263" fill="#FFFFFF" font-family="ui-sans-serif, system-ui, Segoe UI, Malgun Gothic, Arial, sans-serif" font-size="14" font-weight="600">92.5%</text>
+<rect x="919.7" y="244" width="2.7" height="28" rx="1.4" fill="#C28512"/>
+<rect x="924.4" y="244" width="51.6" height="28" rx="4.0" fill="#F0308C"/>
+</svg>

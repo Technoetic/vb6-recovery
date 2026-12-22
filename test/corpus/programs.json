@@ -1,0 +1,772 @@
+{
+  "repository": "ATRAPSLLC/visualbasic-rs",
+  "commit": "8e93622c42f5550309523024a30821b016c6f9d2",
+  "license": "Apache-2.0",
+  "root": "tests/fixtures",
+  "programs": [
+    {
+      "name": "activex",
+      "binary": "activex.exe",
+      "bytes": 20480,
+      "blob": "f18a59c0dc06155383a4b46942e99c4799056170",
+      "sources": [
+        {
+          "file": "Client.frm",
+          "blob": "19bce57cf07148800a758686beec0ce61948331b"
+        },
+        {
+          "file": "Program.bas",
+          "blob": "023e3aab69e0fb6d82961ced69e8a6ff394b58d3"
+        },
+        {
+          "file": "activex.vbp",
+          "blob": "b86c9dce5c2e6dcb71c413a4d46d0a839c3a9afe"
+        }
+      ]
+    },
+    {
+      "name": "calls",
+      "binary": "calls.exe",
+      "bytes": 16384,
+      "blob": "4863547071256c353fc6714346ea3418e9bd5802",
+      "sources": [
+        {
+          "file": "Counter.cls",
+          "blob": "2902db9120979de3b46056cf124103e3aea1ab73"
+        },
+        {
+          "file": "Program.bas",
+          "blob": "ddb29c8984687287947205f830025923c4f3dd8e"
+        },
+        {
+          "file": "Shape.cls",
+          "blob": "8172f37946caf0c9fa414c84026dba8b2117df5a"
+        },
+        {
+          "file": "Square.cls",
+          "blob": "1e612a1789c9e21e3b966421440a031928c1811a"
+        },
+        {
+          "file": "calls.vbp",
+          "blob": "014357df30495c902190dee38fa0ee9bfec58931"
+        }
+      ]
+    },
+    {
+      "name": "controls",
+      "binary": "controls.exe",
+      "bytes": 12288,
+      "blob": "6bf6c0061406b6048eaded042a255550f5be93ae",
+      "sources": [
+        {
+          "file": "Form1.frm",
+          "blob": "124f5b969cd1a89c425be82d89c252a02a7a87bf"
+        },
+        {
+          "file": "controls.vbp",
+          "blob": "745042304159b28fccb22512467ec5027d1cb116"
+        }
+      ]
+    },
+    {
+      "name": "coverage",
+      "binary": "coverage.exe",
+      "bytes": 32768,
+      "blob": "e7a5b13fb082bfa33c960788dbc73f4502b68ff6",
+      "sources": [
+        {
+          "file": "ByVals.bas",
+          "blob": "387b6c51a23c929894df4f348bb0c10cbd4e97a4"
+        },
+        {
+          "file": "Canvas.frm",
+          "blob": "1821400a332c5399f0adce6119f698a02c0854dc"
+        },
+        {
+          "file": "Conv.bas",
+          "blob": "9560e83735681a780c145e1428dcee98fd8c1a48"
+        },
+        {
+          "file": "Globals.bas",
+          "blob": "957e4427efea69970f35e8c8c64e34ddbedb1b78"
+        },
+        {
+          "file": "Holder.cls",
+          "blob": "f369da7cb47149f0b9f13e9ecd3a8e0ac3e2a0c4"
+        },
+        {
+          "file": "Misc.bas",
+          "blob": "6b964c82178048d8be9058e4d71cfb2eb95fe9f0"
+        },
+        {
+          "file": "More.bas",
+          "blob": "7829b505507a9ab39f7e6884a53e9619b75707e5"
+        },
+        {
+          "file": "Program.bas",
+          "blob": "c549abc53ffb342e0861e281110140bf3fc2373e"
+        },
+        {
+          "file": "Texts.bas",
+          "blob": "55a18785b71a6dfca8a595a4e6ae3ed30231067c"
+        },
+        {
+          "file": "Texts2.bas",
+          "blob": "d3b99edd8678aede287f088da573bcb65eca263e"
+        },
+        {
+          "file": "TypedOps.bas",
+          "blob": "6061e3214b38e849eb5e2941f849e2e1f623a2bf"
+        },
+        {
+          "file": "coverage.vbp",
+          "blob": "5b5a2a8fe7ed2c0e844fe671a40c8feaa986d0bc"
+        }
+      ]
+    },
+    {
+      "name": "data",
+      "binary": "data.exe",
+      "bytes": 20480,
+      "blob": "4faf5c2b0825d47cba0c383c62c6b739f39d065f",
+      "sources": [
+        {
+          "file": "Item.cls",
+          "blob": "e27d021c247511b18bc43b10a1c3096e6f0e473c"
+        },
+        {
+          "file": "Program.bas",
+          "blob": "eb5140bb98da430f55b32f94043fa5132f23618e"
+        },
+        {
+          "file": "data.vbp",
+          "blob": "f09ad58f2ec268f047bc5a60d9e5e3eeaa5af6d6"
+        }
+      ]
+    },
+    {
+      "name": "dispid",
+      "binary": "dispid.exe",
+      "bytes": 20480,
+      "blob": "c346920e5048ac94b3f976af7671b21f84010fdd",
+      "sources": [
+        {
+          "file": "Bag.cls",
+          "blob": "9f3f868ca93553e55df9c32bfd851a9fafac2e1a"
+        },
+        {
+          "file": "Dial.ctl",
+          "blob": "87fbc4e9653c95a2b7f155a018759c4ba209f8c5"
+        },
+        {
+          "file": "Host.frm",
+          "blob": "46191cffcc6bdb36b99b9e66ae2742779be4d322"
+        },
+        {
+          "file": "Program.bas",
+          "blob": "7465f04c780edc1c23d40fb72e7f4bd6cbd15c5e"
+        },
+        {
+          "file": "dispid.vbp",
+          "blob": "4038d593a6e6e0e15a1e7825d087a5a306902478"
+        }
+      ]
+    },
+    {
+      "name": "docs",
+      "binary": "docs.dll",
+      "bytes": 24576,
+      "blob": "ab6d2ec327da723b8bf625a1117900cc10a0f369",
+      "sources": [
+        {
+          "file": "Ledger.cls",
+          "blob": "937ee961579102b479488851209482698555faf9"
+        },
+        {
+          "file": "Page.dob",
+          "blob": "d8c9eba8451f6a2b014bf06d190a3d8a7858f161"
+        },
+        {
+          "file": "docs.vbp",
+          "blob": "600e2129fa8baf80b177e9ade74b3b3609dcb491"
+        }
+      ]
+    },
+    {
+      "name": "errors-native",
+      "binary": "errors-native.exe",
+      "bytes": 20480,
+      "blob": "b8e3efde0d25fa5fda4b379051355c98e5bedb32",
+      "sources": [
+        {
+          "file": "Guard.cls",
+          "blob": "ca1084c43102e156224238a28fbae14f83c1a6b7"
+        },
+        {
+          "file": "Program.bas",
+          "blob": "accd0fd8dc6d80782a7305fecc68a9f48ad5dc1e"
+        },
+        {
+          "file": "errors-native.vbp",
+          "blob": "d1d3295bafb4531488145d4c89caba6a408a0d57"
+        }
+      ]
+    },
+    {
+      "name": "eventnames",
+      "binary": "eventnames.exe",
+      "bytes": 12288,
+      "blob": "7b0056c2c05244b5da61c6693ba8c025bf341862",
+      "sources": [
+        {
+          "file": "First.cls",
+          "blob": "8fbb2622dde03b7aac721ff0dece1061cc18cd55"
+        },
+        {
+          "file": "Program.bas",
+          "blob": "23c308d7542d90eb244574eca3948fd8c027fb63"
+        },
+        {
+          "file": "Quiet.cls",
+          "blob": "488611a3deb41df84effb7613363c4cd1ecba24f"
+        },
+        {
+          "file": "Second.cls",
+          "blob": "7aa615b909e3a8b737fc0f061aa04576a4b66e7c"
+        },
+        {
+          "file": "Third.cls",
+          "blob": "0f937fccc056e364ba0d18b0c6566f9d825c5d41"
+        },
+        {
+          "file": "eventnames.vbp",
+          "blob": "32f1ee0242a4f1a791bd1beddf9724baa8940052"
+        }
+      ]
+    },
+    {
+      "name": "events-native",
+      "binary": "events-native.exe",
+      "bytes": 28672,
+      "blob": "e725478c77b0c994e26e4ed5309a02baac91c6f8",
+      "sources": [
+        {
+          "file": "Listener.cls",
+          "blob": "450b95cf91bbcfeb8318c6a7c4e0a6a23f07884c"
+        },
+        {
+          "file": "Measure.cls",
+          "blob": "b0b06599f05ac46d09a7dee4818dd795f30c74db"
+        },
+        {
+          "file": "Program.bas",
+          "blob": "f19f14df05be1cea2b2a7ba9b815b25ce4fe6c09"
+        },
+        {
+          "file": "Ring.cls",
+          "blob": "f6cde9c7d98828b51bfcc18bb45f87ce2f30db26"
+        },
+        {
+          "file": "Source.cls",
+          "blob": "0737c4b1827f9cd90f9614aa7855588f839e8c88"
+        },
+        {
+          "file": "events-native.vbp",
+          "blob": "b2ee690495124a6e65a9a4253b7bc7b5029aff61"
+        }
+      ]
+    },
+    {
+      "name": "events",
+      "binary": "events.exe",
+      "bytes": 20480,
+      "blob": "f0f478c38a136f145b9765cc72f91c20ea09d985",
+      "sources": [
+        {
+          "file": "Listener.cls",
+          "blob": "450b95cf91bbcfeb8318c6a7c4e0a6a23f07884c"
+        },
+        {
+          "file": "Measure.cls",
+          "blob": "b0b06599f05ac46d09a7dee4818dd795f30c74db"
+        },
+        {
+          "file": "Program.bas",
+          "blob": "f19f14df05be1cea2b2a7ba9b815b25ce4fe6c09"
+        },
+        {
+          "file": "Ring.cls",
+          "blob": "f6cde9c7d98828b51bfcc18bb45f87ce2f30db26"
+        },
+        {
+          "file": "Source.cls",
+          "blob": "0737c4b1827f9cd90f9614aa7855588f839e8c88"
+        },
+        {
+          "file": "events.vbp",
+          "blob": "6e891da69120453e553f99387d5b52911f3a3367"
+        }
+      ]
+    },
+    {
+      "name": "exprs",
+      "binary": "exprs.exe",
+      "bytes": 12288,
+      "blob": "5cc24bc2dff0f3e122c69aea184f4642dc6f69b7",
+      "sources": [
+        {
+          "file": "Program.bas",
+          "blob": "a8e853438ab6748fb371c4348052d683f5aba71b"
+        },
+        {
+          "file": "exprs.vbp",
+          "blob": "4078bcb396753a270614a8dc4aa335d6ad905fa5"
+        }
+      ]
+    },
+    {
+      "name": "extender",
+      "binary": "extender.ocx",
+      "bytes": 49152,
+      "blob": "323cd86c2f8b99aa50924558ea512639fd9e5373",
+      "sources": [
+        {
+          "file": "AlignBox.ctl",
+          "blob": "da1dd0d90aad2b6d263aaa44c94310ed85d3b48a"
+        },
+        {
+          "file": "Board.ctl",
+          "blob": "f29f93b72be47e873e5bfc067522fca52ee5ad63"
+        },
+        {
+          "file": "Bound.ctl",
+          "blob": "4ca08f03061b62f34b3b1b4cbd5140a1ae373c8b"
+        },
+        {
+          "file": "ButtonLike.ctl",
+          "blob": "62914bbb5b73b60045901949a2d65b97db665eed"
+        },
+        {
+          "file": "Coords.ctl",
+          "blob": "d3192714fd1733bcb2d6e22a49f9df73976e4187"
+        },
+        {
+          "file": "Forwarder.ctl",
+          "blob": "75b64a8a58a474c68563c8d0fd2d1b7f172f62e7"
+        },
+        {
+          "file": "Ghost.ctl",
+          "blob": "60f2851bd2fc3c0a9cc3753de34fbdec9ed74f59"
+        },
+        {
+          "file": "Holder.ctl",
+          "blob": "84f6eb5757f26a67c1bcd7e29fbb50c9b2c789be"
+        },
+        {
+          "file": "Light.ctl",
+          "blob": "c88c64139c9900ff867e4520167c58d085c5b970"
+        },
+        {
+          "file": "NoFocus.ctl",
+          "blob": "b61dd9db393437212f9ab45bc1d70a2ac6c36545"
+        },
+        {
+          "file": "Plain.ctl",
+          "blob": "d3dc8c79a5d8ed06f7cfb93f7ff6f179d2d824d4"
+        },
+        {
+          "file": "extender.vbp",
+          "blob": "0247560a7c89ab93e619c3cc5dbe77cd425afd7e"
+        }
+      ]
+    },
+    {
+      "name": "flow-native",
+      "binary": "flow-native.exe",
+      "bytes": 32768,
+      "blob": "0310a55f7109d10da8fce9c7f1779478e083bf8b",
+      "sources": [
+        {
+          "file": "Program.bas",
+          "blob": "42e376e4659c566072411b65f357a31b383f739d"
+        },
+        {
+          "file": "flow-native.vbp",
+          "blob": "7c662d638e0eada30e55d33f4d0dfbdc134e63ee"
+        }
+      ]
+    },
+    {
+      "name": "flow",
+      "binary": "flow.exe",
+      "bytes": 20480,
+      "blob": "214e8226a63a8036abd6a1ac7487f1532e450813",
+      "sources": [
+        {
+          "file": "Program.bas",
+          "blob": "42e376e4659c566072411b65f357a31b383f739d"
+        },
+        {
+          "file": "flow.vbp",
+          "blob": "7b56490da13b3be746ddd9381c85a101114fbfb5"
+        }
+      ]
+    },
+    {
+      "name": "forms",
+      "binary": "forms.exe",
+      "bytes": 20480,
+      "blob": "8bf88b0779f43cb5c640b02b3fe76343898a54a2",
+      "sources": [
+        {
+          "file": "Board.frm",
+          "blob": "972e79a735a20688a1e1dfd7566168e75b0b6e56"
+        },
+        {
+          "file": "Gauge.ctl",
+          "blob": "e42c0de443fc198b76ea0df5bf082ddd2b60e407"
+        },
+        {
+          "file": "Program.bas",
+          "blob": "ecbbdcb350639b3b0497e9f577d44c6d4a2806ee"
+        },
+        {
+          "file": "forms.vbp",
+          "blob": "54eddd5d88161290bf984d58e8bf512f69e05085"
+        }
+      ]
+    },
+    {
+      "name": "geometry",
+      "binary": "geometry.exe",
+      "bytes": 12288,
+      "blob": "78ab4e53bda9034c47eb6dc9a2415554b024ba79",
+      "sources": [
+        {
+          "file": "Layout.frm",
+          "blob": "9870a6ff8366c462ba52b6a240d7c2aeb23b04cc"
+        },
+        {
+          "file": "Program.bas",
+          "blob": "4c0f55b6d1f195c104ce755dbdff5c28d1606349"
+        },
+        {
+          "file": "geometry.vbp",
+          "blob": "d2d93fa642a96863881de7e0c3bafb79b1d69e42"
+        }
+      ]
+    },
+    {
+      "name": "hello",
+      "binary": "hello.exe",
+      "bytes": 12288,
+      "blob": "7ccfa84ea804709278494497559ed46fa090a948",
+      "sources": [
+        {
+          "file": "Module1.bas",
+          "blob": "f4447a04262614869e2206566523ba39afdf11cb"
+        },
+        {
+          "file": "hello.vbp",
+          "blob": "8ab0428e0544cc3ffdeea05d7cf743c8ade85669"
+        }
+      ]
+    },
+    {
+      "name": "late",
+      "binary": "late.exe",
+      "bytes": 12288,
+      "blob": "67a4b31642421c4794205b954af07b1ceb2db4e3",
+      "sources": [
+        {
+          "file": "Program.bas",
+          "blob": "4b49e083357daa879cff6adad4299a71ae314f6e"
+        },
+        {
+          "file": "late.vbp",
+          "blob": "765093ed3101094fd9c626064f300f8cb179b65d"
+        }
+      ]
+    },
+    {
+      "name": "mdi",
+      "binary": "mdi.exe",
+      "bytes": 16384,
+      "blob": "285b567ac4cac265e915c598ec7c1a75d7b8ae68",
+      "sources": [
+        {
+          "file": "Child.frm",
+          "blob": "e094c1bb6821f53b412417c06c63741c12e68eae"
+        },
+        {
+          "file": "Frame.frm",
+          "blob": "57142af1ddf40d611c4834896e336d8f083d41b0"
+        },
+        {
+          "file": "Program.bas",
+          "blob": "96e46602cf41eb2ff238021a260ce420f5d9afc7"
+        },
+        {
+          "file": "mdi.vbp",
+          "blob": "61e2996a91b98d576b438349cbcfb0dd8c6b7644"
+        }
+      ]
+    },
+    {
+      "name": "members",
+      "binary": "members.exe",
+      "bytes": 24576,
+      "blob": "62f7d6a2fa93a9b0c68ea8bfb5ce6cf2686e6d0d",
+      "sources": [
+        {
+          "file": "Feeder.cls",
+          "blob": "1d7a64cf4f91fa1f12f8126cf9f9ec6bd743ebf9"
+        },
+        {
+          "file": "Holder.cls",
+          "blob": "3ead6d3af0f4b656e018af73e39beb790c4acbd6"
+        },
+        {
+          "file": "IFirst.cls",
+          "blob": "2d90747551a06796bac3ff2791b356e2f35f5e54"
+        },
+        {
+          "file": "ISecond.cls",
+          "blob": "72796a5d7b7d9fe763904494fe81c98f09b96c9b"
+        },
+        {
+          "file": "IThird.cls",
+          "blob": "336ff13fb4d0fd7d879ac965b93f9ab831cc8636"
+        },
+        {
+          "file": "Mixed.cls",
+          "blob": "eb7e745c33deb15edaafe9a6734fedbde8aee6e0"
+        },
+        {
+          "file": "Program.bas",
+          "blob": "b0e3198dffdf560ae0e09183d18522db752264bd"
+        },
+        {
+          "file": "Three.cls",
+          "blob": "610f0e76d8c5de3b162f82f606a34c4b5f0902c5"
+        },
+        {
+          "file": "Two.cls",
+          "blob": "bc1a62a4e9183d85f5915168fd692290f9fd1661"
+        },
+        {
+          "file": "members.vbp",
+          "blob": "529a05423b3e13ac96c55c00075b610d86be6cb7"
+        }
+      ]
+    },
+    {
+      "name": "ocx",
+      "binary": "ocx.ocx",
+      "bytes": 28672,
+      "blob": "6b4ce78168a532860fd2780fe6decd5dccc71dbf",
+      "sources": [
+        {
+          "file": "Knob.ctl",
+          "blob": "905983b1c50309b54acf5d6c692935e05c531d6b"
+        },
+        {
+          "file": "KnobPage.pag",
+          "blob": "8192fd9be287579ab34d8af2d2c78e09f3f24713"
+        },
+        {
+          "file": "Panel.ctl",
+          "blob": "7940e83a3bb011ae8dce002189910eacfd4ed2ee"
+        },
+        {
+          "file": "ocx.vbp",
+          "blob": "b714512cfc661806f3c72301b57792e09e720054"
+        }
+      ]
+    },
+    {
+      "name": "props",
+      "binary": "props.exe",
+      "bytes": 20480,
+      "blob": "4fed1f7dcf6c4b90e9de006c306b4c1c94ef7e25",
+      "sources": [
+        {
+          "file": "Program.bas",
+          "blob": "0cc1bfea3d89f320665d46d5e7df97b7daf731a4"
+        },
+        {
+          "file": "Props.frm",
+          "blob": "fcb77353f1baadf8995d03b2b053f20a374af43e"
+        },
+        {
+          "file": "props.vbp",
+          "blob": "bebbba558561d7274ea6884afb7d6aa6245d9377"
+        }
+      ]
+    },
+    {
+      "name": "records",
+      "binary": "records.exe",
+      "bytes": 12288,
+      "blob": "04321042120fc59ba59180d9c87ebc0dd37f88e9",
+      "sources": [
+        {
+          "file": "Item.cls",
+          "blob": "c3c32ce2208a9545ddd710c32a373d98f724ca4a"
+        },
+        {
+          "file": "Program.bas",
+          "blob": "d7ed283d4924bf95884819a87bde234cf501b765"
+        },
+        {
+          "file": "records.vbp",
+          "blob": "912e22bae31077692d1aa486d8bca42d1b2b46fe"
+        }
+      ]
+    },
+    {
+      "name": "server",
+      "binary": "server.exe",
+      "bytes": 20480,
+      "blob": "367e4c6f21a3ef691dfd1286e73df2e359db3152",
+      "sources": [
+        {
+          "file": "GlobalMulti.cls",
+          "blob": "3348fd1110efe1fdb669d664c9545cd5d207a80b"
+        },
+        {
+          "file": "GlobalSingle.cls",
+          "blob": "3acba3c028c762a0cc6e7bbe779aa7a00f367b6d"
+        },
+        {
+          "file": "Handed.cls",
+          "blob": "de926aea2553430a07586d4b3c228b2000abc91d"
+        },
+        {
+          "file": "Hidden.cls",
+          "blob": "e3a04ea0429b21f29aedab3308e9f8edd277981c"
+        },
+        {
+          "file": "Multi.cls",
+          "blob": "36d627c79c4dfc476c29541686b2ca30f7f413f1"
+        },
+        {
+          "file": "Program.bas",
+          "blob": "b49af68dff50dda52f03d5019d88fde7e919a51d"
+        },
+        {
+          "file": "Single.cls",
+          "blob": "8caaf63666a4e304d0aeccdda02921a01162c016"
+        },
+        {
+          "file": "server.vbp",
+          "blob": "c6ec76b88c80e50b49e48fc4dde6cfd3cb1a563d"
+        }
+      ]
+    },
+    {
+      "name": "statics",
+      "binary": "statics.exe",
+      "bytes": 12288,
+      "blob": "45a3a1eeebe6295e96b7cfb519b53ac37b349021",
+      "sources": [
+        {
+          "file": "Holder.cls",
+          "blob": "b3c0e3cb53ec055c442e2caac9d4bd38e7be5032"
+        },
+        {
+          "file": "Other.bas",
+          "blob": "80148c41a79090b43928d751cb0f8f74d02cbe06"
+        },
+        {
+          "file": "Program.bas",
+          "blob": "3ec2b893b67e9c7ed36fa0901c64ae772ce8bb11"
+        },
+        {
+          "file": "statics.vbp",
+          "blob": "4307a0cd14f1aed4cb985327e862453ef0ca8187"
+        }
+      ]
+    },
+    {
+      "name": "typerefs",
+      "binary": "typerefs.dll",
+      "bytes": 20480,
+      "blob": "f7ae07ed2a88e7e13d717c1bf08f3ed9de9e784f",
+      "sources": [
+        {
+          "file": "Shapes.cls",
+          "blob": "118d0a02a9ad34825bda9f5daea057b59748137b"
+        },
+        {
+          "file": "Watcher.cls",
+          "blob": "569bdd9388bf88448bc588cf91aa21e352384ab8"
+        },
+        {
+          "file": "typerefs.vbp",
+          "blob": "0efc4285a4083d7aa7f83bdc5aa1e0e8a225458b"
+        }
+      ]
+    },
+    {
+      "name": "types",
+      "binary": "types.exe",
+      "bytes": 20480,
+      "blob": "e8eb156e9a5cb3a778610b232b8ca2d3f0378787",
+      "sources": [
+        {
+          "file": "Kinds.cls",
+          "blob": "bf0860f2b149746cc0949559b2248e3a64c30bbe"
+        },
+        {
+          "file": "Program.bas",
+          "blob": "e75c795300f29c9c23288185800c2568d47c166c"
+        },
+        {
+          "file": "types.vbp",
+          "blob": "e68adf66ffaea04c5c69592e2ba43581eeeba24b"
+        }
+      ]
+    },
+    {
+      "name": "udts",
+      "binary": "udts.dll",
+      "bytes": 24576,
+      "blob": "732c6af15fa16ad25ac70d28cfad6e1f2a7124d2",
+      "sources": [
+        {
+          "file": "Mod1.bas",
+          "blob": "9b97f16b83e4917e187265d347a25bca3ecc4cdf"
+        },
+        {
+          "file": "Second.cls",
+          "blob": "d7c7eb1ad0ac33b3dc4e63fc078e1d093ea8a1df"
+        },
+        {
+          "file": "Shapes.cls",
+          "blob": "d66b2ae958e91fa80daf19da6564ceebdad5651e"
+        },
+        {
+          "file": "udts.vbp",
+          "blob": "0cd48b3fc1efd5a80c358e4f1ed482a9cb94a8d2"
+        }
+      ]
+    },
+    {
+      "name": "vtable",
+      "binary": "vtable.exe",
+      "bytes": 12288,
+      "blob": "40aab283a4b271dd2b94ad393dfb8e56f40e9bd1",
+      "sources": [
+        {
+          "file": "Program.bas",
+          "blob": "36bd3bb947de9bfa280da4211c9a753a1d4498d6"
+        },
+        {
+          "file": "vtable.vbp",
+          "blob": "2489ffdc4f6eeecc749abcb4daf0f2495016e53d"
+        }
+      ]
+    }
+  ]
+}

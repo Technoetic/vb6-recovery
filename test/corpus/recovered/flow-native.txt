@@ -1,0 +1,523 @@
+==> Program.bas
+Attribute VB_Name = "Program"
+' Recovered for static review. Signatures, types and behavior require validation.
+' Names like Program_var_0 are not the original ones.
+Private Program_var_0 As String
+
+' 0x004020F0
+Public Function Proc_0_4020F0(ByVal arg_8 As Integer) As Integer
+    Dim local1 As Integer
+    Dim i As Integer
+    
+    For i = 1 To arg_8
+        local1 = local1 + i
+    Next i
+    For i = arg_8 To 1 Step -1
+        local1 = local1 - i
+    Next i
+    For i = 0 To 20 Step 3
+        local1 = local1 + 1
+    Next i
+    For i = 0 To arg_8 Step 2
+        If i > 10 Then
+            Exit For
+        End If
+        local1 = local1 + i
+    Next i
+    Proc_0_4020F0 = local1
+End Function
+
+' 0x00402170
+Public Function Proc_0_402170(ByVal arg_8 As Long) As Long
+    Dim local1 As Long
+    Dim i As Long
+    
+    For i = 1 To arg_8
+        local1 = local1 + i
+    Next i
+    For i = arg_8 To 1 Step -1
+        local1 = local1 - i
+    Next i
+    For i = arg_8 To 0 Step -3
+        If i < 2 Then
+            Exit For
+        End If
+        local1 = local1 + i
+    Next i
+    Proc_0_402170 = local1
+End Function
+
+' 0x004021D0
+Public Function Proc_0_4021D0(ByVal arg_8 As Single) As Single
+    Dim i As Single
+    Dim var_4 As Single
+    
+    For i = 0# To arg_8
+        var_4 = var_4 + i
+    Next i
+    For i = arg_8 To 0# Step -0.5
+        var_4 = var_4 - i
+    Next i
+    For i = 0 To arg_8 Step 0.25
+        var_4 = var_4 + i
+    Next i
+    Proc_0_4021D0 = var_4
+End Function
+
+' 0x00402300
+Public Function Proc_0_402300(ByVal arg_8 As Double) As Double
+    Dim i As Double  ' or Date
+    Dim var_10 As Double  ' or Date
+    
+    For i = 1# To arg_8
+        var_10 = var_10 + i
+    Next i
+    For i = arg_8 To 1# Step -1.5
+        var_10 = var_10 - i
+    Next i
+    For i = 0 To arg_8 Step 0.125
+        var_10 = var_10 + i
+    Next i
+    Proc_0_402300 = var_10
+End Function
+
+' 0x00402470
+Public Function Proc_0_402470(ByVal arg_8 As Currency) As Currency
+    Dim local1 As Currency
+    Dim i As Currency
+    
+    For i = 1 To arg_8
+        local1 = local1 + i
+    Next i
+    For i = arg_8 To 1 Step -1
+        local1 = local1 - i
+    Next i
+    For i = 0 To arg_8 Step 0.5@
+        local1 = local1 + i
+    Next i
+    Proc_0_402470 = local1
+End Function
+
+' 0x004025C0
+Public Function Proc_0_4025C0(ByVal arg_8 As Byte) As Long
+    Dim local1 As Long
+    Dim i As Byte
+    
+    For i = 0 To arg_8
+        local1 = local1 + i
+    Next i
+    For i = 0 To arg_8 Step 5
+        local1 = local1 + i
+    Next i
+    For i = 1 To arg_8 Step 7
+        local1 = local1 + i
+    Next i
+    Proc_0_4025C0 = local1
+End Function
+
+' 0x00402690
+Public Function Proc_0_402690(arg_8) As Long
+    Dim local1 As Long
+    Dim i As Double  ' or Date
+    Dim var_8 As Double  ' or Date
+    
+    For i = arg_8 To arg_8 + 10#
+        local1 = local1 + 1
+    Next i
+    var_8 = 2.5
+    For i = arg_8 + 10# To arg_8 Step -var_8
+        local1 = local1 + 1
+    Next i
+    Proc_0_402690 = local1
+End Function
+
+' 0x004027D0
+Public Function Proc_0_4027D0(ByVal arg_C As Variant) As Variant
+    Dim var_54 As Variant
+    Dim i As Variant
+    
+    var_54 = 0
+    For i = 1 To arg_C
+        var_54 = var_54 + i
+    Next i
+    For i = arg_C To 1 Step -1
+        var_54 = var_54 - i
+    Next i
+    For i = 0 To arg_C Step 0.5
+        If i > 3 Then
+            Exit For
+        End If
+        var_54 = var_54 + i
+    Next i
+    Proc_0_4027D0 = var_54
+End Function
+
+' 0x00402AC0
+Public Function Proc_0_402AC0() As Long
+    Dim local1 As Long
+    Dim var_4C As Collection
+    Dim var_5C As Variant
+    Dim var_44 As Object  ' or a class
+    Dim var_3C(0 To 3) As Long
+    Dim var_24() As String
+    Dim var_20 As Variant
+    
+    Set var_4C = New Collection
+    var_4C.Add 1
+    var_4C.Add "two"
+    var_4C.Add New Collection
+    For Each var_5C In var_4C
+        local1 = local1 + 1
+    Next var_5C
+    For Each var_44 In var_4C
+        If var_44 Is Nothing Then
+            Exit For
+        End If
+        local1 = local1 + 1
+    Next var_44
+    var_3C(1) = 5
+    For Each var_5C In var_3C
+        local1 = local1 + var_5C
+    Next var_5C
+    ReDim var_24(0 To 2)
+    var_24(0) = "a"
+    For Each var_5C In var_24
+        local1 = local1 + Len(var_5C)
+        If local1 > 100 Then
+            Exit For
+        End If
+    Next var_5C
+    var_20 = Array(1, 2, 3)
+    For Each var_5C In var_20
+        local1 = local1 + var_5C
+    Next var_5C
+    Proc_0_402AC0 = local1
+End Function
+
+' 0x00403190
+Public Function Proc_0_403190(ByVal arg_8 As Long) As Long
+    Dim local1 As Long
+    Dim local2 As Long
+    
+    Do While local1 < arg_8
+        local1 = local1 + 1
+    Loop
+    Do While local1 <> 0
+        local1 = local1 - 1
+    Loop
+    Do
+        local1 = local1 + 2
+    Loop While local1 < arg_8
+    Do
+        local1 = local1 - 1
+    Loop While local1 > 0
+    local2 = 1
+    Do While local2 < arg_8
+        local2 = local2 + 1
+    Loop
+    Do While local2 > 0
+        local2 = local2 - 3
+    Loop
+    Proc_0_403190 = local2 + local1
+End Function
+
+' 0x004031F0
+Public Function Proc_0_4031F0(ByVal arg_8 As Integer, ByVal arg_C As String, ByVal arg_10 As Variant) As Long
+    Dim local1 As Long
+    
+    Select Case arg_8
+        Case 0
+            local1 = 1
+        Case 1, 2, 3
+            local1 = 2
+        Case 4 To 9
+            local1 = 3
+        Case Is > 100
+            local1 = 4
+        Case 10 To 20, 30, Is < 0
+            local1 = 5
+        Case Else
+            local1 = 6
+    End Select
+    Select Case arg_C
+        Case "a", "b"
+            local1 = local1 + 10
+        Case "c" To "m"
+            local1 = local1 + 20
+        Case Is >= "x"
+            local1 = local1 + 30
+        Case Else
+            local1 = local1 + 40
+    End Select
+    Select Case arg_10
+        Case 1
+            local1 = local1 + 100
+        Case "one", 2 To 3
+            local1 = local1 + 200
+        Case Is <> 0
+            local1 = local1 + 300
+    End Select
+    Proc_0_4031F0 = local1
+End Function
+
+' 0x00403440
+Public Function Proc_0_403440(ByVal arg_8 As Double, ByVal arg_10 As Long, ByVal arg_14 As Currency) As Long
+    Dim local1 As Long
+    
+    Select Case arg_8
+        Case 0.5
+            local1 = 1
+        Case 1# To 2.5
+            local1 = 2
+        Case Is > 1000#
+            local1 = 3
+    End Select
+    Select Case arg_10
+        Case 1 To 10
+            local1 = local1 + 10
+        Case 11, 12
+            local1 = local1 + 20
+        Case Else
+            local1 = local1 + 30
+    End Select
+    If arg_14 = 1.5@ Then
+        local1 = local1 + 100
+    ElseIf arg_14 < 0 Then
+        local1 = local1 + 200
+    End If
+    Proc_0_403440 = local1
+End Function
+
+' 0x00403510
+Public Function Proc_0_403510(arg_8) As Long
+    Dim var_18 As Long
+    
+    var_18 = arg_8
+    GoSub Label_403554
+    GoSub Label_403554
+    GoSub Label_403574
+    Proc_0_403510 = var_18
+    Exit Function
+
+Label_403554:
+    var_18 = var_18 * 2
+    Return
+
+Label_403574:
+    var_18 = var_18 + 1
+    GoSub Label_403554
+    If var_18 > 1000 Then
+        Return
+    End If
+    var_18 = var_18 + 1
+    Return
+End Function
+
+' 0x00403610
+Public Function Proc_0_403610(arg_8) As Long
+    Dim var_14 As Long
+    
+    On arg_8 GoSub Label_4036A2, Label_40368D, Label_403678
+    On arg_8 GoTo Label_4036E5, Label_4036F2, Label_4036FF
+    var_14 = -1
+    GoTo Label_403702
+Label_4036E5:
+    var_14 = var_14 + 10
+    GoTo Label_403702
+Label_4036F2:
+    var_14 = var_14 + 20
+    GoTo Label_403702
+Label_4036FF:
+    var_14 = var_14 + 30
+Label_403702:
+    Proc_0_403610 = var_14
+    Exit Function
+
+Label_4036A2:
+    var_14 = 1
+    Return
+
+Label_40368D:
+    var_14 = 2
+    Return
+
+Label_403678:
+    var_14 = 3
+    Return
+End Function
+
+' 0x00403770
+Public Function Proc_0_403770(ByVal arg_8 As Long) As Long
+    Dim var_28 As Long
+    
+    On Error GoTo ErrorHandler
+    var_28 = 100 \ arg_8
+    var_28 = var_28 + 1
+    Proc_0_403770 = var_28
+    Exit Function
+
+ErrorHandler:
+    Program_var_0 = Program_var_0 & Err.Description
+    var_28 = Err.Number
+    Resume Next
+End Function
+
+' 0x00403940
+Public Function Proc_0_403940(ByVal arg_8 As Long) As Long
+    On Error GoTo ErrorHandler
+    Proc_0_403940 = 100 \ arg_8
+    Exit Function
+
+ErrorHandler:
+    arg_8 = 1
+    Resume
+End Function
+
+' 0x004039F0
+Public Function Proc_0_4039F0() As Long
+    On Error GoTo ErrorHandler
+    Err.Raise &H80040201&, "Flow", "raised", "help.hlp", 42
+    Proc_0_4039F0 = 1
+Label_403B7F:
+    Err.Clear
+    Exit Function
+
+ErrorHandler:
+    Proc_0_4039F0 = Err.Number + &H7FFC0000&
+    Resume Label_403B7F
+End Function
+
+' 0x00403BF0
+Public Function Proc_0_403BF0(ByVal arg_8 As Long) As Long
+    Dim var_24 As Long
+    
+    On Error Resume Next
+    var_24 = 10 \ arg_8
+    If Err.Number <> 0 Then
+        var_24 = -Err.Number
+        Err.Clear
+    End If
+    On Error GoTo 0
+    Proc_0_403BF0 = var_24
+End Function
+
+' 0x00403DB0
+Public Function Proc_0_403DB0(ByVal arg_8 As Long) As Long
+    Dim local1 As Long
+    
+10:
+    On Error GoTo ErrorHandler
+20:
+    local1 = 10 \ arg_8
+30:
+    If local1 > 5 Then
+        Error 5
+    End If
+40:
+    Err.Raise 6
+50:
+    Proc_0_403DB0 = local1
+60:
+    Exit Function
+
+ErrorHandler:
+    Proc_0_403DB0 = Erl
+End Function
+
+' 0x00403F30
+Public Function Proc_0_403F30() As Long
+    On Error GoTo ErrorHandler
+    Proc_0_403F30 = Proc_0_404000()
+    Exit Function
+
+ErrorHandler:
+    Proc_0_403F30 = Err.Number
+End Function
+
+' 0x00404000
+Public Function Proc_0_404000() As Long
+    Dim var_AC As Long
+    
+    On Error GoTo ErrorHandler
+    Err.Raise 11
+    Exit Function
+
+ErrorHandler:
+    var_AC = Err.Number
+    On Error GoTo 0
+    Err.Raise var_AC
+End Function
+
+' 0x004041F0
+Public Function Proc_0_4041F0() As Long
+    Dim var_20 As Collection
+    Dim var_38(0 To 2) As Variant  ' records of 8 bytes
+    Dim tmp1 As Variant ' a value without a name of its own, type not known
+    
+    Set var_20 = New Collection
+    var_20.Add 1
+    var_20.Add 2, "k"
+    tmp1 = var_20.Count
+    var_38(1).field_0 = 6
+    var_20.Add var_38(1).field_0
+    var_38(1).field_4 = var_20.Count
+    Proc_0_4041F0 = tmp1 + 3 + 6 + var_38(1).field_4
+End Function
+
+' 0x00404550
+Public Function Proc_0_404550(ByVal arg_8 As Long) As String
+    Dim var_28 As Variant
+    
+    var_28 = IIf(arg_8 > 0, "positive", "not positive")
+    var_28 = var_28 & Choose(arg_8, "one", "two", "three")
+    var_28 = var_28 & Switch(arg_8 = 1, "a", arg_8 = 2, "b", True, "c")
+    Proc_0_404550 = var_28
+End Function
+
+' 0x00404910
+Public Function Proc_0_404910(ByVal arg_8 As Long, arg_C, ByVal arg_10 As String) As Long
+    Dim local1 As Long
+    
+    If arg_8 > 0 And arg_C Then
+        local1 = 1
+    Else
+        local1 = 2
+    End If
+    If arg_8 < 0 Or Not arg_C Then
+        local1 = local1 + 10
+    End If
+    If arg_8 = 3 Xor arg_C Then
+        local1 = local1 + 100
+    End If
+    If arg_10 = "x" Then
+        local1 = local1 + 1000
+    ElseIf arg_10 <> "y" Then
+        local1 = local1 + 2000
+    Else
+        local1 = local1 + 3000
+    End If
+    Proc_0_404910 = local1
+End Function
+
+' 0x00404A00
+Private Sub Main()
+    Dim var_18 As Double  ' or Date
+    Dim var_74 As Long
+    
+    var_18 = Proc_0_4021D0(3#) + (Proc_0_4020F0(10) + Proc_0_402170(10)) + Proc_0_402300(4#)
+    var_18 = var_18 + Proc_0_402470(5) + Proc_0_4025C0(30) + Proc_0_402690(Now()) + Proc_0_4027D0(5)
+    var_18 = var_18 + Proc_0_402AC0() + Proc_0_403190(7)
+    var_18 = var_18 + Proc_0_4031F0(3, "d", 2) + Proc_0_403440(1.5, 11, 1.5@)
+    var_18 = var_18 + Proc_0_403510(2) + Proc_0_403610(2)
+    var_18 = var_18 + Proc_0_403770(0) + Proc_0_403940(0) + Proc_0_4039F0()
+    var_18 = var_18 + Proc_0_403BF0(0) + Proc_0_403DB0(0) + Proc_0_403F30()
+    var_74 = Proc_0_4041F0()
+    var_18 = var_18 + var_74 + Len(Proc_0_404550(2)) + Proc_0_404910(3, -1, "z")
+    Program_var_0 = Program_var_0 & CStr(var_18)
+End Sub
+
+==> Project.vbp
+Type=Exe
+Module=Program; Program.bas
+Name="FlowNative"
+Startup="Sub Main"

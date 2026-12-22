@@ -1,0 +1,291 @@
+==> Board.frm
+VERSION 5.00
+Begin VB.Form Board
+   Caption         =   "Board"
+   ClientLeft      =   60
+   ClientTop       =   450
+   ClientWidth     =   4680
+   ClientHeight    =   3090
+   BeginProperty Font
+      Name            =   "MS Sans Serif"
+      Size            =   8
+      Charset         =   0
+      Weight          =   400
+      Underline       =   0  'Underline
+      Italic          =   0  'Italic
+      Strikethrough   =   0  'Strikethrough
+   EndProperty
+   ScaleMode       =   1
+   LinkTopic       =   "Board"
+   StartUpPosition =   3
+   Begin FormCode.Gauge Gauge1
+      Height          =   600
+      Left            =   120
+      Top             =   2280
+      Width           =   1500
+      TabIndex        =   3
+      ' (ActiveX property bag not decoded)
+   End
+   Begin VB.TextBox Text1
+      BeginProperty Font
+         Name            =   "MS Sans Serif"
+         Size            =   8
+         Charset         =   0
+         Weight          =   400
+         Underline       =   0  'Underline
+         Italic          =   0  'Italic
+         Strikethrough   =   0  'Strikethrough
+      EndProperty
+      Height          =   375
+      Left            =   120
+      Top             =   1680
+      Width           =   2175
+      Text            =   "Text1"
+      TabIndex        =   2
+   End
+   Begin VB.CommandButton Command1
+      Caption         =   "One"
+      BeginProperty Font
+         Name            =   "MS Sans Serif"
+         Size            =   8
+         Charset         =   0
+         Weight          =   400
+         Underline       =   0  'Underline
+         Italic          =   0  'Italic
+         Strikethrough   =   0  'Strikethrough
+      EndProperty
+      Index           =   1
+      Height          =   495
+      Left            =   1560
+      Top             =   960
+      Width           =   1215
+      TabIndex        =   1
+   End
+   Begin VB.CommandButton Command1
+      Caption         =   "Zero"
+      BeginProperty Font
+         Name            =   "MS Sans Serif"
+         Size            =   8
+         Charset         =   0
+         Weight          =   400
+         Underline       =   0  'Underline
+         Italic          =   0  'Italic
+         Strikethrough   =   0  'Strikethrough
+      EndProperty
+      Index           =   0
+      Height          =   495
+      Left            =   120
+      Top             =   960
+      Width           =   1215
+      TabIndex        =   0
+   End
+   Begin VB.Label Label1
+      Caption         =   "Label1"
+      BeginProperty Font
+         Name            =   "MS Sans Serif"
+         Size            =   8
+         Charset         =   0
+         Weight          =   400
+         Underline       =   0  'Underline
+         Italic          =   0  'Italic
+         Strikethrough   =   0  'Strikethrough
+      EndProperty
+      Height          =   375
+      Left            =   120
+      Top             =   240
+      Width           =   2175
+      TabIndex        =   4
+   End
+End
+Attribute VB_GlobalNameSpace = False
+Attribute VB_Creatable = False
+Attribute VB_PredeclaredId = True
+Attribute VB_Exposed = False
+Attribute VB_Name = "Board"
+' Recovered for static review. Signatures, types and behavior require validation.
+Private m_34 As Long
+
+' 0x004026CC
+Public Function Clicks() As Long
+    Clicks = m_34
+End Function
+
+' 0x0040278C
+Private Function Proc_1_2_40278C(ByVal arg_C As Long) As Long ' types inferred from the code
+    Proc_1_2_40278C = arg_C * 2
+End Function
+
+' 0x004027D0
+Private Sub Proc_1_1_4027D0(ByVal arg_C As Long) ' types inferred from the code
+    m_34 = m_34 + arg_C
+    Proc_1_0_402A60
+End Sub
+
+' 0x00402818
+Public Property Get Title() As String
+    Title = Me.Caption
+End Property
+
+' 0x0040286C
+Public Sub Reset(ByVal start As Long)
+    m_34 = start
+    Proc_1_0_402A60
+    Me.Gauge1.Value = start
+End Sub
+
+' 0x004028C8
+Public Property Let Title(ByVal s As String)
+    Me.Caption = s
+    Me.Text1.Text = s
+End Property
+
+' 0x00402988
+Private Sub Gauge1_Event9(ByVal NewValue As Long)
+    Me.Label1.Caption = "Gauge " & NewValue
+End Sub
+
+' 0x004029F0
+Private Sub Form_Unload(Cancel As Integer)
+    Unload Me.Command1(2)
+    Cancel = 0
+End Sub
+
+' 0x00402A60
+Private Sub Proc_1_0_402A60() ' types inferred from the code
+    Me.Caption = "Clicks: " & m_34
+    Me.Label1.Caption = m_34
+End Sub
+
+' 0x00402B6C
+Private Sub Command1_Click(Index As Integer)
+    Proc_1_1_4027D0 Proc_1_2_40278C(Index + 1)
+    Me.Command1(Index).Caption = "#" & Index
+    Me.Gauge1.Value = Me.Gauge1.Value + Index
+End Sub
+
+' 0x00402E08
+Private Sub Form_Load()
+    Dim var_88 As Object ' class not recorded
+    Dim var_8C As Long
+    Load Me.Command1(2)
+    Me.Command1(2).Top = Me.Command1(1).Top + Me.Command1(1).Height
+    Me.Command1(2).Visible = True
+    var_8C = Me.Command1.Count + Me.Command1.UBound + Me.Command1.LBound
+    For Each var_88 In Me.Controls
+        If TypeOf var_88 Is CommandButton Then
+            var_8C = var_8C + 1
+        End If
+    Next var_88
+    Me.Width = Me.Width + var_8C
+    Proc_1_1_4027D0 var_8C
+End Sub
+
+==> Gauge.ctl
+VERSION 5.00
+Begin VB.UserControl Gauge
+   ClientLeft      =   0
+   ClientTop       =   0
+   ClientWidth     =   1500
+   ClientHeight    =   600
+   BeginProperty Font
+      Name            =   "MS Sans Serif"
+      Size            =   8
+      Charset         =   0
+      Weight          =   400
+      Underline       =   0  'Underline
+      Italic          =   0  'Italic
+      Strikethrough   =   0  'Strikethrough
+   EndProperty
+   ScaleMode       =   1
+   Begin VB.Label Caption1
+      Caption         =   "0"
+      BeginProperty Font
+         Name            =   "MS Sans Serif"
+         Size            =   8
+         Charset         =   0
+         Weight          =   400
+         Underline       =   0  'Underline
+         Italic          =   0  'Italic
+         Strikethrough   =   0  'Strikethrough
+      EndProperty
+      Height          =   255
+      Left            =   0
+      Top             =   0
+      Width           =   1500
+      TabIndex        =   0
+   End
+End
+Attribute VB_GlobalNameSpace = False
+Attribute VB_Creatable = False
+Attribute VB_PredeclaredId = True
+Attribute VB_Exposed = False
+Attribute VB_Name = "Gauge"
+' Recovered for static review. Signatures, types and behavior require validation.
+Public Event Event_1(ByVal NewValue As Long) ' name not recorded
+Private m_3C As Long
+
+' 0x004025E0
+Private Sub UserControl_Paint()
+    Proc_2_2_402D08
+End Sub
+
+' 0x00402618
+Private Sub UserControl_Resize()
+    Proc_2_2_402D08
+End Sub
+
+' 0x00402650
+Private Sub UserControl_InitProperties()
+    m_3C = 50
+End Sub
+
+' 0x0040268C
+Public Property Get Value() As Long
+    Value = m_3C
+End Property
+
+' 0x00402928
+Public Property Let Value(ByVal v As Long)
+    m_3C = v
+    Me.PropertyChanged "Value"
+    Proc_2_2_402D08
+    RaiseEvent Event_1(v)
+End Property
+
+' 0x00402D08
+Private Sub Proc_2_2_402D08() ' types inferred from the code
+    UserControl.Cls
+    UserControl.Line (0, 0)-(Me.ScaleWidth * m_3C / 100, Me.ScaleHeight), 16711680, BF
+    UserControl.CurrentX = 10
+    UserControl.CurrentY = 10
+    UserControl.Print CStr(m_3C)
+    Me.Caption1.Caption = m_3C
+    Me.Caption1.Width = UserControl.ScaleWidth
+End Sub
+
+==> Program.bas
+Attribute VB_Name = "Program"
+' Recovered for static review. Signatures, types and behavior require validation.
+
+' 0x00402C38
+Public Sub Main() ' types inferred from the code
+    Dim var_88 As Board
+    Dim var_8C As Long
+    Set var_88 = New Board
+    Load var_88
+    var_88.Reset 5
+    var_88.Title = "Forms"
+    var_8C = var_88.Clicks + Len(var_88.Title)
+    Board.Reset var_8C
+    var_88.Show
+    Unload var_88
+    Set var_88 = Nothing
+End Sub
+
+==> Project.vbp
+Type=Exe
+Module=Program; Program.bas
+Form=Board.frm
+UserControl=Gauge.ctl
+Name="FormCode"
+Startup="Sub Main"

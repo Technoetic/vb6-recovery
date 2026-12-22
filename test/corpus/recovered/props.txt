@@ -1,0 +1,619 @@
+==> Program.bas
+Attribute VB_Name = "Program"
+' Recovered for static review. Signatures, types and behavior require validation.
+
+' 0x004032CC
+Public Sub Main() ' types inferred from the code
+    Load Props
+End Sub
+
+==> Project.vbp
+Type=Exe
+Module=Program; Program.bas
+Form=Props.frm
+Name="vb6projectProps"
+Startup="Sub Main"
+
+==> Props.frm
+VERSION 5.00
+Begin VB.Form Props
+   Caption         =   "Cap1"
+   BackColor       =   &H00123459&
+   Enabled         =   0   'False
+   DrawStyle       =   1
+   DrawWidth       =   3
+   FillStyle       =   0
+   FillColor       =   &H00123474&
+   DrawMode        =   6
+   BorderStyle     =   1
+   ControlBox      =   0   'False
+   ClipControls    =   0   'False
+   ClientLeft      =   60
+   ClientTop       =   450
+   ClientWidth     =   12000
+   ClientHeight    =   9000
+   Appearance      =   0
+   BeginProperty Font
+      Name            =   "MS Sans Serif"
+      Size            =   8
+      Charset         =   0
+      Weight          =   400
+      Underline       =   0  'Underline
+      Italic          =   0  'Italic
+      Strikethrough   =   0  'Strikethrough
+   EndProperty
+   ForeColor       =   &H0012345A&
+   WindowState     =   1
+   MousePointer    =   2
+   ScaleMode       =   1
+   MaxButton       =   0   'False
+   MinButton       =   0   'False
+   HasDC           =   0   'False
+   Visible         =   0   'False
+   Tag             =   "Tag47"
+   KeyPreview      =   -1  'True
+   HelpContextID   =   70051
+   LockControls    =   255
+   NegotiateMenus  =   0
+   WhatsThisButton =   -1  'True
+   WhatsThisHelp   =   -1  'True
+   ShowInTaskbar   =   0   'False
+   StartUpPosition =   2
+   OLEDropMode     =   1
+   PaletteMode     =   1
+   Moveable        =   0   'False
+   Begin VB.PictureBox PPictureBox
+      BackColor       =   &H001234BB&
+      ForeColor       =   &H001234BE&
+      Height          =   400
+      Left            =   120
+      Top             =   120
+      Width           =   450
+      Enabled         =   0   'False
+      Visible         =   0   'False
+      MousePointer    =   2
+      TabIndex        =   0
+      ScaleMode       =   3
+      DrawStyle       =   1
+      DrawWidth       =   2
+      FillStyle       =   0
+      FillColor       =   &H001234D9&
+      DrawMode        =   6
+      CausesValidation=   0   'False
+      AutoSize        =   -1  'True
+      BorderStyle     =   0
+      DragMode        =   1
+      TabStop         =   0   'False
+      Tag             =   "Tag146"
+      ClipControls    =   0   'False
+      HelpContextID   =   70149
+      ' (some properties could not be decoded)
+   End
+   Begin VB.TextBox PTextBox
+      BackColor       =   &H00123584&
+      ForeColor       =   &H00123585&
+      Height          =   420
+      Left            =   1120
+      Top             =   120
+      Width           =   460
+      Enabled         =   0   'False
+      Visible         =   0   'False
+      MousePointer    =   2
+      Text            =   "Tex311"
+      TabIndex        =   2
+      BorderStyle     =   0
+      MultiLine       =   -1  'True
+      ScrollBars      =   3
+      DragMode        =   1
+      TabStop         =   0   'False
+      Tag             =   "Tag333"
+      PasswordChar    =   "*"
+      HideSelection   =   0   'False
+      Alignment       =   1
+      MaxLength       =   20
+      HelpContextID   =   70338
+      IMEMode         =   3
+      ' (some properties could not be decoded)
+   End
+   Begin VB.Frame PFrame
+      Caption         =   "Cap401"
+      BackColor       =   &H001235E9&
+      Enabled         =   0   'False
+      DragMode        =   1
+      ClipControls    =   0   'False
+      Appearance      =   0
+      BorderStyle     =   0
+      BeginProperty Font
+         Name            =   "MS Sans Serif"
+         Size            =   8
+         Charset         =   0
+         Weight          =   400
+         Underline       =   0  'Underline
+         Italic          =   0  'Italic
+         Strikethrough   =   0  'Strikethrough
+      EndProperty
+      ForeColor       =   &H001235EA&
+      Height          =   430
+      Left            =   1620
+      Top             =   120
+      Width           =   465
+      Visible         =   0   'False
+      MousePointer    =   2
+      TabIndex        =   3
+      Tag             =   "Tag422"
+      HelpContextID   =   70425
+      WhatsThisHelpID =   70428
+      ToolTipText     =   "Too432"
+      OLEDropMode     =   1
+   End
+   Begin VB.CommandButton PCommandButton
+      Caption         =   "Cap501"
+      BackColor       =   &H0012364D&
+      Enabled         =   0   'False
+      Default         =   -1  'True
+      Cancel          =   -1  'True
+      DragMode        =   1
+      Appearance      =   0
+      CausesValidation=   0   'False
+      BeginProperty Font
+         Name            =   "MS Sans Serif"
+         Size            =   8
+         Charset         =   0
+         Weight          =   400
+         Underline       =   0  'Underline
+         Italic          =   0  'Italic
+         Strikethrough   =   0  'Strikethrough
+      EndProperty
+      Height          =   440
+      Left            =   2120
+      Top             =   120
+      Width           =   470
+      Visible         =   0   'False
+      MousePointer    =   2
+      TabIndex        =   4
+      TabStop         =   0   'False
+      Tag             =   "Tag525"
+      HelpContextID   =   70527
+      WhatsThisHelpID =   70530
+      ToolTipText     =   "Too537"
+      OLEDropMode     =   1
+      MaskColor       =   &H00123671&
+      UseMaskColor    =   -1  'True
+      Style           =   1
+   End
+   Begin VB.CheckBox PCheckBox
+      Caption         =   "Cap601"
+      BackColor       =   &H001236B1&
+      ForeColor       =   &H001236B2&
+      Height          =   450
+      Left            =   2620
+      Top             =   120
+      Width           =   475
+      Enabled         =   0   'False
+      Visible         =   0   'False
+      MousePointer    =   2
+      TabIndex        =   5
+      Value           =   5377
+      Caption         =   "" & Chr$(24) & "" & Chr$(6) & "" & vbNullChar & "T" & vbNullChar & "a" & vbNullChar & "g" & vbNullChar & "6" & vbNullChar & "2" & vbNullChar & "4" & vbNullChar & "" & Chr$(25) & "" & Chr$(1) & "" & Chr$(26) & "â" & Chr$(19) & "" & Chr$(1) & "" & vbNullChar & "" & Chr$(28) & ""
+      ForeColor       =   &H65654600&
+      ' (some properties could not be decoded)
+   End
+   Begin VB.OptionButton POptionButton
+      Caption         =   "Cap701"
+      BackColor       =   &H00123715&
+      Enabled         =   0   'False
+      DragMode        =   1
+      Alignment       =   1
+      Appearance      =   0
+      CausesValidation=   0   'False
+      BeginProperty Font
+         Name            =   "MS Sans Serif"
+         Size            =   8
+         Charset         =   0
+         Weight          =   400
+         Underline       =   0  'Underline
+         Italic          =   0  'Italic
+         Strikethrough   =   0  'Strikethrough
+      EndProperty
+      ForeColor       =   &H00123716&
+      Height          =   460
+      Left            =   120
+      Top             =   1020
+      Width           =   480
+      Visible         =   0   'False
+      MousePointer    =   2
+      TabIndex        =   6
+      Value           =   -1  'True
+      TabStop         =   0   'False
+      Tag             =   "Tag724"
+      HelpContextID   =   70726
+      WhatsThisHelpID =   70730
+      ToolTipText     =   "Too734"
+      Style           =   1
+      OLEDropMode     =   1
+      MaskColor       =   &H0012373A&
+      UseMaskColor    =   -1  'True
+   End
+   Begin VB.ComboBox PComboBox
+      BackColor       =   &H00123779&
+      Enabled         =   0   'False
+      DragMode        =   1
+      BeginProperty Font
+         Name            =   "MS Sans Serif"
+         Size            =   8
+         Charset         =   0
+         Weight          =   400
+         Underline       =   0  'Underline
+         Italic          =   0  'Italic
+         Strikethrough   =   0  'Strikethrough
+      EndProperty
+      Style           =   1
+      ForeColor       =   &H0012377A&
+      Height          =   470
+      Left            =   620
+      Top             =   1020
+      Width           =   485
+      Visible         =   0   'False
+      MousePointer    =   2
+      Text            =   "Tex812"
+      TabIndex        =   7
+      Sorted          =   -1  'True
+      TabStop         =   0   'False
+      Tag             =   "Tag831"
+      HelpContextID   =   70835
+      IMEMode         =   1
+      ' (some properties could not be decoded)
+   End
+   Begin VB.ListBox PListBox
+      BackColor       =   &H001237DC&
+      Enabled         =   0   'False
+      DragMode        =   1
+      Columns         =   2
+      Appearance      =   0
+      CausesValidation=   0   'False
+      BeginProperty Font
+         Name            =   "MS Sans Serif"
+         Size            =   8
+         Charset         =   0
+         Weight          =   400
+         Underline       =   0  'Underline
+         Italic          =   0  'Italic
+         Strikethrough   =   0  'Strikethrough
+      EndProperty
+      ForeColor       =   &H001237DD&
+      Height          =   480
+      Left            =   1120
+      Top             =   1020
+      Width           =   490
+      Visible         =   0   'False
+      MousePointer    =   2
+      TabIndex        =   8
+      Sorted          =   -1  'True
+      TabStop         =   0   'False
+      Tag             =   "Tag927"
+      MultiSelect     =   2
+      HelpContextID   =   70935
+      IMEMode         =   1
+      WhatsThisHelpID =   70943
+      IntegralHeight  =   0   'False
+      ToolTipText     =   "Too948"
+      OLEDragMode     =   1
+      OLEDropMode     =   1
+   End
+   Begin VB.HScrollBar PHScrollBar
+      Height          =   490
+      Left            =   1620
+      Top             =   1020
+      Width           =   495
+      Enabled         =   0   'False
+      Visible         =   0   'False
+      MousePointer    =   2
+      TabIndex        =   9
+      Min             =   5
+      Max             =   200
+      SmallChange     =   3
+      LargeChange     =   7
+      Value           =   9
+      DragMode        =   1
+      TabStop         =   0   'False
+      Tag             =   "Tag1019"
+      HelpContextID   =   71021
+      WhatsThisHelpID =   71023
+      CausesValidation=   0   'False
+   End
+   Begin VB.VScrollBar PVScrollBar
+      Height          =   500
+      Left            =   2120
+      Top             =   1020
+      Width           =   500
+      Enabled         =   0   'False
+      Visible         =   0   'False
+      MousePointer    =   2
+      TabIndex        =   10
+      Min             =   6
+      Max             =   300
+      SmallChange     =   4
+      LargeChange     =   8
+      Value           =   10
+      DragMode        =   1
+      TabStop         =   0   'False
+      Tag             =   "Tag1119"
+      HelpContextID   =   71121
+      WhatsThisHelpID =   71123
+      CausesValidation=   0   'False
+   End
+   Begin VB.Timer PTimer
+      Enabled         =   0   'False
+      Interval        =   250
+      Tag             =   "Tag1205"
+      Left            =   640
+      Top             =   520
+   End
+   Begin VB.DriveListBox PDriveListBox
+      BackColor       =   &H0012396A&
+      Enabled         =   0   'False
+      DragMode        =   1
+      Appearance      =   0
+      CausesValidation=   0   'False
+      BeginProperty Font
+         Name            =   "MS Sans Serif"
+         Size            =   8
+         Charset         =   0
+         Weight          =   400
+         Underline       =   0  'Underline
+         Italic          =   0  'Italic
+         Strikethrough   =   0  'Strikethrough
+      EndProperty
+      ForeColor       =   &H0012396B&
+      Height          =   520
+      Left            =   120
+      Top             =   1920
+      Width           =   510
+      Visible         =   0   'False
+      MousePointer    =   2
+      TabIndex        =   11
+      TabStop         =   0   'False
+      Tag             =   "Tag1317"
+      HelpContextID   =   71318
+      WhatsThisHelpID =   71320
+      ToolTipText     =   "Too1322"
+      OLEDropMode     =   1
+   End
+   Begin VB.DirListBox PDirListBox
+      BackColor       =   &H001239CE&
+      ForeColor       =   &H001239CF&
+      Height          =   530
+      Left            =   620
+      Top             =   1920
+      Width           =   515
+      Enabled         =   0   'False
+      Visible         =   0   'False
+      MousePointer    =   2
+      TabIndex        =   12
+      DragMode        =   1
+      TabStop         =   0   'False
+      Tag             =   "Tag1417"
+      HelpContextID   =   71418
+      ' (some properties could not be decoded)
+   End
+   Begin VB.FileListBox PFileListBox
+      BackColor       =   &H00123A32&
+      Enabled         =   0   'False
+      Archive         =   0   'False
+      DragMode        =   1
+      Appearance      =   0
+      CausesValidation=   0   'False
+      BeginProperty Font
+         Name            =   "MS Sans Serif"
+         Size            =   8
+         Charset         =   0
+         Weight          =   400
+         Underline       =   0  'Underline
+         Italic          =   0  'Italic
+         Strikethrough   =   0  'Strikethrough
+      EndProperty
+      ForeColor       =   &H00123A33&
+      Height          =   420
+      Left            =   1120
+      Top             =   1920
+      Width           =   520
+      Visible         =   0   'False
+      MousePointer    =   2
+      TabIndex        =   13
+      Pattern         =   "*.txt"
+      Normal          =   0   'False
+      ReadOnly        =   0   'False
+      Hidden          =   -1  'True
+      System          =   -1  'True
+      TabStop         =   0   'False
+      Tag             =   "Tag1524"
+      HelpContextID   =   71525
+      MultiSelect     =   2
+      WhatsThisHelpID =   71528
+      ToolTipText     =   "Too1530"
+      OLEDragMode     =   1
+      OLEDropMode     =   1
+   End
+   Begin VB.Data Feed
+      Height          =   580
+      Left            =   120
+      Top             =   2820
+      Width           =   540
+      Enabled         =   0   'False
+      Visible         =   0   'False
+      MousePointer    =   2
+      Tag             =   "Tag1916"
+      Connect         =   "dBASE III;"
+      DatabaseName    =   "C:\db"
+      Exclusive       =   -1  'True
+      ReadOnly        =   -1  'True
+      RecordSource    =   "T"
+      Caption         =   "Cap1925"
+      Options         =   4
+      ' (some properties could not be decoded)
+   End
+   Begin VB.PictureBox PUser
+      AutoRedraw      =   -1  'True
+      BeginProperty Font
+         Name            =   "MS Sans Serif"
+         Size            =   8
+         Charset         =   0
+         Weight          =   400
+         Underline       =   0  'Underline
+         Italic          =   0  'Italic
+         Strikethrough   =   0  'Strikethrough
+      EndProperty
+      Height          =   600
+      Left            =   10620
+      Top             =   7000
+      Width           =   600
+      TabIndex        =   15
+      ScaleMode       =   0
+   End
+   Begin VB.PictureBox PFlags
+      AutoRedraw      =   -1  'True
+      BeginProperty Font
+         Name            =   "MS Sans Serif"
+         Size            =   8
+         Charset         =   0
+         Weight          =   400
+         Underline       =   0  'Underline
+         Italic          =   0  'Italic
+         Strikethrough   =   0  'Strikethrough
+      EndProperty
+      Height          =   600
+      Left            =   11320
+      Top             =   7000
+      Width           =   600
+      TabIndex        =   16
+      ScaleMode       =   3
+      FontTransparent =   0   'False
+   End
+   Begin VB.Label PLabel
+      Caption         =   "Cap201"
+      BackColor       =   &H00123521&
+      ForeColor       =   &H00123522&
+      Height          =   410
+      Left            =   620
+      Top             =   120
+      Width           =   455
+      Enabled         =   0   'False
+      Visible         =   0   'False
+      MousePointer    =   2
+      TabIndex        =   1
+      BorderStyle     =   1
+      Alignment       =   1
+      AutoSize        =   -1  'True
+      DragMode        =   1
+      Tag             =   "Tag229"
+      WordWrap        =   -1  'True
+      BackStyle       =   0
+      ' (some properties could not be decoded)
+   End
+   Begin VB.Shape PShape
+      BackColor       =   &H00123A98&
+      BorderColor     =   &H00123A99&
+      Height          =   550
+      Left            =   1620
+      Top             =   1920
+      Width           =   525
+      Visible         =   0   'False
+      Tag             =   "Tag1610"
+      Shape           =   3
+      DrawMode        =   6
+      BorderStyle     =   2
+      BorderWidth     =   2
+      FillColor       =   &H00123AA5&
+      BackStyle       =   1
+      FillStyle       =   0
+   End
+   Begin VB.Line PLine
+      BorderColor     =   &H00123AFC&
+      X1              =   100
+      Y1              =   300
+      X2              =   2000
+      Y2              =   900
+      Visible         =   0   'False
+      Tag             =   "Tag1709"
+      DrawMode        =   6
+      BorderStyle     =   2
+      BorderWidth     =   3
+   End
+   Begin VB.Image PImage
+      Height          =   570
+      Left            =   2620
+      Top             =   1920
+      Width           =   535
+      Enabled         =   0   'False
+      Visible         =   0   'False
+      MousePointer    =   2
+      Stretch         =   -1  'True
+      DragMode        =   1
+      Tag             =   "Tag1814"
+      BorderStyle     =   1
+      ' (some properties could not be decoded)
+   End
+   Begin VB.OLE POLE
+      BackColor       =   &H00123C28&
+      Height          =   590
+      Left            =   620
+      Top             =   2820
+      Width           =   545
+      Visible         =   0   'False
+      DragMode        =   1
+      Tag             =   "Tag2011"
+      BorderStyle     =   0
+      Enabled         =   0   'False
+      TabStop         =   0   'False
+      TabIndex        =   14
+      MousePointer    =   2
+      UpdateOptions   =   1
+      SizeMode        =   1
+      AutoActivate    =   0
+      AutoVerbMenu    =   0   'False
+      OLETypeAllowed  =   0
+      MiscFlags       =   96
+      ' (some properties could not be decoded)
+   End
+   Begin VB.Menu PMenu
+      Caption         =   "PMenu"
+      Begin VB.Menu PItem
+         Visible         =   0   'False
+         Caption         =   "Cap2103"
+         Checked         =   -1  'True
+         Enabled         =   0   'False
+         Shortcut        =   1
+         Tag             =   "Tag2110"
+         WindowList      =   -1  'True
+         HelpContextID   =   72112
+         ' (some properties could not be decoded)
+      End
+      Begin VB.Menu PSub
+         Caption         =   "PSub"
+         Begin VB.Menu PDeep1
+            Caption         =   "PDeep1"
+         End
+         Begin VB.Menu PDeep2
+            Caption         =   "PDeep2"
+         End
+      End
+      Begin VB.Menu PLast
+         Caption         =   "PLast"
+      End
+   End
+   Begin VB.Menu PTop2
+      Caption         =   "PTop2"
+      Begin VB.Menu PC1
+         Caption         =   "PC1"
+      End
+   End
+   Begin VB.Menu PTop3
+      Caption         =   "PTop3"
+   End
+End
+Attribute VB_GlobalNameSpace = False
+Attribute VB_Creatable = False
+Attribute VB_PredeclaredId = True
+Attribute VB_Exposed = False
+Attribute VB_Name = "Props"
+' Recovered for static review. Signatures, types and behavior require validation.

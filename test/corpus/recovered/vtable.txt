@@ -1,0 +1,66 @@
+==> Program.bas
+Attribute VB_Name = "Program"
+' Recovered for static review. Signatures, types and behavior require validation.
+' Unverified signature: Private Declare Function MulDiv Lib "kernel32" (...)
+' Unverified signature: Private Declare Function GetTickCount Lib "kernel32" (...)
+' In the calls ByVal marks a value. An argument without it passes an address (ByRef).
+
+' 0x00401594
+Public Sub Main() ' types inferred from the code
+    Dim var_88 As Object ' class not recorded
+    Dim var_90 As Double
+    If var_88 Is Nothing Then
+        Exit Sub
+    End If
+    var_90 = Proc_0_13_40174C(var_88) + Proc_0_14_4015F8
+End Sub
+
+' 0x004015F8
+Public Function Proc_0_14_4015F8() As Double ' types inferred from the code
+    Dim var_94 As Double
+    Dim var_98 As String
+    Dim var_A8 As Variant
+    Dim var_AC As Object ' class not recorded
+    var_94 = GetTickCount + GetTickCount + GetTickCount + GetTickCount + GetTickCount
+    var_94 = CDbl(var_94 + GetTickCount) + GetTickCount
+    If GetTickCount Then
+        var_94 = var_94 + 1
+    End If
+    var_98 = GetTickCount
+    var_A8 = GetTickCount
+    Set var_AC = GetTickCount
+    GetTickCount
+    var_94 = var_94 + MulDiv(ByVal 2, ByVal 3, ByVal 4)
+    Proc_0_14_4015F8 = var_94 + Len(var_98) + var_A8
+End Function
+
+' 0x0040174C
+Public Function Proc_0_13_40174C(ByVal arg_C As Object) As Double ' types inferred from the code; arg_C: Object, class not recorded
+    Dim var_98 As Double
+    Dim var_9C As String
+    Dim var_AC As Variant
+    Dim var_B0 As IUnknown ' or Object
+    Dim var_B4 As Object ' class not recorded
+    Dim var_BC As Double
+    var_98 = arg_C.Method_C + arg_C.Method_10 + arg_C.Method_14
+    arg_C.Method_20 var_BC
+    var_98 = CDbl(CCur(var_98 + arg_C.Method_18 + arg_C.Method_1C) + var_BC) + arg_C.Method_24
+    var_9C = arg_C.Method_28
+    If arg_C.Method_2C Then
+        var_98 = var_98 + 1
+    End If
+    var_AC = arg_C.Method_30
+    Set var_B0 = arg_C.Method_34
+    Set var_B4 = arg_C.Method_38
+    arg_C.Method_3C 1, 2.5, var_9C
+    var_98 = var_98 + arg_C.Method_40(1, 2, 3.5, 4.5) + arg_C.Method_44(7)
+    var_BC = var_B4.Method_38.Method_1C
+    var_98 = var_98 + var_BC
+    Proc_0_13_40174C = var_98 + Len(var_9C) + var_AC
+End Function
+
+==> Project.vbp
+Type=Exe
+Module=Program; Program.bas
+Name="Vtable"
+Startup="Sub Main"

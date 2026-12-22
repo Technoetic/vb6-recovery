@@ -1,0 +1,263 @@
+diff --git a/src/core/analysis/analysis.ts b/src/core/analysis/analysis.ts
+index b92ae36..9a77cc2 100644
+--- a/src/core/analysis/analysis.ts
++++ b/src/core/analysis/analysis.ts
+@@ -422,7 +422,31 @@ function nameGlobals(an: Analysis) {
+ // --- Per function disassembly & CFG ---------------------------------------------------
+ 
+ export interface Block { start: number; end: number; insns: Insn[]; succ: number[]; kind: 'normal' | 'cleanup' | 'handler' }
+-export interface FuncCode { func: Func; insns: Insn[]; blocks: Block[]; byVA: Map<number, Insn>; unreached: { start: number; end: number }[] }
++export interface FuncCode { func: Func; insns: Insn[]; blocks: Block[]; byVA: Map<number, Insn>; unreached: { start: number; end: number }[]; record?: ErrorRecord }
++
++/** The record a procedure stores in its frame when it needs cleanup or error handling. */
++export interface ErrorRecord { va: number; flags: number; cleanup: number[]; handlers: { number: number; va: number }[]; resume: number[] }
++
++function errorRecord(img: Image, d: number, slot: number, inF: (a: number) => boolean): ErrorRecord | undefined {
++  if (!img.isMapped(d) || !img.isMapped(d + 7) || inF(d) || img.u16(d + 2) !== slot) return undefined;
++  const flags = img.u16(d);
++  const at = (bit: number, off: number) => flags & bit && img.isMapped(d + off + 3) ? img.u32(d + off) : 0;
++  const table = (bit: number, off: number, step: number) => {
++    const t = at(bit, off);
++    const n = t && img.isMapped(t + 3) ? img.u32(t) : 0;
++    const out: number[] = [];
++    if (n > 0xffff) return out;
++    for (let k = 0; k < n; k++) { const p = t + 4 + k * step; if (!img.isMapped(p + step - 1)) return []; out.push(p); }
++    return out;
++  };
++  const rec: ErrorRecord = {
++    va: d, flags,
++    cleanup: [at(1, 4), at(2, 8), at(12, 12)].filter(inF),
++    handlers: table(0x10, 0x10, 8).map(p => ({ number: img.u32(p) | 0, va: img.u32(p + 4) })),
++    resume: table(0x20, 0x14, 4).map(p => img.u32(p)),
++  };
++  return rec.handlers.every(h => inF(h.va)) && rec.resume.every(inF) ? rec : undefined;
++}
+ 
+ export function disassembleFunction(an: Analysis, f: Func): FuncCode {
+   const img = an.img;
+@@ -433,6 +457,7 @@ export function disassembleFunction(an: Analysis, f: Func): FuncCode {
+   const leaders = new Set<number>([f.va]);
+   const extraSucc = new Map<number, number[]>(); // jmp va -> extra successors (funclet return)
+   const seen = new Set<number>();
++  let record: ErrorRecord | undefined;
+   // SEH descriptor addresses (error handler / resume labels) from "mov [ebp-0x14|0x10], imm"
+   const visit = (start: number) => {
+     let va = start;
+@@ -441,8 +466,12 @@ export function disassembleFunction(an: Analysis, f: Func): FuncCode {
+       const i = decode(img.bytes, off0 + (va - f.va), va);
+       byVA.set(va, i);
+       if (i.bad) break;
++      if (!record && i.mn === 'mov' && i.ops[0]?.t === 'm' && i.ops[0].base === 'ebp' && !i.ops[0].idx && [-4, -8, -0x10, -0x14].includes(i.ops[0].disp ?? 0) && i.ops[1]?.t === 'i') {
++        record = errorRecord(img, i.ops[1].v!, -i.ops[0].disp!, inF);
++        for (const p of record ? [...record.cleanup, ...record.handlers.map(h => h.va), ...record.resume] : []) if (!leaders.has(p)) { leaders.add(p); seeds.push(p); }
++      }
+       // VB SEH descriptor: mov dword ptr [ebp - 0x14 / -0x10], imm32
+-      if (i.mn === 'mov' && i.ops[0]?.t === 'm' && i.ops[0].base === 'ebp' && (i.ops[0].disp === -0x14 || i.ops[0].disp === -0x10) && i.ops[1]?.t === 'i') {
++      if (!record && i.mn === 'mov' && i.ops[0]?.t === 'm' && i.ops[0].base === 'ebp' && (i.ops[0].disp === -0x14 || i.ops[0].disp === -0x10) && i.ops[1]?.t === 'i') {
+         const d = i.ops[1].v!;
+         if (img.isMapped(d) && !inF(d)) {
+           for (let k = 0; k < 16; k++) {
+@@ -515,7 +544,7 @@ export function disassembleFunction(an: Analysis, f: Func): FuncCode {
+   let p = f.va;
+   for (const i of insns) { if (i.va > p) unreached.push({ start: p, end: i.va }); p = Math.max(p, i.va + i.len); }
+   if (p < f.end) unreached.push({ start: p, end: f.end });
+-  return { func: f, insns, blocks, byVA, unreached };
++  return { func: f, insns, blocks, byVA, unreached, record };
+ }
+ 
+ /** Name for an address (used by the formatter and decompiler). */
+diff --git a/src/core/decompiler/native.ts b/src/core/decompiler/native.ts
+index 87a17bb..63f31cb 100644
+--- a/src/core/decompiler/native.ts
++++ b/src/core/decompiler/native.ts
+@@ -47,6 +47,7 @@ interface State {
+   fpu: E[];
+   flags: Flags;
+   pushes: number[]; // offsets of pending pushes (for arity fallback)
++  fcmp?: Flags; // last floating-point comparison, read back through the status word
+ }
+ 
+ const REG32: Record<string, string> = {
+@@ -92,6 +93,7 @@ export function hasHiddenRet(an: Analysis, f: Func): boolean {
+   return res;
+ }
+ 
++const STATUS: E = RAW('@status'); // ax after fnstsw
+ /** Marker for frame slots cleared by the prologue (variables, not literal temps). */
+ const ZERO_INIT: E = C(0);
+ 
+@@ -226,6 +228,10 @@ export class NativeDecompiler {
+     return this._regImports;
+   }
+ 
++  /** Locals addressed through esp: the stack pointer has to be followed from block to block. */
++  espFrame = false;
++  ebpFrame = true;
++
+   /** Remove error-check edges and cleanup funclets from the CFG. */
+   private simplifyCFG() {
+     const noiseBlock = new Set<number>();
+@@ -258,7 +264,7 @@ export class NativeDecompiler {
+       if (calls) return true;
+       // "push off; jmp check" blocks
+       const last = b.insns[b.insns.length - 1];
+-      if (last.mn === 'jmp' && last.ops[0].t === 'j') { const t = this.blocks.get(last.ops[0].v!); return !!t && t !== b && isNoiseNoRec(t); }
++      if (last.mn === 'jmp' && last.ops[0].t === 'j') { if (NOISE_FUNCS.test(this.an.thunks.get(last.ops[0].v!) ?? '')) return true; const t = this.blocks.get(last.ops[0].v!); return !!t && t !== b && isNoiseNoRec(t); }
+       return false;
+     };
+     const isNoiseNoRec = (b: Block) => b.insns.some(i => i.mn === 'call' && NOISE_FUNCS.test(this.callName(i, { regs: {}, esp: 0, slots: new Map(), fpu: [], flags: { k: 'none' }, pushes: [] }) ?? '')) &&
+@@ -281,6 +287,19 @@ export class NativeDecompiler {
+       }
+       this.succ.set(b.start, s);
+     }
++    // cmp [g], 0 / jne L / fdiv x / jmp J / L: call _adj_fdiv / J: one division, written
++    // twice for the processors that got it wrong
++    for (const b of this.fc.blocks) {
++      const last = b.insns[b.insns.length - 1], s = this.succ.get(b.start) ?? [];
++      if (last.mn !== 'jne' || s.length !== 2 || b.insns[b.insns.length - 2]?.mn !== 'cmp') continue;
++      const fall = this.blocks.get(last.va + last.len), alt = this.blocks.get(last.ops[0].v!);
++      if (!fall || !alt || !/^fi?div/.test(fall.insns[0].mn) || fall.insns.length > 2) continue;
++      if (!alt.insns.some(i => i.mn === 'call' && /^_adj_fdiv/.test(this.callName(i, this.initialState()) ?? ''))) continue;
++      const j1 = this.succ.get(fall.start) ?? [], j2 = this.succ.get(alt.start) ?? [];
++      if (j1.length !== 1 || j2.length !== 1 || j1[0] !== j2[0]) continue;
++      this.succ.set(b.start, [fall.start]);
++      noiseBlock.add(alt.start);
++    }
+     this.noise = noiseBlock;
+   }
+   noise = new Set<number>();
+@@ -315,7 +334,7 @@ export class NativeDecompiler {
+         const full = REG32[r];
+         if (!full) return RAW(r);
+         if (full === 'esp') return { k: 'sp', o: st.esp };
+-        if (full === 'ebp') return { k: 'sp', o: -4 };
++        if (full === 'ebp' && this.ebpFrame) return { k: 'sp', o: -4 };
+         const v = st.regs[full];
+         if (!v) return { k: 'reg', r: full };
+         if (r === 'ah' || r === 'bh' || r === 'ch' || r === 'dh') return { k: 'b', op: '\\', l: v, r: C(256) };
+@@ -335,7 +354,7 @@ export class NativeDecompiler {
+     let base: E | undefined;
+     if (op.base) {
+       const full = REG32[op.base];
+-      if (full === 'ebp') base = { k: 'sp', o: -4 };
++      if (full === 'ebp' && this.ebpFrame) base = { k: 'sp', o: -4 };
+       else if (full === 'esp') base = { k: 'sp', o: st.esp };
+       else base = st.regs[full] ?? { k: 'reg', r: full };
+     }
+@@ -650,7 +669,7 @@ export class NativeDecompiler {
+   private writeReg(st: State, r: string, v: E) {
+     const full = REG32[r];
+     if (!full) return;
+-    if (full === 'esp' || full === 'ebp') return;
++    if (full === 'esp' || (full === 'ebp' && this.ebpFrame)) return;
+     st.regs[full] = v;
+   }
+ 
+@@ -676,7 +695,7 @@ export class NativeDecompiler {
+         const v = this.val(ops[1], st);
+         if (ops[0].t === 'r') {
+           if (REG32[ops[0].r!] === 'esp') { const s = unref(v); if (s.k === 'sp') st.esp = s.o; return; }
+-          if (REG32[ops[0].r!] === 'ebp') return;
++          if (REG32[ops[0].r!] === 'ebp' && this.ebpFrame) return;
+           this.writeReg(st, ops[0].r!, v);
+         } else if (ops[0].t === 'm') {
+           this.store(this.addrOf(ops[0], st), v, st, i.va, { sz: ops[0].sz });
+@@ -781,7 +800,13 @@ export class NativeDecompiler {
+         return;
+       }
+       case 'cmp': st.flags = { k: 'cmp', a: this.val(ops[0], st), b: this.val(ops[1], st) }; return;
+-      case 'test': st.flags = { k: 'test', a: this.val(ops[0], st), b: this.val(ops[1], st), sz: ops[0].sz }; return;
++      case 'test':
++        if (unref(st.regs.eax ?? C(0)) === STATUS && ops[0].t === 'r' && REG32[ops[0].r!] === 'eax' && ops[1].t === 'i') {
++          // test ah, mask reads the last comparison; test al, 0Dh is the exception check
++          st.flags = ops[0].r === 'ah' && st.fcmp ? { ...st.fcmp, fmask: ops[1].v } : { k: 'none' };
++          return;
++        }
++        st.flags = { k: 'test', a: this.val(ops[0], st), b: this.val(ops[1], st), sz: ops[0].sz }; return;
+       case 'xchg': {
+         const a = this.val(ops[0], st), c = this.val(ops[1], st);
+         if (ops[0].t === 'r') this.writeReg(st, ops[0].r!, c);
+@@ -803,7 +828,7 @@ export class NativeDecompiler {
+         return;
+       }
+       case 'jmp': case 'nop': case 'wait': case 'fnclex': case 'leave': case 'int3': return;
+-      case 'sahf': st.flags = { ...st.flags, sahf: true }; return;
++      case 'sahf': st.flags = st.fcmp && unref(st.regs.eax ?? C(0)) === STATUS ? { ...st.fcmp, sahf: true } : { ...st.flags, sahf: true }; return;
+       case 'stosd': case 'stosb': case 'stosw': return;
+       case 'idiv': case 'div': {
+         const d = this.val(ops[0], st);
+@@ -878,11 +903,12 @@ export class NativeDecompiler {
+         const a = top();
+         const b = ops.length && ops[ops.length - 1].t === 'm' ? mem(ops[ops.length - 1], mn.startsWith('fi')) : (st.fpu[ops.length ? Number(ops[ops.length - 1].r![3]) : 1] ?? RAW('st1'));
+         st.flags = { k: 'fcmp', a, b, sahf: mn.endsWith('i') || mn.endsWith('ip') };
++        st.fcmp = { k: 'fcmp', a, b };
+         if (mn.endsWith('pp')) { st.fpu.shift(); st.fpu.shift(); } else if (mn.endsWith('p')) st.fpu.shift();
+         return;
+       }
+-      case 'ftst': st.flags = { k: 'fcmp', a: top(), b: { k: 'f', v: 0 } }; return;
+-      case 'fnstsw': case 'fstsw': return; // status word -> ax: flags stay in fcmp form
++      case 'ftst': st.flags = st.fcmp = { k: 'fcmp', a: top(), b: { k: 'f', v: 0 } }; return;
++      case 'fnstsw': case 'fstsw': if (ops[0]?.t !== 'm') st.regs.eax = STATUS; return;
+       case 'fnstcw': case 'fldcw': case 'fwait': case 'fnclex': case 'fninit': case 'ffree': return;
+       default:
+         st.fpu[0] = RAW(`${mn}(...)`);
+@@ -926,6 +952,12 @@ export class NativeDecompiler {
+         if (m === 0x41) return B(z ? '>' : '<=', f.a!, f.b!);
+         if (m === 0x40) return B(z ? '<>' : '=', f.a!, f.b!);
+         if (m === 0x01 || m === 0x05) return B(z ? '>=' : '<', f.a!, f.b!);
++        const p = cc === 'p' || cc === 'pe', np = cc === 'np' || cc === 'po';
++        if (p || np) {
++          if (m === 0x41) return B(p ? '>' : '<=', f.a!, f.b!);
++          if (m === 0x44) return B(p ? '<>' : '=', f.a!, f.b!);
++          if (m === 0x05) return B(p ? '>=' : '<', f.a!, f.b!);
++        }
+         if (m === 0x44) return B(z ? '=' : '<>', f.a!, f.b!);
+       }
+     }
+@@ -1255,12 +1287,13 @@ export class NativeDecompiler {
+         const b = this.blocks.get(start)!;
+         if (this.noise.has(start)) continue;
+         let st = this.initialState();
+-        st.esp = start === this.f.va ? 0 : this.localsBottom;
+         const preds = this.predsOf(start);
++        const known = this.espFrame ? preds.find(p => exitFull.has(p)) : undefined;
++        st.esp = start === this.f.va ? 0 : known !== undefined ? exitFull.get(known)!.esp : this.localsBottom;
+         const chainPred = preds.length === 1 && (this.succ.get(preds[0]) ?? []).length === 1 && exitFull.has(preds[0]) ? preds[0] : undefined;
+         if (chainPred !== undefined) {
+           const ps = exitFull.get(chainPred)!;
+-          st = { regs: { ...ps.regs }, esp: ps.esp, slots: new Map(ps.slots), fpu: [...ps.fpu], flags: { ...ps.flags }, pushes: [...ps.pushes] };
++          st = { regs: { ...ps.regs }, fcmp: ps.fcmp, esp: ps.esp, slots: new Map(ps.slots), fpu: [...ps.fpu], flags: { ...ps.flags }, pushes: [...ps.pushes] };
+         } else {
+           const lookup = new Map([...exitRegs, ...newExit]);
+           st.regs = this.entryRegs(start, lookup, liveIn, final, regVarNeeded);
+@@ -1363,7 +1396,7 @@ export class NativeDecompiler {
+     const out: Record<string, E | undefined> = {};
+     if (!preds.length) return out;
+     const live = liveIn.get(b) ?? new Set<string>();
+-    for (const r of ['eax', 'ebx', 'ecx', 'edx', 'esi', 'edi']) {
++    for (const r of ['eax', 'ebx', 'ecx', 'edx', 'esi', 'edi', ...(this.ebpFrame ? [] : ['ebp'])]) {
+       const vals = preds.map(p => exits.get(p)?.[r]);
+       const props = vals.map(v => (v ? this.propagatable(v) : undefined));
+       // a register equal (in some predecessor) to the current content of the variable it aliases elsewhere
+@@ -1392,7 +1425,7 @@ export class NativeDecompiler {
+ 
+   /** Backward liveness of the general purpose registers. */
+   private liveness(order: number[]): Map<number, Set<string>> {
+-    const GP = new Set(['eax', 'ebx', 'ecx', 'edx', 'esi', 'edi']);
++    const GP = new Set(['eax', 'ebx', 'ecx', 'edx', 'esi', 'edi', ...(this.ebpFrame ? [] : ['ebp'])]);
+     const useDef = new Map<number, { use: Set<string>; def: Set<string> }>();
+     for (const start of order) {
+       const b = this.blocks.get(start)!;
+@@ -1459,6 +1492,12 @@ export class NativeDecompiler {
+         if (i.mn === 'push' && i.ops[0].t === 'r' && i.ops[0].r === 'edi') { /* end of callee-saved pushes */ }
+       }
+     }
++    if (entry) {
++      const saved = entry.insns.some(i => i.mn === 'mov' && i.ops[0].t === 'm' && i.ops[0].base === 'ebp' && i.ops[1].t === 'r' && i.ops[1].r === 'esp');
++      const frame = entry.insns.some(i => i.mn === 'mov' && i.ops[0].t === 'r' && i.ops[0].r === 'ebp' && i.ops[1].t === 'r' && i.ops[1].r === 'esp');
++      this.espFrame = !saved && (!frame || entry.insns.some(i => i.mn === 'and' && i.ops[0].r === 'esp'));
++      this.ebpFrame = frame;
++    }
+     // locals live above the deepest point reached by the prologue (minus saved regs)
+     this.localsBottom = esp;
+     if (entry) {
