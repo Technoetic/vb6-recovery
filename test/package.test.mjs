@@ -180,6 +180,9 @@ syncBuiltinESMExports();
       ['THIRD_PARTY.md','/tree/v'+version+'/','/tree/v9.9.9/',/tree\/v9\.9\.9.* does not name v/],
       ['package.json','"devDependencies": {','"dependencies": {"other": "1.0.0"},\n  "devDependencies": {',/AssertionError[^]*other/],
       ['README.md','](docs/format.md)','](docs/formats.md)',/Missing local link docs\/formats\.md/],
+      ['README.md','srcset="docs/art/example-recovery-dark.svg"','srcset="docs/art/missing-dark.svg"',/Missing local link docs\/art\/missing-dark\.svg/],
+      ['docs/art/accuracy-v02.svg','>97.9%</text>','>99.9%</text>',/docs\/art\/accuracy-v02\.svg: missing pcode v0\.2\.0 97\.9%/],
+      ['docs/art/review-filters-v2.svg','>28</text>','>27</text>',/docs\/art\/review-filters-v2\.svg: missing total 28/],
     ]) {
       const at=path.join(dir,file), text=fs.readFileSync(at,'utf8'), wrong=text.replace(from,to);
       assert.notEqual(wrong,text,file);

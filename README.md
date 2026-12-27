@@ -150,7 +150,7 @@ End Function
 <!-- md-viz:start:accuracy-chart -->
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/art/accuracy-v02-dark.svg">
-  <img src="docs/art/accuracy-v02.svg" width="640" alt="v0.2.0에서 원본 일치율이 92~98%로 오르고 미표식 오류가 급감. 원본과 같은 문장 비율 (높을수록 좋음), P-Code: v0.1.0 43%, v0.2.0 97.9%; 원본과 같은 문장 비율 (높을수록 좋음), 네이티브: v0.1.0 21.2%, v0.2.0 92.5%; 표식 없이 다른 줄 · 추가 줄 포함 (낮을수록 좋음), P-Code: v0.1.0 1,487줄, v0.2.0 4줄; 표식 없이 다른 줄 · 추가 줄 포함 (낮을수록 좋음), 네이티브: v0.1.0 474줄, v0.2.0 36줄">
+  <img src="docs/art/accuracy-v02.svg" width="640" alt="v0.2.0에서 원본 일치율이 92~98%로 오르고 미표식 오류가 급감. 원본과 같은 문장 비율 (높을수록 좋음), P-Code: v0.1.0 43.0%, v0.2.0 97.9%; 원본과 같은 문장 비율 (높을수록 좋음), 네이티브: v0.1.0 21.2%, v0.2.0 92.5%; 표식 없이 다른 줄 · 추가 줄 포함 (낮을수록 좋음), P-Code: v0.1.0 1,487줄, v0.2.0 4줄; 표식 없이 다른 줄 · 추가 줄 포함 (낮을수록 좋음), 네이티브: v0.1.0 474줄, v0.2.0 36줄">
 </picture>
 <!-- md-viz:end:accuracy-chart -->
 
@@ -219,7 +219,7 @@ End Function
 ### 확인한 수정을 다시 적용하기
 
 ```mermaid
-flowchart LR
+flowchart TD
     A["1차 결과 폴더"] --> B["소스와 근거 확인"]
     B --> C["edits.json 작성<br>입력·엔진·주소·원래 줄의 해시"]
     C --> D["--edits로 새 폴더에 복원"]
@@ -262,7 +262,7 @@ agy plugin install .
 ## 자주 쓰는 옵션
 
 <details>
-<summary>자주 쓰는 옵션 8개 보기 (--encoding, --edits, --strict 등)</summary>
+<summary>자주 쓰는 옵션 9개 보기 (--encoding, --edits, --strict 등)</summary>
 
 | 옵션 | 쓰는 경우 |
 |---|---|
