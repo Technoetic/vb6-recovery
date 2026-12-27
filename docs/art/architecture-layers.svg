@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="391" viewBox="0 0 640 391" role="img" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif">
+<!-- md-viz layers light -->
+<title>네이티브와 P-Code 모두 같은 오프라인 근거 파이프라인을 거칩니다</title>
+<desc>네이티브와 P-Code 모두 같은 오프라인 근거 파이프라인을 거칩니다. VB5/6 파일: .exe · .dll · .ocx; 형식 라이브러리: 선택 · --type-lib; 네이티브 엔진: VBLens v1.1.0, → 검토 소스, → 근거 CSV; P-Code 해석기: pcode*.mjs, → 검토 소스, → 근거 CSV; 검토 · 검증기: 표식 29 · 필터 28, → 검토 화면; 검토 소스: review-utf8/; 근거 CSV: evidence/ 36개; 검토 화면: index.html · 해시</desc>
+<rect x="0.75" y="0.75" width="638.5" height="389.5" rx="12" fill="#ffffff"/>
+<rect x="20" y="16" width="293" height="72" fill="#f6f8fa" rx="10" stroke="#d1d9e0" stroke-width="1.5" stroke-dasharray="7 5"/>
+<text x="166.5" y="45.6" font-size="20" fill="#1f2328" text-anchor="middle" font-weight="600">VB5/6 파일</text>
+<text x="166.5" y="69.64" font-size="18" fill="#59636e" text-anchor="middle">.exe · .dll · .ocx</text>
+<rect x="327" y="16" width="293" height="72" fill="#f6f8fa" rx="10" stroke="#d1d9e0" stroke-width="1.5" stroke-dasharray="7 5"/>
+<text x="473.5" y="45.6" font-size="20" fill="#1f2328" text-anchor="middle" font-weight="600">형식 라이브러리</text>
+<text x="473.5" y="69.64" font-size="18" fill="#59636e" text-anchor="middle">선택 · --type-lib</text>
+<path d="M166.5 91L166.5 116" fill="none" stroke="#59636e" stroke-width="2" stroke-linejoin="round"/><path d="M160.5 110H172.5L166.5 118Z" fill="#59636e"/>
+<path d="M473.5 91L473.5 116" fill="none" stroke="#59636e" stroke-width="2" stroke-linejoin="round"/><path d="M467.5 110H479.5L473.5 118Z" fill="#59636e"/>
+<rect x="20" y="122" width="600" height="127" fill="#ddf4ff" rx="12" stroke="#0969da" stroke-width="1.5"/>
+<text x="320" y="151.6" font-size="20" fill="#1f2328" text-anchor="middle" font-weight="600">VB6 Recovery (오프라인 정적 해석)</text>
+<rect x="34" y="163" width="181.33" height="72" fill="#ffffff" rx="10" stroke="#d1d9e0" stroke-width="1.5"/>
+<text x="124.67" y="192.6" font-size="20" fill="#1f2328" text-anchor="middle" font-weight="600">네이티브 엔진</text>
+<text x="124.67" y="216.64" font-size="18" fill="#59636e" text-anchor="middle">VBLens v1.1.0</text>
+<rect x="229.33" y="163" width="181.33" height="72" fill="#ffffff" rx="10" stroke="#d1d9e0" stroke-width="1.5"/>
+<text x="320" y="192.6" font-size="20" fill="#1f2328" text-anchor="middle" font-weight="600">P-Code 해석기</text>
+<text x="320" y="216.64" font-size="18" fill="#59636e" text-anchor="middle">pcode*.mjs</text>
+<rect x="424.67" y="163" width="181.33" height="72" fill="#ffffff" rx="10" stroke="#d1d9e0" stroke-width="1.5"/>
+<text x="515.33" y="192.6" font-size="20" fill="#1f2328" text-anchor="middle" font-weight="600">검토 · 검증기</text>
+<text x="515.33" y="216.64" font-size="18" fill="#59636e" text-anchor="middle">표식 29 · 필터 28</text>
+<path d="M115.33 252L115.33 291" fill="none" stroke="#59636e" stroke-width="2" stroke-linejoin="round"/><path d="M109.33 285H121.33L115.33 293Z" fill="#59636e"/>
+<path d="M320 252L320 291" fill="none" stroke="#59636e" stroke-width="2" stroke-linejoin="round"/><path d="M314 285H326L320 293Z" fill="#59636e"/>
+<path d="M524.67 252L524.67 291" fill="none" stroke="#59636e" stroke-width="2" stroke-linejoin="round"/><path d="M518.67 285H530.67L524.67 293Z" fill="#59636e"/>
+<path d="M139.33 252L139.33 261L240.67 261L240.67 291" fill="none" stroke="#59636e" stroke-width="2" stroke-linejoin="round"/><path d="M234.67 285H246.67L240.67 293Z" fill="#59636e"/>
+<path d="M296 252L296 275L194.67 275L194.67 291" fill="none" stroke="#59636e" stroke-width="2" stroke-linejoin="round"/><path d="M188.67 285H200.67L194.67 293Z" fill="#59636e"/>
+<rect x="20" y="297" width="190.67" height="72" fill="#f6f8fa" rx="10" stroke="#d1d9e0" stroke-width="1.5"/>
+<text x="115.33" y="326.6" font-size="20" fill="#1f2328" text-anchor="middle" font-weight="600">검토 소스</text>
+<text x="115.33" y="350.64" font-size="18" fill="#59636e" text-anchor="middle">review-utf8/</text>
+<rect x="224.67" y="297" width="190.67" height="72" fill="#f6f8fa" rx="10" stroke="#d1d9e0" stroke-width="1.5"/>
+<text x="320" y="326.6" font-size="20" fill="#1f2328" text-anchor="middle" font-weight="600">근거 CSV</text>
+<text x="320" y="350.64" font-size="18" fill="#59636e" text-anchor="middle">evidence/ 36개</text>
+<rect x="429.33" y="297" width="190.67" height="72" fill="#f6f8fa" rx="10" stroke="#d1d9e0" stroke-width="1.5"/>
+<text x="524.67" y="326.6" font-size="20" fill="#1f2328" text-anchor="middle" font-weight="600">검토 화면</text>
+<text x="524.67" y="350.64" font-size="18" fill="#59636e" text-anchor="middle">index.html · 해시</text>
+</svg>
