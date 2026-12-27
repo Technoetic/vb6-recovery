@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="317" viewBox="0 0 640 317" role="img" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif">
+<!-- md-viz donut dark -->
+<title>28가지 검토 필터 중 16개는 사람 판단 대상</title>
+<desc>28가지 검토 필터 중 16개는 사람 판단 대상. 한 번 추출한 결과를 성격별로 묶어 조회 (lib/rounds.mjs). 사람 판단 (review): 16 · 57.1%; 추출 확인 (inventory): 6 · 21.4%; 근거 보정 (guarded): 6 · 21.4%</desc>
+<rect x="0.75" y="0.75" width="638.5" height="315.5" rx="12" fill="#0d1117"/>
+<text x="20" y="39.52" font-size="24" fill="#f0f6fc" font-weight="600">28가지 검토 필터 중 16개는 사람 판단 대상</text>
+<text x="20" y="64.64" font-size="18" fill="#9198a1">한 번 추출한 결과를 성격별로 묶어 조회 (lib/rounds.mjs)</text>
+<path data-share="0.571429" d="M120 92A100 100 0 1 1 78.42 282.95L94.22 248.39A62 62 0 1 0 120 130Z" fill="#e76624"/>
+<path data-share="0.214286" d="M76.61 282.1A100 100 0 0 1 22.08 171.7L59.29 179.42A62 62 0 0 0 93.1 247.86Z" fill="#4493f8"/>
+<path data-share="0.214286" d="M22.51 169.75A100 100 0 0 1 118 92.02L118.76 130.01A62 62 0 0 0 59.55 178.2Z" fill="#00a888"/>
+<text x="120" y="192" font-size="28" fill="#f0f6fc" text-anchor="middle" font-weight="600">28</text>
+<text x="120" y="215" font-size="18" fill="#9198a1" text-anchor="middle">필터</text>
+<rect x="250" y="146" width="14" height="14" fill="#e76624" rx="3"/>
+<text x="274" y="160.6" font-size="20" fill="#f0f6fc">사람 판단 (review)</text>
+<text x="620" y="160" font-size="18" fill="#9198a1" text-anchor="end">16 · 57.1%</text>
+<rect x="250" y="180" width="14" height="14" fill="#4493f8" rx="3"/>
+<text x="274" y="194.6" font-size="20" fill="#f0f6fc">추출 확인 (inventory)</text>
+<text x="620" y="194" font-size="18" fill="#9198a1" text-anchor="end">6 · 21.4%</text>
+<rect x="250" y="214" width="14" height="14" fill="#00a888" rx="3"/>
+<text x="274" y="228.6" font-size="20" fill="#f0f6fc">근거 보정 (guarded)</text>
+<text x="620" y="228" font-size="18" fill="#9198a1" text-anchor="end">6 · 21.4%</text>
+</svg>

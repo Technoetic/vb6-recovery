@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="432" viewBox="0 0 640 432" role="img" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif">
+<!-- md-viz bar dark -->
+<title>v0.2.0에서 원본 일치율이 92~98%로 오르고 미표식 오류가 급감</title>
+<desc>v0.2.0에서 원본 일치율이 92~98%로 오르고 미표식 오류가 급감. 원본과 같은 문장 비율 (높을수록 좋음), P-Code: v0.1.0 43.0%, v0.2.0 97.9%; 원본과 같은 문장 비율 (높을수록 좋음), 네이티브: v0.1.0 21.2%, v0.2.0 92.5%; 표식 없이 다른 줄 · 추가 줄 포함 (낮을수록 좋음), P-Code: v0.1.0 1,487줄, v0.2.0 4줄; 표식 없이 다른 줄 · 추가 줄 포함 (낮을수록 좋음), 네이티브: v0.1.0 474줄, v0.2.0 36줄</desc>
+<rect x="0.75" y="0.75" width="638.5" height="430.5" rx="12" fill="#0d1117"/>
+<text x="20" y="35.6" font-size="20" fill="#f0f6fc" font-weight="600">원본과 같은 문장 비율 (높을수록 좋음)</text>
+<rect x="20" y="51" width="14" height="14" fill="#767e89" rx="3"/>
+<text x="41" y="65" font-size="18" fill="#9198a1">v0.1.0</text>
+<rect x="115.29" y="51" width="14" height="14" fill="#4493f8" rx="3"/>
+<text x="136.29" y="65" font-size="18" fill="#9198a1">v0.2.0</text>
+<text x="103.2" y="114" font-size="20" fill="#f0f6fc" text-anchor="end">P-Code</text>
+<rect x="117.2" y="84" width="417.92" height="20" fill="#262c36" rx="4"/>
+<path data-from="117.2" data-to="296.91" d="M117.2 84H292.91Q296.91 84 296.91 88V100Q296.91 104 292.91 104H117.2Z" fill="#767e89"/>
+<text x="543.12" y="101" font-size="20" fill="#f0f6fc" font-weight="600">43.0%</text>
+<rect x="117.2" y="110" width="417.92" height="20" fill="#262c36" rx="4"/>
+<path data-from="117.2" data-to="526.34" d="M117.2 110H522.34Q526.34 110 526.34 114V126Q526.34 130 522.34 130H117.2Z" fill="#4493f8"/>
+<text x="543.12" y="127" font-size="20" fill="#f0f6fc" font-weight="600">97.9%</text>
+<text x="103.2" y="177" font-size="20" fill="#f0f6fc" text-anchor="end">네이티브</text>
+<rect x="117.2" y="147" width="417.92" height="20" fill="#262c36" rx="4"/>
+<path data-from="117.2" data-to="205.8" d="M117.2 147H201.8Q205.8 147 205.8 151V163Q205.8 167 201.8 167H117.2Z" fill="#767e89"/>
+<text x="543.12" y="164" font-size="20" fill="#f0f6fc" font-weight="600">21.2%</text>
+<rect x="117.2" y="173" width="417.92" height="20" fill="#262c36" rx="4"/>
+<path data-from="117.2" data-to="503.78" d="M117.2 173H499.78Q503.78 173 503.78 177V189Q503.78 193 499.78 193H117.2Z" fill="#4493f8"/>
+<text x="543.12" y="190" font-size="20" fill="#f0f6fc" font-weight="600">92.5%</text>
+<line x1="117.2" y1="80" x2="117.2" y2="201" stroke="#767e89" stroke-width="1.5"/>
+<line x1="20" y1="212" x2="620" y2="212" stroke="#3d444d" stroke-width="1"/>
+<text x="20" y="245.6" font-size="20" fill="#f0f6fc" font-weight="600">표식 없이 다른 줄 · 추가 줄 포함 (낮을수록 좋음)</text>
+<rect x="20" y="261" width="14" height="14" fill="#767e89" rx="3"/>
+<text x="41" y="275" font-size="18" fill="#9198a1">v0.1.0</text>
+<rect x="115.29" y="261" width="14" height="14" fill="#4493f8" rx="3"/>
+<text x="136.29" y="275" font-size="18" fill="#9198a1">v0.2.0</text>
+<text x="103.2" y="324" font-size="20" fill="#f0f6fc" text-anchor="end">P-Code</text>
+<path data-from="117.2" data-to="535.12" d="M117.2 294H531.12Q535.12 294 535.12 298V310Q535.12 314 531.12 314H117.2Z" fill="#767e89"/>
+<text x="543.12" y="311" font-size="20" fill="#f0f6fc" font-weight="600">1,487줄</text>
+<path data-from="117.2" data-to="118.32" d="M117.2 320H117.76Q118.32 320 118.32 320.56V339.44Q118.32 340 117.76 340H117.2Z" fill="#4493f8"/>
+<text x="126.32" y="337" font-size="20" fill="#f0f6fc" font-weight="600">4줄</text>
+<text x="103.2" y="387" font-size="20" fill="#f0f6fc" text-anchor="end">네이티브</text>
+<path data-from="117.2" data-to="250.42" d="M117.2 357H246.42Q250.42 357 250.42 361V373Q250.42 377 246.42 377H117.2Z" fill="#767e89"/>
+<text x="258.42" y="374" font-size="20" fill="#f0f6fc" font-weight="600">474줄</text>
+<path data-from="117.2" data-to="127.32" d="M117.2 383H123.32Q127.32 383 127.32 387V399Q127.32 403 123.32 403H117.2Z" fill="#4493f8"/>
+<text x="135.32" y="400" font-size="20" fill="#f0f6fc" font-weight="600">36줄</text>
+<line x1="117.2" y1="290" x2="117.2" y2="411" stroke="#767e89" stroke-width="1.5"/>
+</svg>

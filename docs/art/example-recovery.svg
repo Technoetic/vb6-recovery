@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 396" font-size="18" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, 'Malgun Gothic', sans-serif">
+<!-- md-viz svg light -->
+  <title>flow.exe의 P-Code 바이트를 실행 없이 읽어 검토 소스와 근거 CSV, 검증 해시로 나눈다</title>
+  <desc>20 KB 공개 예제 flow.exe의 프로시저 0x004018D4에서 구조와 계산은 review-utf8/Program.bas로, 추정한 선언과 표식은 evidence/ CSV 36개로, 검토 화면과 무결성 정보는 index.html과 SHA256SUMS로 정리된다. 주석과 지역 변수 이름은 파일에 남지 않는다.</desc>
+  <rect width="640" height="396" rx="12" fill="#ffffff"/>
+  <g fill="#59636e">
+    <text x="20" y="30">flow.exe (20 KB)</text>
+    <text x="328" y="30">flow.exe.recovered/</text>
+  </g>
+  <rect x="20" y="48" width="236" height="136" rx="8" fill="#ddf4ff" stroke="#0969da" stroke-width="1.5"/>
+  <rect x="20" y="48" width="6" height="136" rx="3" fill="#0969da"/>
+  <text x="36" y="76" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-weight="600" fill="#1f2328">0x004018D4</text>
+  <text x="36" y="106" fill="#59636e">P-Code 명령어</text>
+  <text x="36" y="136" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" fill="#1f2328">GoSub, *2, &gt;1000</text>
+  <text x="36" y="166" fill="#0969da">바이트만 읽기</text>
+
+  <rect x="20" y="198" width="236" height="84" rx="8" fill="#fff1e5" stroke="#f47230" stroke-width="1.5"/>
+  <rect x="20" y="198" width="6" height="84" rx="3" fill="#f47230"/>
+  <text x="36" y="228" font-weight="600" fill="#1f2328">선언 · 형식 추정</text>
+  <text x="36" y="258" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" fill="#59636e">arg_C, var_8C</text>
+
+  <rect x="20" y="296" width="236" height="84" rx="8" fill="#f6f8fa" stroke="#8c959f" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <text x="36" y="326" fill="#59636e">파일에 없음 (제외)</text>
+  <text x="36" y="356" fill="#59636e">주석 · s · GoSubs</text>
+
+  <g fill="none" stroke-width="2.5" stroke-linecap="round">
+    <path d="M256 106 C290 106 290 106 320 106" stroke="#0969da"/>
+    <path d="M256 240 C290 240 290 240 320 240" stroke="#f47230"/>
+    <path d="M256 154 C296 154 286 338 320 338" stroke="#1a7f37"/>
+  </g>
+  <polygon points="326,106 316,100 316,112" fill="#0969da"/>
+  <polygon points="326,240 316,234 316,246" fill="#f47230"/>
+  <polygon points="326,338 316,332 316,344" fill="#1a7f37"/>
+
+  <rect x="328" y="48" width="292" height="136" rx="8" fill="#f6f8fa" stroke="#d1d9e0" stroke-width="1.5"/>
+  <rect x="328" y="48" width="6" height="136" rx="3" fill="#0969da"/>
+  <text x="344" y="76" font-weight="600" fill="#0969da">review-utf8/Program.bas</text>
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" fill="#1f2328">
+    <text x="344" y="106">var_8C = arg_C</text>
+    <text x="344" y="134">GoSub Label_4018ED</text>
+    <text x="344" y="162">var_8C = var_8C * 2</text>
+  </g>
+
+  <rect x="328" y="198" width="292" height="84" rx="8" fill="#f6f8fa" stroke="#d1d9e0" stroke-width="1.5"/>
+  <rect x="328" y="198" width="6" height="84" rx="3" fill="#f47230"/>
+  <text x="344" y="228" font-weight="600" fill="#1f2328">evidence/ (CSV 36개)</text>
+  <text x="344" y="258" fill="#59636e">표식 3단계 · 추정 근거</text>
+
+  <rect x="328" y="296" width="292" height="84" rx="8" fill="#f6f8fa" stroke="#d1d9e0" stroke-width="1.5"/>
+  <rect x="328" y="296" width="6" height="84" rx="3" fill="#1a7f37"/>
+  <text x="344" y="326" font-weight="600" fill="#1f2328">index.html · SHA256SUMS</text>
+  <text x="344" y="356" fill="#59636e">28개 필터 · verify 검증</text>
+</svg>

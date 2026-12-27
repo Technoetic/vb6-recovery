@@ -66,6 +66,39 @@ for (const file of paths.filter(p=>p.endsWith('.md'))) {
   assert.deepEqual(problems,[]);
   for (const k of keys) counted.add(k);
 }
+const accuracy=JSON.parse(fs.readFileSync(path.join(root,'docs','accuracy.json'),'utf8'));
+for (const svgFile of ['docs/art/accuracy-v02.svg','docs/art/accuracy-v02-dark.svg']) {
+  const svg=text(svgFile);
+  for (const run of accuracy.runs) {
+    assert.ok(svg.includes('>v'+run.version+'</text>'),svgFile+': missing v'+run.version);
+    for (const mode of ['pcode','native']) {
+      const m=run[mode];
+      const pct=(m.exact/m.statements*100).toFixed(1)+'%';
+      const unflagged=(m.silent+m.extraSilent).toLocaleString('en-US')+'줄';
+      assert.ok(svg.includes('>'+pct+'</text>'),svgFile+': missing '+mode+' v'+run.version+' '+pct);
+      assert.ok(svg.includes('>'+unflagged+'</text>'),svgFile+': missing '+mode+' v'+run.version+' '+unflagged);
+    }
+  }
+}
+for (const svgFile of ['docs/art/review-filters-v2.svg','docs/art/review-filters-v2-dark.svg']) {
+  const svg=text(svgFile);
+  assert.ok(svg.includes('>'+rounds.length+'</text>'),svgFile+': missing total '+rounds.length);
+  for (const mode of ['review','inventory','guarded']) {
+    const n=rounds.filter(r=>r.mode===mode).length;
+    const share=n+' · '+(n/rounds.length*100).toFixed(1)+'%';
+    assert.ok(svg.includes('>'+share+'</text>'),svgFile+': missing '+mode+' '+share);
+  }
+}
+for (const svgFile of ['docs/art/architecture-layers.svg','docs/art/architecture-layers-dark.svg']) {
+  const svg=text(svgFile);
+  assert.ok(svg.includes('>표식 '+counts.flags+' · 필터 '+counts.filters+'</text>'),svgFile+': flags/filters mismatch');
+  assert.ok(svg.includes('>evidence/ '+counts.tables+'개</text>'),svgFile+': tables mismatch');
+}
+for (const svgFile of ['docs/art/example-recovery.svg','docs/art/example-recovery-dark.svg']) {
+  const svg=text(svgFile);
+  assert.ok(svg.includes('>evidence/ (CSV '+counts.tables+'개)</text>'),svgFile+': tables mismatch');
+  assert.ok(svg.includes('>'+counts.filters+'개 필터 · verify 검증</text>'),svgFile+': filters mismatch');
+}
 // The bundled core brings four Node modules of its own dependencies along. A
 // new line here means that an update reaches for something else.
 assert.deepEqual(importProblems('vendor/vblens.cjs',text('vendor/vblens.cjs'),all).sort(),[
@@ -75,7 +108,16 @@ assert.deepEqual(importProblems('vendor/vblens.cjs',text('vendor/vblens.cjs'),al
 for (const file of paths) {
   assert.ok(!/\.(?:exe|dll|ocx|tlb|frm|frx|bas|cls|vbp|zip|csv|env|bin)$/i.test(file));
   if (file.endsWith('.md')) {
-    for (const [,target] of text(file).matchAll(/\]\(([^)#]+)\)/g)) {
+    const md=text(file);
+    const targets=[...md.matchAll(/\]\(([^)#]+)\)/g)].map(m=>m[1]);
+    for (const [,attr,d,s] of md.matchAll(/\b(src|srcset|href)\s*=\s*(?:"([^"]+)"|'([^']+)')/gi)) {
+      const val=d??s;
+      for (const part of attr.toLowerCase()==='srcset'?val.split(',').map(p=>p.trim().split(/\s+/)[0]):[val]) {
+        const clean=part.split('#')[0].trim();
+        if (clean) targets.push(clean);
+      }
+    }
+    for (const target of targets) {
       if (target.startsWith('https://')) continue;
       const resolved=path.posix.normalize(path.posix.join(path.posix.dirname(file),target));
       assert.ok(all.has(resolved),'Missing local link '+target);
